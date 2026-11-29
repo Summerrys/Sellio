@@ -31,6 +31,7 @@ const cssName = (await readdir(assets).catch(() => [])).find((file) => /^index-.
 if (!cssName) throw new Error('No built styles: run npm run build first (dist/assets/index-*.css).');
 const css = await readFile(path.join(assets, cssName), 'utf8');
 const logo = await readFile(path.join(app, 'public/branding/sellio-logo.webp'));
+const sign = await readFile(path.join(app, 'public/branding/sellio-logo-sign.webp'));
 
 // ── Stand-ins: the database, the signed-in home seller and their shop ──────────────────────────
 const data = `
@@ -179,6 +180,7 @@ const html = `<!doctype html><html><head><meta name="viewport" content="width=de
 const server = createServer((req, res) => {
   if (req.url.startsWith('/app.js')) { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(script); return; }
   if (req.url.startsWith('/branding/sellio-logo.webp')) { res.writeHead(200, { 'content-type': 'image/webp' }); res.end(logo); return; }
+  if (req.url.startsWith('/branding/sellio-logo-sign.webp')) { res.writeHead(200, { 'content-type': 'image/webp' }); res.end(sign); return; }
   res.writeHead(200, { 'content-type': 'text/html' }); res.end(html);
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

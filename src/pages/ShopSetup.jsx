@@ -20,6 +20,7 @@ import { createPageUrl } from '@/utils';
 import { isShopTenant } from '@/lib/shopSelling';
 import { useBackToClose, handOverBackStep, removeBackStep } from '@/lib/useBackToClose';
 import { currencyPrefix, formatMoney } from '@/lib/money';
+import { celebrateLaunch } from '@/lib/celebrate';
 import { useAppText, N_ } from '@/lib/appText';
 
 // Setup steps for a new free shop (after "Sell from home"), in the same look as a
@@ -187,7 +188,11 @@ export default function ShopSetup() {
       const { error } = await supabase.rpc('finish_shop_setup', { p_tenant_id: tenantId });
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ['shop-setup-status', tenantId] });
+      // The business's launch confetti, then the Dashboard once it has fallen (as after a
+      // business's Review & Launch).
+      celebrateLaunch();
       toast.success(t('Your shop is ready'));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
       await removeBackStep(); // so Back from the Dashboard doesn't return to the finished setup
       navigate(createPageUrl('Dashboard'), { replace: true });
     } catch (err) {

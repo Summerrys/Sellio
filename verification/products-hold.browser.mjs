@@ -80,15 +80,15 @@ const fixture = {
   products: items.map(([name, price, category_id], i) => ({ id: `p${i}`, name, price, category_id, is_active: true, sort_order: i + 1, created_date: now })),
   categories: [{ id: 'menu', name: 'Menu and Prices', sort_order: 2 }, { id: 'bev', name: 'Beverages', sort_order: 3 }],
 };
-// As Layout draws it on a phone: the header (56px under the status bar), <main> padded below it
+// As Layout draws it on a phone: the header (48px under the status bar, Explore's row since 30 Nov 2026), <main> padded below it
 // with p-2 inside, and the tab bar with its raised middle button (sticking up 20px).
 const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="/dist/assets/${css}">
 <style>body{margin:0;background:#f8fafc}
-#hdr{position:fixed;top:0;left:0;right:0;height:calc(56px + env(safe-area-inset-top,0px));z-index:30;background:#fff;border-bottom:1px solid #e2e8f0}
+#hdr{position:fixed;top:0;left:0;right:0;height:calc(48px + env(safe-area-inset-top,0px));z-index:30;background:#fff;border-bottom:1px solid #e2e8f0}
 #tabs{position:fixed;bottom:0;left:0;right:0;height:calc(60px + env(safe-area-inset-bottom,0px));z-index:30;background:#fff;border-top:1px solid #e2e8f0}
 #raised{position:absolute;left:50%;top:-20px;width:56px;height:56px;margin-left:-28px;border-radius:999px;background:#8b2fc9}
-main{padding-top:calc(56px + env(safe-area-inset-top,0px));padding-bottom:calc(72px + env(safe-area-inset-bottom,0px));min-height:100vh;overflow-x:hidden}</style></head><body>
+main{padding-top:calc(48px + env(safe-area-inset-top,0px));padding-bottom:calc(72px + env(safe-area-inset-bottom,0px));min-height:100vh;overflow-x:hidden}</style></head><body>
 <div id="hdr"></div><main><div class="p-2"><div id="app"></div></div></main><div id="tabs"><div id="raised"></div></div>
 <script>
 window.rows = ${JSON.stringify(fixture)};

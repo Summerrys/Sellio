@@ -36,7 +36,7 @@ import {
   CircleUserRound,
   Star
 } from 'lucide-react';
-import BottomTabBar from './components/navigation/BottomTabBar';
+import BottomTabBar, { TAB_LOGO } from './components/navigation/BottomTabBar';
 import MerchantTabBar from './components/navigation/MerchantTabBar';
 import ChatHeaderButton from './components/chat/ChatHeaderButton';
 import { claimBusinessSetupOpen, needsBusinessSetup } from '@/lib/businessSetup';
@@ -78,7 +78,7 @@ import { useAppText } from '@/lib/appText';
 
 const publicPages = ['CustomerMenu', 'CustomerOrder', 'Auth', 'Join', 'Account', 'World', 'Explore'];
 // A business's workspace pages on its bottom bar (Home and Me are on Explore).
-const BUSINESS_TAB_PAGES = ['Products', 'Counter', 'Orders'];
+const BUSINESS_TAB_PAGES = ['Products', 'Counter', 'Chats'];
 
 function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin, isRealSuperAdmin, hasPermission, clearAppUser, onNavigate, subscription, onOpenProfile, onToggleCollapse, onClose, staff = false }) {
   const { t } = useAppText();
@@ -395,7 +395,8 @@ function AppLayout({ children, currentPageName }) {
   // A free shop (no counter): Home · Listings · Sell · Chat · Me — the same bar and the
   // same four pages as Explore, so there is one of each. The Dashboard opens from
   // "My shop" (Explore's header and Me); Orders from the top of Listings; Settings from Me.
-  // A business: Home · Products · Counter · Orders · Me (MerchantTabBar), also on Explore.
+  // A business: Home · Products · Counter · Chat · Me (MerchantTabBar), also on Explore, with
+  // Orders on the tab at the right edge (OrdersTab). Home is the Sellio logo on both.
   // Either way the Dashboard keeps the menu button in the header, as the shop's home page.
   const freeShopNav = isShopTenant(tenant) && !hasPermission('orders.create');
   const shopTabPages = freeShopNav ? ['Dashboard', 'Listings', 'Chats', 'Me'] : ['Dashboard', ...BUSINESS_TAB_PAGES];
@@ -759,10 +760,12 @@ function AppLayout({ children, currentPageName }) {
         </header>
       )}
 
-      {/* Mobile Header — hidden on public storefront routes */}
+      {/* Mobile Header — hidden on public storefront routes. Explore's 48px row (HeaderRow in
+          components/explore/shared.jsx), so the bell sits in the same spot as on Explore and its tabs
+          (Alvin, 30 Nov 2026). No chat button beside it: Chat is in every bottom bar now. */}
       {!setupScreen && !window.location.pathname.startsWith('/store/') && !window.location.pathname.startsWith('/order/') && (
       <div data-app-header className="lg:hidden fixed top-0 left-0 right-0 bg-white border-b border-slate-100 z-30 flex items-center px-4 justify-between"
-        style={{ height: 'calc(56px + env(safe-area-inset-top, 0px))', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        style={{ height: 'calc(48px + env(safe-area-inset-top, 0px))', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         {/* No on-screen back arrow: the phone's own Back (button or swipe) goes back. */}
         <div className="flex items-center gap-2">
           {tenant?.logo_url ? (
@@ -778,7 +781,6 @@ function AppLayout({ children, currentPageName }) {
           )}
         </div>
         <div className={HEADER_ICON_GROUP}>
-          {displayUser && tenantId && !freeShopNav && hasPermission('orders.view') && <ChatHeaderButton tenantId={tenantId} />}
           {displayUser && <NotificationBell />}
         </div>
       </div>
@@ -791,7 +793,7 @@ function AppLayout({ children, currentPageName }) {
       <main
         className={cn(
           "flex-1 transition-all duration-300 min-h-screen overflow-x-hidden",
-          (setupScreen || window.location.pathname.startsWith('/store/') || window.location.pathname.startsWith('/order/')) ? "pt-0" : "pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-16",
+          (setupScreen || window.location.pathname.startsWith('/store/') || window.location.pathname.startsWith('/order/')) ? "pt-0" : "pt-[calc(48px+env(safe-area-inset-top,0px))] lg:pt-16",
           !setupScreen && (collapsed ? "lg:ml-[72px]" : "lg:ml-[260px]")
         )}
         style={{ paddingBottom: !setupScreen ? `calc(${bottomSafeAreaInset} + 72px)` : undefined }}
@@ -824,7 +826,7 @@ function AppLayout({ children, currentPageName }) {
           bottomInset={bottomSafeAreaInset}
           sell={{ to: '/explore/listings?new=1', onClick: (event) => { event.preventDefault(); openSell(); }, pulse: navPulse.products }}
           tabs={[
-            { page: 'Explore', to: '/explore', label: t('Home'), icon: House },
+            { page: 'Explore', to: '/explore', label: t('Home'), icon: House, logo: TAB_LOGO },
             { page: 'Listings', to: '/explore/listings', label: t('Listings'), icon: LayoutGrid, pulse: navPulse.products || navPulse.orders },
             { page: 'Chats', to: '/explore/chats', label: t('Chat'), icon: MessageCircle, badge: shopChatsWaiting },
             { page: 'Me', to: '/explore/me', label: t('Me'), icon: CircleUserRound, pulse: navPulse.settings },
@@ -838,7 +840,7 @@ function AppLayout({ children, currentPageName }) {
         />
       ) : (
         <MerchantTabBar
-          active={BUSINESS_TAB_PAGES.includes(currentPageName) ? currentPageName : (staffAccount && currentPageName === 'Dashboard' ? 'home' : null)}
+          active={currentPageName === 'Chats' ? 'chats' : BUSINESS_TAB_PAGES.includes(currentPageName) ? currentPageName : (staffAccount && currentPageName === 'Dashboard' ? 'home' : null)}
           onTab={(key, isActive) => handleTabNavigate(key, isActive)}
           bottomInset={bottomSafeAreaInset}
           staff={staffAccount}

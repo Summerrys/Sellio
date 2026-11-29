@@ -1,20 +1,83 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppText } from '@/lib/appText';
 
 // The phone bottom bar: Home · Listings · Sell · Chat · Me for Explore and a free shop,
-// Home · Products · Counter · Orders · Me for a business (see MerchantTabBar).
+// Home · Products · Counter · Chat · Me for a business (see MerchantTabBar). Home is the Sellio
+// logo (LogoTab).
 // tabs: [{ key, label, icon, to, active, pulse, badge, onClick }] (four of them; the
 // middle button sits between the second and third). sell: { to, onClick, pulse } (onClick
 // opens the new-listing form), or center: { … } for another middle button.
 // hideFrom: 'lg' (the workspace) or 'md' (Explore).
 
+// The Sellio logo in place of the first tab's icon and label (Alvin, 30 Nov 2026: "the Sellio logo
+// without any circle or background"); its name is still read out.
+export const TAB_LOGO = '/branding/sellio-logo-sign.webp';
+
+// Scrolled down Explore, the logo turns into a rocket that takes the page back to the top, as
+// Taobao's does (Alvin, 30 Nov 2026). The rocket is the shop's colour (its gradient, or its own
+// colour once a theme is chosen) cut to a rocket's shape.
+const ROCKET_SHAPE = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill-rule='evenodd' d='M32 3c8.6 6.6 13 17.5 13 30v11.5H19V33C19 20.5 23.4 9.6 32 3Zm0 16.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z'/><path d='M19 32.5 9 43.5V54l10-6.5ZM45 32.5l10 11V54l-10-6.5ZM25.5 47.5h13L35 57.5 32 62l-3-4.5Z'/></svg>",
+)}")`;
+const ROCKET_AFTER = 0.75; // of the screen's height scrolled down
+
+function useScrolledDown(on) {
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    if (!on) { setDown(false); return undefined; }
+    let frame = 0;
+    const check = () => { frame = 0; setDown(window.scrollY > window.innerHeight * ROCKET_AFTER); };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, [on]);
+  return down;
+}
+
+// rocket: this tab's page is on screen (Explore), so scrolled down it offers the way back up.
+function LogoTab({ tab }) {
+  const { t } = useAppText();
+  const down = useScrolledDown(!!tab.rocket);
+  const [launched, setLaunched] = useState(false);
+  useEffect(() => { if (!down) setLaunched(false); }, [down]);
+  const rocket = down && !launched;
+  return (
+    <Link
+      to={tab.to}
+      onClick={(event) => { if (down) setLaunched(true); tab.onClick?.(event); }}
+      aria-current={tab.active ? 'page' : undefined}
+      aria-label={down ? t('Back to top') : tab.label}
+      data-testid="tab-logo"
+      data-rocket={rocket ? '' : undefined}
+      className="relative flex-1 flex items-center justify-center min-h-[60px] active:scale-95 transition-transform"
+    >
+      <span className="relative w-10 h-10 flex items-center justify-center">
+        <img
+          src={tab.logo}
+          alt=""
+          draggable="false"
+          className={cn('absolute h-10 w-auto object-contain transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none', down ? 'opacity-0 scale-50' : 'opacity-100 scale-100')}
+        />
+        <span
+          aria-hidden="true"
+          className={cn('absolute w-9 h-9 transition-[opacity,transform] ease-out motion-reduce:transition-none',
+            launched ? 'duration-300 opacity-0 -translate-y-6' : rocket ? 'duration-300 opacity-100 translate-y-0' : 'duration-200 opacity-0 translate-y-3')}
+          style={{ background: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))', WebkitMaskImage: ROCKET_SHAPE, maskImage: ROCKET_SHAPE, WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center' }}
+        />
+      </span>
+    </Link>
+  );
+}
+
 function Tab({ tab }) {
   const { t } = useAppText();
   const Icon = tab.icon;
   const badge = Number(tab.badge) > 0 ? (tab.badge > 99 ? '99+' : String(tab.badge)) : null;
+  if (tab.logo) return <LogoTab tab={tab} />;
   return (
     <Link
       to={tab.to}

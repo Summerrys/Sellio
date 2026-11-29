@@ -2908,7 +2908,9 @@ const shop = {
   "e.g., Serves 2, 300 g": "mis., Untuk 2 orang, 300 g",
   "Couldn’t finish setting up your business": "Tidak bisa menyelesaikan pengaturan usaha Anda",
   "Finish setting up your business": "Selesaikan pengaturan usaha Anda",
-  "Pick your industry type and add your branch, operating hours and tables.": "Pilih jenis usaha Anda, lalu tambahkan cabang, jam operasional, dan meja Anda."
+  "Pick your industry type and add your branch, operating hours and tables.": "Pilih jenis usaha Anda, lalu tambahkan cabang, jam operasional, dan meja Anda.",
+  "Orders, {count} new": "Pesanan, {count} baru",
+  "Back to top": "Kembali ke atas"
 };
 const All = "Semua";
 const Goods = "Barang";

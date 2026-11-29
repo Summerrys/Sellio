@@ -18,11 +18,11 @@ const PLAN_STYLE = {
 };
 
 // Sellio platform screen: same palette for every tenant, never the tenant theme.
-// Matches the sign-up "View Plans" pricing card; the plan the merchant had is
-// highlighted with the Sellio pink-purple gradient, other plans use the
-// sign-up orange.
+// The plan the merchant had is highlighted with the Sellio pink-purple gradient, other plans
+// use Sellio's own blue-purple (the sign-up orange is for signing in and up only: Alvin,
+// 30 Nov 2026).
 const SELLIO_PINK_PURPLE = 'linear-gradient(90deg, #e0449a, #8b2fc9)';
-const SIGNUP_ORANGE = 'linear-gradient(to bottom, #ffaa6e, #fe7824, #e86a1a)';
+const THEME_BUTTON = 'linear-gradient(135deg, #3b82f6 0%, #9333ea 100%)';
 const PLAN_RANK = { starter: 0, growth: 1, pro: 2 };
 
 export default function UpgradeWall({ currentTier: currentTierProp = null }) {
@@ -166,7 +166,7 @@ export default function UpgradeWall({ currentTier: currentTierProp = null }) {
                       onClick={() => openOutside(getLink(plan))}
                       style={{
                         width: '100%', padding: '10px 0', borderRadius: 12, fontSize: 13, fontWeight: 600, color: '#fff', border: 'none', cursor: 'pointer',
-                        background: focus ? SELLIO_PINK_PURPLE : SIGNUP_ORANGE,
+                        background: focus ? SELLIO_PINK_PURPLE : THEME_BUTTON,
                       }}
                     >
                       {getButtonLabel(plan)}

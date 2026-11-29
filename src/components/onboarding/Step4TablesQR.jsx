@@ -281,8 +281,8 @@ export default function Step4TablesQR({ formData, updateFormData, nextStep, prev
               onClick={() => { setSetupTables(false); setSetupQr(true); }}
               className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-colors text-left"
             >
-              <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center flex-shrink-0">
-                <QrCode className="w-5 h-5 text-orange-600" />
+              <div className="w-10 h-10 rounded-xl bg-[rgb(var(--color-primary,59_130_246)_/_0.08)] flex items-center justify-center flex-shrink-0">
+                <QrCode className="w-5 h-5 text-[rgb(var(--color-primary,59_130_246))]" />
               </div>
               <div className="flex-1">
                 <p className="text-sm font-semibold text-slate-900">{appT('No, takeaway / counter only')}</p>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Copy, Check, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Gift, Coins, Map as MapIcon, UserX } from 'lucide-react';
+import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Copy, Check, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Gift, Coins, Map as MapIcon, UserX, Globe } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useTenant } from '@/components/tenant/TenantContext';
@@ -15,7 +15,7 @@ import PricingModal from '@/components/subscription/PricingModal';
 import { ProfileAvatar, ProfilePhotoEditor } from '@/components/profile/ProfilePhoto';
 import ExploreTabBar, { TAB_BAR_SPACE } from './ExploreTabBar';
 import ShopBell from './ShopBell';
-import AppLanguageSwitch from '@/components/ui-custom/AppLanguageSwitch';
+import { LanguagePicker } from '@/components/ui-custom/AppLanguageSwitch';
 import { BRAND_GRADIENT, ExploreTabHeader, LOGO_URL } from './shared';
 import { useAppText } from '@/lib/appText';
 
@@ -45,6 +45,21 @@ function Row({ to, href, icon: Icon, label, detail, onClick, pulse = false }) {
   const className = 'flex items-center gap-3 px-4 py-3 hover:bg-slate-50 active:bg-slate-100';
   if (href) return <a href={href} className={className}>{inner}</a>;
   return <Link to={to} onClick={onClick} className={className}>{inner}</Link>;
+}
+
+// The app's language, for someone without a shop (an owner has it in the profile window).
+function LanguageRow() {
+  const { t, available } = useAppText();
+  if (!available) return null;
+  return (
+    <div className="flex items-center gap-3 px-4 py-3" data-testid="me-language">
+      <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
+        <Globe className="w-[18px] h-[18px] text-slate-600" />
+      </span>
+      <span className="flex-1 min-w-0 block text-[15px] font-semibold text-slate-900">{t('Language')}</span>
+      <LanguagePicker up />
+    </div>
+  );
 }
 
 export default function ExploreMe() {
@@ -189,7 +204,9 @@ export default function ExploreMe() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <ExploreTabHeader title={t('Me')} right={<><AppLanguageSwitch /><ShopBell /></>} />
+      {/* No language switch here (Alvin, 30 Nov 2026): a shop's owner changes it in the profile
+          window; someone without a shop, in the Language row below. */}
+      <ExploreTabHeader title={t('Me')} right={<ShopBell />} />
       <main className="max-w-xl mx-auto px-4 pt-4" style={{ paddingBottom: TAB_BAR_SPACE }}>
         {appUser ? (
           <>
@@ -298,6 +315,13 @@ export default function ExploreMe() {
                 </>
               )}
             </section>
+
+            {/* Its own card, so the list that opens upwards isn't cut off by a card's rounded edge. */}
+            {!hasShop && (
+              <section className="mt-4 bg-white rounded-2xl border border-slate-100">
+                <LanguageRow />
+              </section>
+            )}
           </>
         ) : (
           <section className="bg-white rounded-2xl border border-slate-100 p-6 text-center">
@@ -323,7 +347,7 @@ export default function ExploreMe() {
         )}
         {appUser && (
           <p className="mt-2 text-center">
-            <Link to="/delete-account" className="inline-block py-2 text-xs text-slate-400 underline underline-offset-2 hover:text-rose-600">{t('Delete account')}</Link>
+            <Link to="/delete-account" className="inline-block py-2 text-xs font-medium text-rose-600 underline underline-offset-2 hover:text-rose-700">{t('Delete account')}</Link>
           </p>
         )}
 

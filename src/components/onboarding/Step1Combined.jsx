@@ -364,7 +364,7 @@ export default function Step1Combined({ formData, updateFormData, nextStep, exis
           </div>
 
           <div>
-            <Label className="text-sm font-medium text-slate-700 flex items-center gap-2"><Globe className="w-4 h-4 text-orange-500" />{' '}{t('Country')}</Label>
+            <Label className="text-sm font-medium text-slate-700 flex items-center gap-2"><Globe className="w-4 h-4 text-[rgb(var(--color-primary,59_130_246))]" />{' '}{t('Country')}</Label>
             <Select
               value={watch('country')}
               onValueChange={(v) => setValue('country', v)}

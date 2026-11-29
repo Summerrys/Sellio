@@ -75,7 +75,7 @@ export default function ExploreChats() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <ExploreTabHeader title={t('Chats')} shopMenu right={<ShopBell withChat={false} />}>
+      <ExploreTabHeader title={t('Chats')} shopMenu right={<ShopBell />}>
         {appUser && (
           <div className="max-w-6xl mx-auto px-4 pb-2 flex gap-2" role="tablist" aria-label={t('Chats')}>
             {BOXES.map(({ key, label }) => {
@@ -130,7 +130,7 @@ export function ExploreArchivedChats() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <ExploreTabHeader title={t('Archived chats')} right={<ShopBell withChat={false} />} />
+      <ExploreTabHeader title={t('Archived chats')} right={<ShopBell />} />
       <main className="max-w-3xl mx-auto" style={{ paddingBottom: TAB_BAR_SPACE }}>
         {appUser ? (
           <div className="bg-white md:mt-4 md:rounded-2xl md:border md:border-slate-100 overflow-hidden">

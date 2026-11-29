@@ -39,7 +39,8 @@ const h = React.createElement;
 
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'sellio-start-choice-'));
 const local = path.join(process.cwd(), '.start-choice-bundle.mjs');
-const nothing = 'export default function Nothing() { return null; }';
+// Also the bottom bar's TAB_LOGO (Layout reads it, 30 Nov 2026).
+const nothing = 'export default function Nothing() { return null; } export const TAB_LOGO = "";';
 const mocks = {
   tenant: [
     "import React from 'react';",

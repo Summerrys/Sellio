@@ -211,8 +211,14 @@ try {
         React.createElement(AccountProfileModal, { open: true, onClose() {}, user, subscription: null,
           clearAppUser: () => globalThis.calls.push('clearAppUser') })));
     });
-    const signOut = [...document.body.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Sign Out');
-    assert.ok(signOut, 'Sign Out in the panel');
+    // Me's Sign out (Alvin, 30 Nov 2026: the panel's is the same as Me's), and Delete account under
+    // it in red, underlined.
+    const signOut = [...document.body.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Sign out');
+    assert.ok(signOut, 'Sign out in the panel');
+    assert.match(signOut.className, /h-12 rounded-2xl bg-white border border-slate-100 text-\[15px\] font-semibold text-rose-600/, "Me's Sign out button");
+    const remove = [...document.body.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Delete account');
+    assert.ok(remove, 'Delete account in the panel');
+    assert.match(remove.className, /text-rose-600 underline/, 'Delete account in red, underlined');
     await act(async () => { signOut.click(); await new Promise((resolve) => setTimeout(resolve, 20)); });
     assert.deepEqual(globalThis.calls, ['signOut:local', 'clearAppUser'], "this phone's sign-in ended first, then Sellio's record");
     assert.equal(signOut.disabled, true, 'one tap: the button waits');

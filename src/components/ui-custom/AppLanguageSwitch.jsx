@@ -12,11 +12,23 @@ import { useBackToClose } from '@/lib/useBackToClose';
 // picked there), the corner of the sign-up's screens without the awning, the header of Me, and
 // the account panel's Language row.
 const MENU_NAMES = { en: 'English', zh: '简体中文', ms: 'Bahasa Melayu', id: 'Bahasa Indonesia' };
-// The language in use is marked in the Login button's orange (pages/Auth.jsx), the others' codes in
-// a lighter tone of it; the button has no pill and the list only a light shadow (Alvin, 16 Nov 2026).
+// The language in use is marked in the Login button's orange (pages/Auth.jsx) on the sign-in and
+// sign-up pages, the others' codes in a lighter tone of it; the button has no pill and the list only
+// a light shadow (Alvin, 16 Nov 2026). Inside the app it's the shop's own colour instead (Alvin,
+// 30 Nov 2026: "The orange color should be just the login/signup page only").
 const ORANGE = 'linear-gradient(to bottom, #ffaa6e, #fe7824, #e86a1a)';
+const TONES = {
+  signup: { hover: 'hover:bg-orange-50 focus-visible:bg-orange-50', other: 'bg-orange-100 text-orange-700', chosen: ORANGE, tick: '#e86a1a' },
+  theme: {
+    hover: 'hover:bg-[rgb(var(--color-primary,59_130_246)_/_0.06)] focus-visible:bg-[rgb(var(--color-primary,59_130_246)_/_0.06)]',
+    other: 'bg-[rgb(var(--color-primary,59_130_246)_/_0.1)] text-[rgb(var(--color-primary,59_130_246))]',
+    chosen: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))',
+    tick: 'rgb(var(--color-primary, 59 130 246))',
+  },
+};
 
-export function LanguagePicker({ up = false }) {
+export function LanguagePicker({ up = false, tone = 'theme' }) {
+  const look = TONES[tone] || TONES.theme;
   const { t, language, languages, setLanguage } = useAppText();
   const [open, setOpen] = useState(false);
   const box = useRef(null);
@@ -97,13 +109,13 @@ export function LanguagePicker({ up = false }) {
                 aria-checked={chosen}
                 lang={code}
                 onClick={() => pick(code)}
-                className={'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors hover:bg-orange-50 focus-visible:bg-orange-50 '
+                className={'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors ' + look.hover + ' '
                   + (chosen ? 'font-semibold text-slate-900' : 'text-slate-600')}
               >
-                <span aria-hidden="true" className={'w-9 shrink-0 rounded-md py-0.5 text-center text-[11px] font-semibold ' + (chosen ? 'text-white shadow-sm' : 'bg-orange-100 text-orange-700')}
-                  style={chosen ? { background: ORANGE } : undefined}>{short}</span>
+                <span aria-hidden="true" className={'w-9 shrink-0 rounded-md py-0.5 text-center text-[11px] font-semibold ' + (chosen ? 'text-white shadow-sm' : look.other)}
+                  style={chosen ? { background: look.chosen } : undefined}>{short}</span>
                 <span className="min-w-0 flex-1 truncate">{MENU_NAMES[code]}</span>
-                {chosen && <Check aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: '#e86a1a' }} />}
+                {chosen && <Check aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: look.tick }} />}
               </button>
             );
           })}
@@ -115,10 +127,10 @@ export function LanguagePicker({ up = false }) {
 
 // The picker wherever a page places it (className positions it): the Login / Sign Up row
 // (.auth-tabs-language), the corner of the sign-up's screens without the awning.
-export default function AppLanguageSwitch({ className = '', up = false }) {
+export default function AppLanguageSwitch({ className = '', up = false, tone = 'signup' }) {
   const { available } = useAppText();
   if (!available) return null;
-  return <div className={className}><LanguagePicker up={up} /></div>;
+  return <div className={className}><LanguagePicker up={up} tone={tone} /></div>;
 }
 
 // A row in the account panel's preferences; near the panel's foot, so the list opens upwards.

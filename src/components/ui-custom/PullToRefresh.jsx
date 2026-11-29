@@ -279,7 +279,7 @@ export default function PullToRefresh({ onRefresh, children, disabled = false, a
         .sellio-pull-refresh--app { min-height: 100svh; }
         .sellio-pull-refresh--app > .sellio-pull-refresh-indicator {
           position: fixed;
-          top: calc(56px + env(safe-area-inset-top, 0px));
+          top: calc(48px + env(safe-area-inset-top, 0px));
           z-index: 180;
         }
         @media (min-width: 1024px) {

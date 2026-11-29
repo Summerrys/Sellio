@@ -24,8 +24,8 @@ export default function PlanFeatureNotice({ feature, personal = true, onSeePlans
   }
   return (
     <div data-testid="plan-feature-notice" className="max-w-md mx-auto mt-10 bg-white rounded-2xl border border-slate-100 shadow-sm p-8 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-orange-50 flex items-center justify-center mx-auto mb-4">
-        <Lock className="w-7 h-7 text-orange-500" />
+      <div className="w-14 h-14 rounded-2xl bg-[rgb(var(--color-primary,59_130_246)_/_0.08)] flex items-center justify-center mx-auto mb-4">
+        <Lock className="w-7 h-7 text-[rgb(var(--color-primary,59_130_246))]" />
       </div>
       <h2 className="text-lg font-semibold text-slate-900 mb-2">{t('Not part of your plan')}</h2>
       <p className="text-sm text-slate-500 mb-5">

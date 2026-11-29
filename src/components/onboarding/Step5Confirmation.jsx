@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Rocket, Loader2, CheckCircle2, Circle, Star } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { celebrateLaunch } from '@/lib/celebrate';
 import { isFnBIndustry } from '@/lib/industry';
 import { motion } from 'framer-motion';
 import { generateThemeVariables } from '../theme/themeUtils';
@@ -68,11 +68,7 @@ export default function Step5Confirmation({ formData, prevStep, onComplete, onLa
 
   const [launchLabel, setLaunchLabel] = useState('');
 
-  const celebrate = () => {
-    confetti({ particleCount: 250, spread: 120, origin: { y: 0.6 }, gravity: 0.8, scalar: 1.3 });
-    confetti({ particleCount: 150, spread: 70, origin: { x: 0.2, y: 0.8 }, gravity: 0.8 });
-    confetti({ particleCount: 150, spread: 70, origin: { x: 0.8, y: 0.8 }, gravity: 0.8 });
-  };
+  const celebrate = celebrateLaunch;
 
   const handleLaunch = async () => {
     if (isLaunching) return;

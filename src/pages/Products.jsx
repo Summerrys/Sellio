@@ -860,6 +860,13 @@ export default function Products({ embedded = false } = {}) {
     setSelectedIds(new Set([productId]));
   };
 
+  // While selecting, the page says so (a business's Orders tab steps aside: src/index.css).
+  useEffect(() => {
+    if (!selectionMode) return undefined;
+    document.body.dataset.selecting = '1';
+    return () => { delete document.body.dataset.selecting; };
+  }, [selectionMode]);
+
   const handleToggleSelect = (productId) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
@@ -1040,7 +1047,7 @@ export default function Products({ embedded = false } = {}) {
                   onBeforeOpen={canOpenScan}
                   onFile={handleScanPhoto}
                   onError={message => toast.message(message)}
-                  className={`inline-flex h-9 items-center justify-center rounded-md border px-3 text-sm font-medium cursor-pointer transition-colors ${atProductLimit ? 'gap-1.5 border-slate-300 text-slate-400' : 'gap-1.5 border-orange-300 text-orange-600 hover:bg-orange-50'}`}
+                  className={`inline-flex h-9 items-center justify-center rounded-md border px-3 text-sm font-medium cursor-pointer transition-colors ${atProductLimit ? 'gap-1.5 border-slate-300 text-slate-400' : 'gap-1.5 border-[rgb(var(--color-primary,59_130_246)_/_0.4)] text-[rgb(var(--color-primary,59_130_246))] hover:bg-[rgb(var(--color-primary,59_130_246)_/_0.06)]'}`}
                   title={atProductLimit ? t('{Product} limit reached ({maxProducts}) — upgrade to add more', { Product: words.Product, maxProducts }) : undefined}
                 >
                   <ScanLine className="w-4 h-4 sm:mr-1" />
@@ -1082,15 +1089,15 @@ export default function Products({ embedded = false } = {}) {
             nothing sits under the bar. Fixed on phones: position: sticky would need <main>'s
             overflow-x-hidden loosened, which once made the whole page scroll sideways. margin: 0
             because the page's space-y would push a fixed bar 24px down, off the header. Its top is
-            the header's height: the shop's header is 56px; My listings on Explore (embedded) has
-            Explore's 48px row, and the bar covers that header's 1px line, as it always did. */}
+            the header's height: 48px, Explore's row, for the shop's header and My listings' alike
+            (in My listings the bar covers that header's 1px line, as it always did). */}
         {selectionMode && (
           <>
             <div className="lg:hidden" style={{ height: 48 }} aria-hidden="true" />
             <div
               data-testid="select-bar"
               className="fixed left-0 right-0 z-30 lg:static lg:rounded-xl lg:border lg:border-slate-200"
-              style={{ top: `calc(${embedded ? 48 : 56}px + env(safe-area-inset-top, 0px))`, margin: 0, height: 56, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px 0 6px', background: 'white', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)' }}
+              style={{ top: 'calc(48px + env(safe-area-inset-top, 0px))', margin: 0, height: 56, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px 0 6px', background: 'white', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)' }}
             >
               <button type="button" onClick={handleCancelSelection} aria-label={t('Stop selecting')} style={{ width: 44, height: 44, border: 'none', background: 'none', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#334155', cursor: 'pointer', flexShrink: 0 }}>
                 <X size={22} aria-hidden="true" />

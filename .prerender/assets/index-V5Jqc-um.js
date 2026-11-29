@@ -2908,7 +2908,9 @@ const shop = {
   "e.g., Serves 2, 300 g": "例如：2 人份、300 克",
   "Couldn’t finish setting up your business": "无法完成生意设置",
   "Finish setting up your business": "完成生意设置",
-  "Pick your industry type and add your branch, operating hours and tables.": "选择您的行业类型，并添加分店、营业时间和桌位。"
+  "Pick your industry type and add your branch, operating hours and tables.": "选择您的行业类型，并添加分店、营业时间和桌位。",
+  "Orders, {count} new": "订单，{count} 个新订单",
+  "Back to top": "回到顶部"
 };
 const All = "全部";
 const Goods = "商品";

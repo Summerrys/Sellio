@@ -5,7 +5,7 @@ import { useAppUser } from '@/lib/AppUserContext';
 import { useChatUnread } from '@/lib/chat';
 import { useSell } from '@/lib/sell';
 import { useAppText } from '@/lib/appText';
-import BottomTabBar from '@/components/navigation/BottomTabBar';
+import BottomTabBar, { TAB_LOGO } from '@/components/navigation/BottomTabBar';
 import MerchantTabBar, { useBusinessBar } from '@/components/navigation/MerchantTabBar';
 import { BOTTOM_INSET } from './shared';
 
@@ -51,9 +51,11 @@ export default function ExploreTabBar({ active }) {
   if (business) {
     return (
       <MerchantTabBar
-        active={active === 'home' || active === 'me' ? active : null}
+        rocket={active === 'home'}
+        active={active === 'home' || active === 'me' || active === 'chats' ? active : null}
         homeClick={open('home', '/explore')}
         meClick={open('me', '/explore/me')}
+        chatClick={open('chats', '/explore/chats')}
         hideFrom="md"
         zIndex="z-40"
         bottomInset={BOTTOM_INSET}
@@ -68,7 +70,7 @@ export default function ExploreTabBar({ active }) {
       bottomInset={BOTTOM_INSET}
       sell={hasShop ? { to: '/explore/listings?new=1', onClick: (event) => { event.preventDefault(); openSell(); } } : { to: '/join' }}
       tabs={[
-        tab('home', t('Home'), House, '/explore'),
+        tab('home', t('Home'), House, '/explore', { logo: TAB_LOGO, rocket: active === 'home' }),
         tab('listings', t('Listings'), LayoutGrid, '/explore/listings'),
         tab('chats', t('Chat'), MessageCircle, '/explore/chats', { badge: chatCount }),
         tab('me', t('Me'), CircleUserRound, '/explore/me'),

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { ChevronRight, X, Loader2, Eye, EyeOff, Lock, CreditCard, ExternalLink } from 'lucide-react';
+import { ChevronRight, X, Loader2, Eye, EyeOff, Lock, CreditCard, ExternalLink, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { showError } from '@/lib/plainError';
 import { createPageUrl } from '@/utils';
@@ -583,25 +583,29 @@ export default function AccountProfileModal({ open, onClose, user, subscription:
             <AppLanguageRow />
           </SectionCard>
 
-          {/* Danger Zone */}
-          <SectionHeader title={t('Danger Zone')} />
-          <SectionCard>
-            <Button
-              variant="outline"
-              className="w-full h-11 border-red-200 text-red-600 hover:bg-red-50"
+          {/* Sign out and Delete account as on Me (Alvin, 30 Nov 2026: "Keep it consistent and use
+              the one that's in Me tab"), Delete account in red and underlined on both. */}
+          <div className="pt-2">
+            <button
+              type="button"
               onClick={handleSignOut}
               disabled={signingOut}
+              data-testid="profile-sign-out"
+              className="w-full h-12 rounded-2xl bg-white border border-slate-100 text-[15px] font-semibold text-rose-600 inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              {signingOut && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {t('Sign Out')}
-            </Button>
-            <button
-              className="w-full text-xs text-red-400 hover:text-red-600 py-1"
-              onClick={() => setShowDeleteAlert(true)}
-            >
-              {t('Delete Account')}
+              {signingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}{' '}{t('Sign out')}
             </button>
-          </SectionCard>
+            <p className="mt-2 text-center">
+              <button
+                type="button"
+                onClick={() => setShowDeleteAlert(true)}
+                data-testid="profile-delete-account"
+                className="inline-block py-2 text-xs font-medium text-rose-600 underline underline-offset-2 hover:text-rose-700"
+              >
+                {t('Delete account')}
+              </button>
+            </p>
+          </div>
         </div>
       </div>
 

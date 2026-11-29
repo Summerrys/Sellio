@@ -134,6 +134,9 @@ img.sellio-photo[data-loaded] { opacity: 1; }
 .sellio-photo-slot { transition: background-color .25s ease; }
 .sellio-photo-slot:has(> img.sellio-photo:not([data-loaded])) { background-color: #f1f5f9; }
 @media (prefers-reduced-motion: reduce) { img.sellio-photo, .sellio-photo-slot { transition: none; } }
+/* A business's Orders tab (components/navigation/OrdersTab.jsx) steps aside while products are being
+   selected: Products' select bar and Delete bar take the top and the bottom of the screen. */
+body[data-selecting] .sellio-orders-tab { display: none !important; }
 
 /* "Order placed!" (OrderPlacedCheck.jsx): a dot that pops into the green check inside a soft
    ring, the tick drawn in; the confetti is OrderPlacedCheck's own. Still for people who turn

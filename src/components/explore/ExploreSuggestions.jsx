@@ -90,7 +90,7 @@ export function SuggestionList({ id, items, typed, active, onPick, onHover }) {
         >
           <span
             aria-hidden="true"
-            className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${s.type === 'shop' ? 'bg-orange-50 text-orange-600' : 'bg-slate-100 text-slate-500'}`}
+            className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${s.type === 'shop' ? 'bg-[rgb(var(--color-primary,59_130_246)_/_0.08)] text-[rgb(var(--color-primary,59_130_246))]' : 'bg-slate-100 text-slate-500'}`}
           >
             {s.type === 'shop' ? <Store className="w-3.5 h-3.5" /> : <Search className="w-3.5 h-3.5" />}
           </span>
