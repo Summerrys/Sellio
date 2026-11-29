@@ -2923,6 +2923,7 @@ const Design = "设计";
 const NEW = "新";
 const Copy = "复制";
 const Businesses = "商家";
+const Collect = "收下";
 const Recent = "最新";
 const Filters = "筛选";
 const Clear = "清除";
@@ -3573,6 +3574,11 @@ const explore = {
   Businesses,
   "Still to list or pay": "尚未发布商品或付款",
   "Coins earned": "已赚金币",
+  "+{coins} coins": "+{coins} 金币",
+  "A home seller opened a free shop with your code and listed their first item.": "一位居家卖家用您的推荐码开设了免费店铺，并发布了第一件商品。",
+  "A business signed up with your code and made its first payment.": "一家商家用您的推荐码注册，并完成了首次付款。",
+  "Your code earned you more coins.": "您的推荐码为您赚到了更多金币。",
+  Collect,
   "You have {coins} coins. {link}": "您有 {coins} 金币。{link}",
   "Spend them on your stall in Sellio World": "在 Sellio World 装扮您的摊位",
   "You’re a Sellio distributor now.": "您现在是 Sellio 分销商了。",

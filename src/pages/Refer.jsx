@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Coins, Copy, Gift, Info, Loader2, MessageCircle, QrCode, RefreshCw, Share2, Store, HandCoins } from 'lucide-react';
 import { toast } from 'sonner';
@@ -16,6 +16,8 @@ import { BRAND_GRADIENT, ExploreTabHeader } from '@/components/explore/shared';
 import { Switch } from '@/components/ui/switch';
 import ShareSheet, { inviteMessage } from '@/components/refer/ShareSheet';
 import InfoSheet from '@/components/refer/InfoSheet';
+import CoinsArrived, { Coin, COINS_ARRIVED_CSS } from '@/components/refer/CoinsArrived';
+import { coinsArrived, markCoinsSeen } from '@/lib/coinsSeen';
 import { useAppText } from '@/lib/appText';
 
 // Refer & earn (/refer, from the Me tab's row).
@@ -97,7 +99,9 @@ function FooterLinks({ t, onInfo }) {
 }
 
 // What the code has earned: who joined with it, and the coins.
-function CoinsCard({ t, overview, worldOpen }) {
+// arrival (coins that came in since this device last looked, lib/coinsSeen.js): the tile shows the
+// old number until the coin lands (landed), then glows and rolls up to the new one.
+function CoinsCard({ t, overview, worldOpen, arrival, landed, tileRef }) {
   const invited = overview.invited || {};
   const tile = (label, value, testId) => (
     <div className="rounded-xl bg-slate-50 px-3 py-2.5" data-testid={testId}>
@@ -119,7 +123,17 @@ function CoinsCard({ t, overview, worldOpen }) {
         {tile(t('Home sellers'), invited.sellers, 'refer-count-sellers')}
         {tile(t('Businesses'), invited.businesses, 'refer-count-businesses')}
         {tile(t('Still to list or pay'), invited.waiting, 'refer-count-waiting')}
-        {tile(t('Coins earned'), invited.coins, 'refer-count-coins')}
+        {arrival ? (
+          <div ref={tileRef} className={`rounded-xl bg-amber-50 px-3 py-2.5${landed ? ' sca-pulse' : ''}`} data-testid="refer-count-coins">
+            <div className="h-7 overflow-hidden">
+              <div className={landed ? 'sca-roll flex flex-col' : 'flex flex-col'}>
+                <p className="h-7 text-[22px] leading-7 font-extrabold text-slate-900">{arrival.from}</p>
+                {landed && <p className="h-7 text-[22px] leading-7 font-extrabold text-amber-700">{arrival.to}</p>}
+              </div>
+            </div>
+            <p className="text-xs leading-4 text-slate-500">{t('Coins earned')}</p>
+          </div>
+        ) : tile(t('Coins earned'), invited.coins, 'refer-count-coins')}
       </div>
       {/* Sellio World is admins-only until it opens (lib/worldAccess.js). */}
       <p className="text-[13px] leading-[19px] text-slate-600" data-testid="refer-balance">
@@ -174,6 +188,47 @@ export default function Refer() {
     }
   }, [owner, business, tenantId]);
   useEffect(() => { load(); }, [load]);
+
+  // Coins that arrived since this device last looked: the celebration (components/refer/CoinsArrived).
+  const [arrival, setArrival] = useState(null);
+  const [phase, setPhase] = useState(null); // null | 'closing' | 'landed'
+  const [flight, setFlight] = useState(null); // { x, y, dx, dy }: the coin dropping into the tile
+  const sheetCoinRef = useRef(null);
+  const tileRef = useRef(null);
+  const flyRef = useRef(null);
+  const earned = overview ? Number(overview.invited?.coins) || 0 : null;
+  useEffect(() => {
+    if (state !== 'ready' || earned === null || !tenantId || arrival) return;
+    const found = coinsArrived(tenantId, earned, overview?.coins || {});
+    if (found) { setArrival(found); setPhase(null); }
+  }, [state, earned, tenantId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const land = useCallback(() => {
+    setFlight(null);
+    setPhase('landed');
+    setTimeout(() => { setArrival(null); setPhase(null); }, 1600);
+  }, []);
+  const collect = useCallback(() => {
+    if (!arrival || phase) return;
+    markCoinsSeen(tenantId, arrival.to);
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const from = sheetCoinRef.current?.getBoundingClientRect?.();
+    const to = tileRef.current?.getBoundingClientRect?.();
+    if (still || !from || !to || !from.width || !to.width) { land(); return; }
+    setPhase('closing');
+    setFlight({ x: from.left + from.width / 2 - 14, y: from.top + from.height / 2 - 14, dx: to.left + 26 - (from.left + from.width / 2), dy: to.top + 24 - (from.top + from.height / 2) });
+  }, [arrival, phase, tenantId, land]);
+  useLayoutEffect(() => {
+    const el = flyRef.current;
+    if (!flight || !el) return;
+    if (typeof el.animate !== 'function') { land(); return; }
+    const run = el.animate([
+      { transform: 'translate(0, 0) scale(2.4)', opacity: 1 },
+      { transform: `translate(${flight.dx * 0.55}px, ${flight.dy * 0.35 - 40}px) scale(1.4)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${flight.dx}px, ${flight.dy}px) scale(0.8)`, opacity: 1 },
+    ], { duration: 700, delay: 150, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'forwards' });
+    run.onfinish = land;
+    return () => { run.onfinish = null; };
+  }, [flight, land]);
 
   useEffect(() => {
     const previous = document.title;
@@ -330,7 +385,7 @@ export default function Refer() {
               )}
             </section>
 
-            <CoinsCard t={t} overview={overview} worldOpen={worldOpen} />
+            <CoinsCard t={t} overview={overview} worldOpen={worldOpen} arrival={arrival} landed={phase === 'landed'} tileRef={tileRef} />
 
             {distributor === 'join' && (
               <Pitch t={t} rates={rates} locale={locale} onInfo={openInfo}>
@@ -407,6 +462,13 @@ export default function Refer() {
           </>
         )}
       </main>
+      {arrival && <style>{COINS_ARRIVED_CSS}</style>}
+      <CoinsArrived t={t} arrival={phase === 'landed' ? null : arrival} closing={phase === 'closing'} onCollect={collect} coinRef={sheetCoinRef} />
+      {flight && (
+        <span ref={flyRef} className="fixed z-[70] pointer-events-none" style={{ left: flight.x, top: flight.y, width: 28, height: 28 }} aria-hidden="true">
+          <Coin size={28} />
+        </span>
+      )}
       <ExploreTabBar active="me" />
 
       {business && <InfoSheet open={infoOpen} onClose={() => setInfoOpen(false)} rates={rates} />}

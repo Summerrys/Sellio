@@ -2923,6 +2923,7 @@ const Design = "Reka bentuk";
 const NEW = "BAHARU";
 const Copy = "Salin";
 const Businesses = "Perniagaan";
+const Collect = "Ambil";
 const Recent = "Terbaharu";
 const Filters = "Penapis";
 const Clear = "Kosongkan";
@@ -3573,6 +3574,11 @@ const explore = {
   Businesses,
   "Still to list or pay": "Belum menyenaraikan atau membayar",
   "Coins earned": "Syiling diraih",
+  "+{coins} coins": "+{coins} syiling",
+  "A home seller opened a free shop with your code and listed their first item.": "Seorang penjual dari rumah membuka kedai percuma dengan kod anda dan menyenaraikan produk pertamanya.",
+  "A business signed up with your code and made its first payment.": "Sebuah perniagaan mendaftar dengan kod anda dan membuat pembayaran pertamanya.",
+  "Your code earned you more coins.": "Kod anda meraih lebih banyak syiling untuk anda.",
+  Collect,
   "You have {coins} coins. {link}": "Anda ada {coins} syiling. {link}",
   "Spend them on your stall in Sellio World": "Belanjakannya untuk gerai anda di Sellio World",
   "You’re a Sellio distributor now.": "Anda kini pengedar Sellio.",

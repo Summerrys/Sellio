@@ -150,7 +150,9 @@ try {
     await settle();
     return async () => { await act(async () => root.unmount()); host.remove(); document.body.innerHTML = ''; };
   }
-  const reset = () => { calls.length = 0; answers = { referral_overview: () => ({ data: OVERVIEW, error: null }) }; globalThis.toasts = []; clipboard.length = 0; tabs.length = 0; referral.forgetReferral(); };
+  const reset = () => { calls.length = 0; answers = { referral_overview: () => ({ data: OVERVIEW, error: null }) }; globalThis.toasts = []; clipboard.length = 0; tabs.length = 0; referral.forgetReferral();
+    // Each check starts as a device's first look at the shop's coins (lib/coinsSeen.js).
+    for (const k of Object.keys(localStorage)) if (k.startsWith('sellio:coins-seen:')) localStorage.removeItem(k); };
   const owner = (tenant = {}, extra = {}) => {
     const shop = { id: 'shop-1', name: 'Kopi Corner', slug: 'kopi-corner', seller_type: 'merchant', owner_email: 'hock@kopi.sg', ...tenant };
     globalThis.appUserState = { appUser: { id: 'u-1', full_name: 'Ah Hock Tan', email: 'hock@kopi.sg', phone: '91234567', tenant_id: shop.id }, clearAppUser() {} };
@@ -696,6 +698,43 @@ try {
   await close();
   await app.resetAppTextForTests();
   passed('Refer & earn in 中文');
+
+  // Coins arriving (Alvin, 29 Nov 2026, option C): a device's first look takes what's there as
+  // seen; coins that came in since then play the sheet once; Collect lands them in Coins earned.
+  reset();
+  owner();
+  answers.referral_dashboard = () => ({ data: { joined: false, joiningOpen: true, termsVersion: '2026-11-draft', canJoin: true, rates: RATES }, error: null });
+  localStorage.removeItem('sellio:coins-seen:shop-1');
+  close = await show(h(app.Refer), ['/refer']);
+  assert.equal(byTestId('coins-arrived'), null, 'first look on this device: nothing to celebrate');
+  assert.equal(localStorage.getItem('sellio:coins-seen:shop-1'), '200');
+  await close();
+  localStorage.setItem('sellio:coins-seen:shop-1', '150');
+  close = await show(h(app.Refer), ['/refer']);
+  const arrived = byTestId('coins-arrived');
+  assert.ok(arrived, '50 coins came in since: the sheet');
+  assert.match(text(arrived), /\+50 coins\s*A home seller opened a free shop with your code and listed their first item\.\s*Collect/);
+  assert.match(text(byTestId('refer-count-coins')), /^150\s*Coins earned$/, 'the tile keeps the old number until the coin lands');
+  assert.equal(localStorage.getItem('sellio:coins-seen:shop-1'), '150', 'not seen until collected');
+  await click(byTestId('coins-arrived-collect'));
+  assert.equal(byTestId('coins-arrived'), null, 'collected: the sheet goes');
+  assert.match(text(byTestId('refer-count-coins')), /^150\s*200\s*Coins earned$/, 'and the number rolls up');
+  assert.equal(localStorage.getItem('sellio:coins-seen:shop-1'), '200');
+  await act(async () => { await new Promise((r) => setTimeout(r, 1700)); });
+  assert.match(text(byTestId('refer-count-coins')), /^200\s*Coins earned$/);
+  await close();
+  close = await show(h(app.Refer), ['/refer']);
+  assert.equal(byTestId('coins-arrived'), null, 'once only');
+  await close();
+  localStorage.setItem('sellio:coins-seen:shop-1', '100');
+  close = await show(h(app.Refer), ['/refer']);
+  assert.match(text(byTestId('coins-arrived')), /\+100 coins\s*(A business signed up with your code and made its first payment\.)/, '100 coins: a business');
+  await close();
+  localStorage.setItem('sellio:coins-seen:shop-1', '50');
+  close = await show(h(app.Refer), ['/refer']);
+  assert.match(text(byTestId('coins-arrived')), /\+150 coins\s*Your code earned you more coins\./, 'more than one: said plainly');
+  await close();
+  passed('coins that arrived since this device last looked play the celebration once; Collect lands them in Coins earned');
 
   console.log(passes + ' referral-programme checks passed');
 } finally {
