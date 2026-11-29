@@ -126,6 +126,17 @@ export function nextStepFor(status) {
   return 'account';
 }
 
+// Where an account without a shop goes after signing in: a paid business plan waiting goes on to
+// its setup; anyone else gets the account page's three choices (Sell from home, Run my business,
+// Explore and buy), every time (lib/startChoice.js; Alvin, 29 Nov 2026). As before, a store found
+// after all goes to Explore, and an account status that can't be read leaves it to the setup page.
+export function startPageWithoutShop(status, error) {
+  const access = decideOnboardingAccess(status, error);
+  if (access === 'allowed') return '/Onboarding';
+  if (access === 'account') return '/Account';
+  return '/explore';
+}
+
 // Onboarding (the paid business setup) is for accounts with a paid plan waiting.
 // If the account status can't be read at all, keep today's behaviour and let the
 // server decide (complete-onboarding refuses a store without a paid plan).

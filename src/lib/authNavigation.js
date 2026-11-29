@@ -1,3 +1,4 @@
+import { chooseExplore } from './startChoice.js';
 const RETURN_KEY = 'sellio_return_to';
 const RETURN_TTL_MS = 30 * 60 * 1000;
 // Where a sign-in would normally land; a page waiting for the person (a store, a listing,
@@ -24,9 +25,16 @@ export function takeReturnPath(storage = window.localStorage, now = Date.now()) 
 // Keep completed sign-in out of Back history on every device (the app, iPhone, any
 // browser): Back to the sign-in page while signed in would send the person straight
 // forward again, so Back would look dead.
+// A sign-in that goes back to the page that asked for it (a listing, a store, one of Explore's
+// tabs) carries on that visit, so the account page's choices (lib/startChoice.js) don't come
+// in between.
 export function completeAuthNavigation(destination, browser = window) {
   if (DEFAULT_LANDINGS.includes(destination)) {
-    destination = takeReturnPath(browser.localStorage) || destination;
+    const back = takeReturnPath(browser.localStorage);
+    if (back) {
+      chooseExplore(browser.sessionStorage);
+      destination = back;
+    }
   }
   browser.location.replace(destination);
 }

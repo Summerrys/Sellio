@@ -40,6 +40,7 @@ import BottomTabBar from './components/navigation/BottomTabBar';
 import MerchantTabBar from './components/navigation/MerchantTabBar';
 import ChatHeaderButton from './components/chat/ChatHeaderButton';
 import { claimBusinessSetupOpen, needsBusinessSetup } from '@/lib/businessSetup';
+import { choseExploreThisVisit } from '@/lib/startChoice';
 import { HEADER_ICON_GROUP } from './components/ui-custom/headerIcons';
 import { useChatUnread } from '@/lib/chat';
 import { getSupabase } from '@/lib/supabaseClient';
@@ -431,6 +432,15 @@ function AppLayout({ children, currentPageName }) {
     if (currentPageName !== 'Explore' && currentPageName !== 'Dashboard') return;
     if (claimBusinessSetupOpen(tenant.id)) navigateTo(createPageUrl('BusinessSetup'));
   }, [isOwner, staffAccount, tenant, currentPageName, navigateTo]);
+  // A signed-in account without a shop is asked what it'd like to do on each visit (the account
+  // page's three choices, lib/startChoice.js): Explore's home opened without that (Sellio opened
+  // again, the website's start page) goes there first. A link into Explore (a listing, a chat,
+  // an order, a search) opens as it is.
+  useEffect(() => {
+    if (currentPageName !== 'Explore' || location.pathname !== '/explore' || location.search) return;
+    if (!noStore || staffAccount || choseExploreThisVisit()) return;
+    navigateTo('/Account', { replace: true });
+  }, [currentPageName, location.pathname, location.search, noStore, staffAccount, navigateTo]);
   const plainSignIn = currentPageName === 'Auth' && !customUser && !location.search && !location.hash;
   const installHere = plainSignIn ||
     (!!customUser && currentPageName !== 'Auth' && (currentPageName === 'Explore' || !publicPages.includes(currentPageName)));
