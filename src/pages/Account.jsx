@@ -323,7 +323,7 @@ export default function Account() {
                 </ChoiceCard>
               )}
 
-              <ChoiceCard tone="explore" icon={Compass} title={t('Explore and buy')} to="/explore" onClick={() => chooseExplore()} delay={0.2}>
+              <ChoiceCard tone="explore" icon={Compass} title={t('Explore and buy')} to="/explore" onClick={() => chooseExplore(status?.email)} delay={0.2}>
                 {t('Discover local shops and order from them, all in one place.')}
               </ChoiceCard>
 

@@ -1,10 +1,11 @@
-// An account without a shop is asked what it'd like to do on each visit (Alvin, 29 Nov 2026:
-// "when users either logout or out of the app, when they revisited, it will prompt them on the 3
-// selections again"). Covers: the start page after signing in (the choices; a paid business plan
-// waiting goes to its setup), Explore and buy holding for the rest of the visit only, a sign-in
-// that goes back to the page that asked for it (no choices in between), and Explore's home
-// sending a signed-in account without a shop to the choices, while links into Explore, shop
-// owners, staff and people not signed in are left as they are.
+// An account without a shop picks what to do: Sell from home, Run my business or Explore and buy
+// (Alvin, 29 Nov 2026). Explore and buy is kept for the account, so buyers carry on buying and open
+// a store later from "My account"; until an account picks it, each sign-in and each visit asks
+// again. Covers: the start page after signing in (the choices; a paid business plan waiting goes
+// to its setup), Explore and buy kept per account (another account on the same phone is still
+// asked), a sign-in that goes back to the page that asked for it (that visit only), and Explore's
+// home sending a signed-in account without a shop that hasn't picked to the choices, while links
+// into Explore, shop owners and people not signed in are left as they are.
 // Run: node verification/start-choice.dom.mjs   (jsdom installed in /tmp/sellio-verification)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -102,18 +103,21 @@ try {
   assert.equal(startPageWithoutShop(null, { message: 'down' }), '/Onboarding', 'status unreadable: the setup page checks again, as before');
   passed('After signing in, an account without a shop gets the three choices (a paid business plan waiting goes to its setup)');
 
-  // 2. Explore and buy holds for this visit only.
+  // 2. Explore and buy is kept for the account that picked it.
+  sessionStorage.clear(); localStorage.clear();
+  const jia = 'Jia@Example.com';
+  assert.equal(startChoice.choseExplore(jia), false, 'not picked yet');
+  startChoice.chooseExplore(jia);
+  startChoice.forgetThisVisit();
   sessionStorage.clear();
-  assert.equal(startChoice.choseExploreThisVisit(), false);
-  startChoice.chooseExplore();
-  assert.equal(startChoice.choseExploreThisVisit(), true);
-  startChoice.forgetStartChoice();
-  assert.equal(startChoice.choseExploreThisVisit(), false, 'signing in again asks again');
+  assert.equal(startChoice.choseExplore('jia@example.com'), true, 'kept for the account: a new visit or sign-in doesn’t ask again');
+  assert.equal(startChoice.choseExplore('mei@example.com'), false, 'another account on the same phone is still asked');
   const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } };
-  assert.equal(startChoice.choseExploreThisVisit(broken), true, 'storage that can’t be read never sends anyone round in a circle');
-  passed('Explore and buy holds for the visit (this tab or run of the app); a new sign-in asks again');
+  assert.equal(startChoice.choseExplore(jia, { local: broken, session: broken }), true, 'storage that can’t be read never sends anyone round in a circle');
+  passed('Explore and buy is kept for the account that picked it (not for another account on the same phone)');
 
-  // 3. A sign-in that goes back to the page that asked for it carries on that visit.
+  // 3. A sign-in that goes back to the page that asked for it carries on that visit (only).
+  localStorage.clear();
   const browserAt = () => {
     const replaced = [];
     return { replaced, localStorage: win.localStorage, sessionStorage: win.sessionStorage, location: { replace: (to) => replaced.push(to) } };
@@ -123,13 +127,13 @@ try {
   let b = browserAt();
   completeAuthNavigation('/Account', b);
   assert.deepEqual(b.replaced, ['/listing/p1'], 'back to the listing that asked for the sign-in');
-  assert.equal(startChoice.choseExploreThisVisit(), true, 'and Explore stays Explore for the rest of the visit');
+  assert.equal(startChoice.choseExplore('mei@example.com'), true, 'and Explore stays Explore for the rest of the visit');
   sessionStorage.clear();
+  assert.equal(startChoice.choseExplore('mei@example.com'), false, 'the next visit asks (nothing was picked)');
   b = browserAt();
   completeAuthNavigation('/Account', b);
   assert.deepEqual(b.replaced, ['/Account'], 'otherwise the choices');
-  assert.equal(startChoice.choseExploreThisVisit(), false);
-  passed('A sign-in asked for by a listing, store or Explore tab goes back there, with no choices in between');
+  passed('A sign-in asked for by a listing, store or Explore tab goes back there for that visit, with no choices in between');
 
   // 4. Explore's home asks first; nothing else does.
   let where = '';
@@ -159,14 +163,15 @@ try {
   globalThis.appUserState = { appUser: buyer, clearAppUser() {} };
   globalThis.tenantState = noShop;
 
-  sessionStorage.clear();
-  assert.equal(await show('/explore'), '/Account', 'Sellio opened again: the three choices first');
-  startChoice.chooseExplore();
-  assert.equal(await show('/explore'), '/explore', 'after Explore and buy: Explore, for the rest of the visit');
-  sessionStorage.clear();
+  sessionStorage.clear(); localStorage.clear();
+  assert.equal(await show('/explore'), '/Account', 'not picked yet: Sellio opened again shows the three choices first');
   assert.equal(await show('/explore/chats'), '/explore/chats', 'a chat (a notification, a link) opens as it is');
   assert.equal(await show('/listing/p1'), '/listing/p1', 'so does a listing');
-  passed('Explore’s home asks a signed-in account without a shop first, each visit; links into Explore open as they are');
+  startChoice.chooseExplore('buyer@example.com');
+  assert.equal(await show('/explore'), '/explore', 'after Explore and buy: Explore');
+  sessionStorage.clear();
+  assert.equal(await show('/explore'), '/explore', 'and on the next visit too: buyers carry on buying');
+  passed('Explore’s home asks a signed-in account without a shop until it picks Explore and buy, then never again; links open as they are');
 
   sessionStorage.clear();
   globalThis.tenantState = { ...noShop, user: null, noStore: false };

@@ -12,7 +12,7 @@ import { noteSignInWelcome } from '@/lib/signInWelcome';
 import { googleSignInAvailable, startGoogleSignIn } from '@/lib/googleSignIn';
 import { COMPLETE_KEY, hasMobileGoogleCompletion } from '@/lib/mobileOAuth';
 import { SELLIO_SITE, SELLIO_WEB_ORIGINS, accountErrorMessage, emailResendWait, isClosedLoginError, isEmail, isExpiredLinkError, isStaffLoginEmail, nextStepFor, phoneCountryFor, startPageWithoutShop } from '@/lib/accountFlow';
-import { forgetStartChoice } from '@/lib/startChoice';
+import { choseExplore, forgetThisVisit } from '@/lib/startChoice';
 import { FieldError, FormError, fieldBorder, fieldProps, focusFirst } from '@/components/ui-custom/FieldError';
 import { visitorCountry } from '@/lib/countries';
 import { homeFor, isStaffAccount } from '@/lib/staffAccess';
@@ -31,15 +31,16 @@ import { useAppText, N_, appT } from '@/lib/appText';
 
 const BYPASS_EMAILS = ['alvin.leeyq@gmail.com', 'alvin_y_q_lee@ite.edu.sg'];
 
-// Signed in without a finished shop: a business plan waiting goes on to its setup; anyone else
-// is asked what they'd like to do (the account page's three choices), on every sign-in
-// (lib/startChoice.js). A staff login goes to its shop's Dashboard.
+// Signed in without a finished shop: a business plan waiting goes on to its setup; an account
+// that picked Explore and buy goes on to Explore; anyone else is asked what they'd like to do (the
+// account page's three choices, lib/startChoice.js). A staff login goes to its shop's Dashboard.
 async function landingWithoutShop(supabase, appUserRow) {
   if (isStaffAccount(appUserRow)) return '/Dashboard';
-  forgetStartChoice();
+  forgetThisVisit();
   try {
     const { data, error } = await supabase.rpc('my_account_status');
-    return startPageWithoutShop(data, error);
+    const page = startPageWithoutShop(data, error);
+    return page === '/Account' && choseExplore(data?.email || appUserRow?.email) ? '/explore' : page;
   } catch {
     return '/Onboarding'; // the setup page checks again and sends them on
   }

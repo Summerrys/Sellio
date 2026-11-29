@@ -141,8 +141,15 @@ try {
   assert.equal(await page.getByTestId('like-count').textContent(), '4 likes');
   assert.match(await page.getByTestId('buyer-bar').textContent(), /\$28\.00/);
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), 'y mandatory');
+  // Each item a white card with rounded corners on a black page, a black band between them (Alvin,
+  // 29 Nov 2026: so it's clear the next one is another item).
+  assert.equal(await page.getByTestId('listing-feed').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(0, 0, 0)');
+  const band = second.y - (first.y + first.height);
+  assert.ok(band >= 8 && band <= 14, `a black band between the items (${band}px)`);
+  assert.equal(await cards.nth(1).evaluate((el) => getComputedStyle(el).borderTopLeftRadius), '16px');
+  assert.equal(await cards.nth(0).evaluate((el) => getComputedStyle(el).borderBottomRightRadius), '16px');
   await shoot('1-feed');
-  passed('The item nearly fills the screen; the next similar item shows under it, above the buyer’s bar');
+  passed('The item nearly fills the screen; the next similar item shows under it, above the buyer’s bar, each on its own rounded card with a black band between');
 
   // ── Swiping up brings the next item in whole; the address and bar follow it ──
   await page.evaluate(() => window.scrollBy(0, 300)); // a short swipe: snapping finishes it

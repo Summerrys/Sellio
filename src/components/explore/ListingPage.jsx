@@ -51,6 +51,10 @@ const BAR_SPACE = `calc(68px + ${BOTTOM_INSET})`;
 // An item's photos: square, but short enough on a short screen for its words (about 300px with
 // the bar) to fit, so the next item shows under it.
 const GALLERY_HEIGHT = `min(100vw, calc(100dvh - 360px - ${BOTTOM_INSET}), 42rem)`;
+// Each item is a white card with rounded corners on a black page, a black band between one and
+// the next, as Shopee has it (Alvin, 29 Nov 2026: "the black background that visually helps users
+// to know it's a second item"). The first one starts at the top of the screen.
+const feedCard = (first) => `sellio-feed-card bg-white rounded-2xl overflow-hidden${first ? '' : ' mt-2.5'}`;
 
 // t, locale: the screen's own (lib/appText.js).
 function listedLabel(iso, t) {
@@ -310,7 +314,7 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
   if (!item) {
     const name = preview?.product_name || '';
     return (
-      <article className="sellio-feed-card bg-white" data-feed-card aria-busy="true">
+      <article className={feedCard(first)} data-feed-card aria-busy="true">
         <div className="bg-slate-100" style={{ height: GALLERY_HEIGHT, minHeight: 220 }}>
           {preview?.image_url
             ? <img src={preview.image_url} alt={name} loading="lazy" decoding="async" className="sellio-photo w-full h-full object-cover" />
@@ -346,7 +350,7 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
   const credit = creditFor(item.image_credits, images[shownPhoto]);
 
   return (
-    <article className="sellio-feed-card bg-white" data-feed-card data-testid="listing-card" aria-label={item.name}>
+    <article className={feedCard(first)} data-feed-card data-testid="listing-card" aria-label={item.name}>
       <div style={{ height: GALLERY_HEIGHT, minHeight: 220 }}>
         <Gallery images={images} name={item.name} onOpen={(i) => onOpenPhotos(images, i, item.name)} credits={item.image_credits} onShown={setShownPhoto} shade={onTop} />
       </div>
@@ -915,7 +919,7 @@ function ListingFeed({ productId }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-black">
       <header className="fixed top-0 inset-x-0 z-40 pointer-events-none" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="max-w-2xl mx-auto h-14 px-3 flex items-center gap-2 pointer-events-auto">
           <RoundButton label={t('Back')} onClick={back}><ArrowLeft className="w-5 h-5" /></RoundButton>
@@ -928,7 +932,7 @@ function ListingFeed({ productId }) {
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto bg-white" data-testid="listing-feed">
+      <div className="max-w-2xl mx-auto bg-black" data-testid="listing-feed">
         {ids.map((id, i) => (
           <ListingCard
             key={id}

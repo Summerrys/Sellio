@@ -1,4 +1,4 @@
-import { chooseExplore } from './startChoice.js';
+import { continueThisVisit } from './startChoice.js';
 const RETURN_KEY = 'sellio_return_to';
 const RETURN_TTL_MS = 30 * 60 * 1000;
 // Where a sign-in would normally land; a page waiting for the person (a store, a listing,
@@ -32,7 +32,7 @@ export function completeAuthNavigation(destination, browser = window) {
   if (DEFAULT_LANDINGS.includes(destination)) {
     const back = takeReturnPath(browser.localStorage);
     if (back) {
-      chooseExplore(browser.sessionStorage);
+      continueThisVisit({ session: browser.sessionStorage });
       destination = back;
     }
   }
