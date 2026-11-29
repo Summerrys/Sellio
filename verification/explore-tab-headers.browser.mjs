@@ -6,7 +6,8 @@
 //  - the bell sits on exactly the same spot on Explore, My listings, Chats, Archived chats and Me,
 //    on a 360 px phone, on a 320 px phone with the text at 130% (two ways), and on a computer;
 //  - every tab header's top row is Explore's (the shared HeaderRow): at the top, 48 px tall;
-//  - each header keeps its own colour: the tabs' white with the line under it, Explore's wash.
+//  - each header keeps its own colour: the tabs' white with the line under it, Explore's wash;
+//  - My listings' select bar (press and hold a listing) sits right under the shorter header.
 // The tabs' row was 56 px tall before, with the bell 4 px lower: this fails on that version.
 // Screenshots go to SHOTS (a folder), when it is set; they are taken before the checks.
 // Run: npm run build (for the styles), then
@@ -256,6 +257,21 @@ try {
       assert.equal(seen[key].backgroundImage, 'none', `${key}: no wash`);
       assert.equal(seen[key].borderBottom, '1px', `${key}: the line under it`);
     }
+  });
+  await check('Select mode in My listings (press and hold a listing): the select bar sits right under the header, no gap', async () => {
+    await page.goto(base + '/explore/listings');
+    await page.waitForSelector('[data-reorder-id]');
+    const cdp = await context.newCDPSession(page);
+    const at = await page.$eval('[data-reorder-id]', (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + 40) }; });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y, id: 1 }] });
+    await page.waitForTimeout(650);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForSelector('[data-testid="select-bar"]');
+    await page.waitForTimeout(200);
+    const [bar, header] = await page.evaluate(() => [document.querySelector('[data-testid="select-bar"]'), document.querySelector('header')]
+      .map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+    if (shots) await page.screenshot({ path: path.join(shots, 'listings-select.png'), clip: { x: 0, y: 0, width: 360, height: 160 } });
+    assert.ok(bar.top <= header.bottom && bar.top >= header.bottom - 1, `the bar's top at ${bar.top}, the header ends at ${header.bottom}`);
   });
   // Larger text, two ways (as verification/explore-header.browser.mjs): 'text' makes the words
   // larger and nothing else; 'rem' makes the root size larger, so everything sized in rem grows.
