@@ -9,7 +9,8 @@ import AppLoader from '@/components/ui-custom/AppLoader';
 import AuthPricingModal from '@/components/auth/AuthPricingModal';
 import { accountErrorMessage, nextStepFor } from '@/lib/accountFlow';
 import { chooseExplore, saveExploreChoice } from '@/lib/startChoice';
-import { useAppText } from '@/lib/appText';
+import { saveAccountLanguage } from '@/lib/accountLanguage';
+import { appLanguage, useAppText } from '@/lib/appText';
 import SignUpSteps from '@/components/auth/SignUpSteps';
 import ShopNameStall from '@/components/auth/ShopNameStall';
 import { FieldError, FormError, fieldBorder, fieldProps } from '@/components/ui-custom/FieldError';
@@ -23,10 +24,16 @@ const CONFETTI = ['#fb923c', '#e0449a', '#8b5cf6', '#fde047', '#34d399', '#f472b
 // One choice on the account page (Alvin, 17 Nov 2026): a big card, its icon in its colour, a
 // sticker (Free, 7-day free trial), the whole card tappable when it leads somewhere. Styles:
 // index.css (.account-choice).
-// Explore and buy: kept here at once, and on the account (any phone or computer) on the way.
+// Explore and buy: kept here at once, and on the account (any phone or computer) on the way. The
+// language goes on the account first: the welcome email that the choice sends is written in it.
 function pickExplore(email) {
   chooseExplore(email);
-  getSupabase().then((supabase) => saveExploreChoice(supabase, email)).catch(() => { /* kept on this device */ });
+  getSupabase()
+    .then(async (supabase) => {
+      await saveAccountLanguage(email, appLanguage(), undefined, supabase);
+      await saveExploreChoice(supabase, email);
+    })
+    .catch(() => { /* kept on this device */ });
 }
 
 function ChoiceCard({ tone, icon: Icon, title, tag, tagTone, onClick, to, delay = 0, children }) {
@@ -177,6 +184,8 @@ export default function Account() {
     setCreating(true);
     try {
       const supabase = await getSupabase();
+      // The welcome email the new shop sends is in the language on the account (usually saved already).
+      await saveAccountLanguage(status?.email, appLanguage(), undefined, supabase);
       // What a home seller sells isn't asked: a shop can sell anything (p_sells_food: null).
       const { data: shop, error } = await supabase.rpc('create_personal_store', { p_name: name, p_sells_food: null });
       if (error) throw error;

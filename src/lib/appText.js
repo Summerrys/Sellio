@@ -12,10 +12,13 @@
 // scripts/check-app-text.mjs fails the build if a phrase is missing in any language.
 //
 // English stays the default. Bahasa Indonesia switches on from the phone's language first, then
-// the shop's country, then where the person is (their time zone). 中文 and Malay only when picked:
-// nobody is switched by their phone or their shop (Alvin, 16 Nov 2026). Everyone can switch
-// between EN, 中文, MY and ID, on the sign-in pages and in the account panel, and the choice is
-// remembered on that device.
+// the shop's country, then where the person is (their time zone). Bahasa Melayu from the phone's
+// (or browser's) language only: Malaysia stays English otherwise (Alvin, 29 Nov 2026: "Malaysia
+// should default to English unless the user is using bahasa melayu on the device"). 中文 only
+// when picked: nobody is switched by their phone or their shop (Alvin, 16 Nov 2026). Everyone can
+// switch between EN, 中文, MY and ID, on the sign-in pages and in the account panel, and the
+// choice is remembered on that device. The language a signed-in person sees is also kept on their
+// account (lib/accountLanguage.js), for what Sellio emails them.
 import { cloneElement, isValidElement, useSyncExternalStore } from 'react';
 import { visitorCountry } from './countries.js';
 
@@ -91,22 +94,27 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
+// The phone's (or browser's) first language, when it's one the app switches to by itself:
+// Indonesian or Malay (ms-MY, ms-SG, ms-BN).
 function phoneLanguage() {
   if (typeof navigator === 'undefined') return null;
   const first = (navigator.languages?.length ? navigator.languages[0] : navigator.language) || '';
   // Older Android reports Indonesian as "in".
-  return /^(id|in)(-|_|$)/i.test(first) ? 'id' : null;
+  if (/^(id|in)(-|_|$)/i.test(first)) return 'id';
+  if (/^ms(-|_|$)/i.test(first)) return 'ms';
+  return null;
 }
 
 // The language a shop's team gets first (SHOP_FIRST), if theirs has one.
 const shopFirst = () => (state.shopId && SHOP_FIRST[state.shopId]) || null;
 
-// The language the person would get: their choice; else their shop's first language; else
-// Indonesian if something says so; else English.
+// The language the person would get: their choice; else their shop's first language; else their
+// phone's, if it's Indonesian or Malay; else Indonesian if something else says so; else English.
 export function wantedAppLanguage() {
   if (LANGUAGES.includes(state.choice)) return state.choice;
   if (shopFirst()) return shopFirst();
-  if (phoneLanguage() === 'id') return 'id';
+  const phone = phoneLanguage();
+  if (phone) return phone;
   if (state.shopCountry === 'Indonesia') return 'id';
   // Where they are: the time zone only. Their phone's other languages don't count here: someone
   // who put English first wants English.

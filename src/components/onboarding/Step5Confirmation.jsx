@@ -11,7 +11,8 @@ import { DEFAULT_COLORS, getThemeCSSColors } from '@/lib/themeConstants';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { countryNamed } from '@/lib/countries';
-import { useAppText } from '@/lib/appText';
+import { appLanguage, useAppText } from '@/lib/appText';
+import { saveAccountLanguage } from '@/lib/accountLanguage';
 import { showError } from '@/lib/plainError';
 
 // onLaunch(formData): a home shop that moved to a business plan finishing its setup
@@ -103,6 +104,8 @@ export default function Step5Confirmation({ formData, prevStep, onComplete, onLa
         throw new Error(t('Your session has expired. Please sign in again.'));
       }
 
+      // The welcome email the new business sends is in the language on the account (usually saved already).
+      await saveAccountLanguage(ownerEmail, appLanguage(), undefined, supabase);
       const res = await fetch('https://gzktuteedbtnaxfdylyu.supabase.co/functions/v1/complete-onboarding', {
         method: 'POST',
         headers: {

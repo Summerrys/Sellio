@@ -91,12 +91,14 @@ try {
       "export * as startChoice from '@/lib/startChoice';",
       "export { startPageWithoutShop } from '@/lib/accountFlow';",
       "export { completeAuthNavigation, rememberReturnPath } from '@/lib/authNavigation';",
+      "export * as appText from '@/lib/appText';",
+      "export * as accountLanguage from '@/lib/accountLanguage';",
     ].join('\n') },
     outfile: path.join(tmp, 'bundle.mjs'), bundle: true, packages: 'external', format: 'esm', platform: 'node', jsx: 'automatic',
     alias: { '@': path.join(process.cwd(), 'src') }, plugins: [plugin], logLevel: 'silent', loader: { '.js': 'jsx' },
   });
   await copyFile(path.join(tmp, 'bundle.mjs'), local);
-  const { Layout, startChoice, startPageWithoutShop, completeAuthNavigation, rememberReturnPath } = await import(pathToFileURL(local));
+  const { Layout, startChoice, startPageWithoutShop, completeAuthNavigation, rememberReturnPath, appText, accountLanguage } = await import(pathToFileURL(local));
 
   // 1. Where an account without a shop starts after signing in.
   assert.equal(startPageWithoutShop({ email: 'mei@example.com', setup_done: true }, null), '/Account', 'the three choices');
@@ -209,7 +211,7 @@ try {
   globalThis.tenantState = { ...noShop, user: { ...buyer, explore_chosen_at: '2026-11-29T13:00:00Z' } };
   assert.equal(await show('/explore'), '/explore', 'picked on another phone: Explore, with no choices first');
   assert.equal(startChoice.choseExplore('buyer@example.com'), true, 'kept on this phone from then on');
-  assert.equal(globalThis.supabaseCalls.some(([op]) => op === 'update'), false, 'nothing to save: the account has it');
+  assert.equal(globalThis.supabaseCalls.some(([op, v]) => op === 'update' && v.explore_chosen_at), false, 'nothing to save: the account has it');
   globalThis.tenantState = noShop;
   passed('An account that picked Explore and buy on another phone or computer opens on Explore here too');
 
@@ -223,6 +225,35 @@ try {
     tenantUser: { is_owner: true }, isOwner: true, noStore: false, hasPermission: () => true };
   assert.equal(await show('/explore'), '/explore', 'a shop owner: Explore');
   passed('People not signed in and shop owners go straight to Explore');
+
+  // 5. The language this person sees Sellio in goes on their account (app_users.language), for the
+  //    welcome email: once a visit, again when they switch, never for a staff login.
+  const languageSaves = () => globalThis.supabaseCalls.filter(([op, v]) => op === 'update' && v && 'language' in v).map(([, v]) => v.language);
+  const picked = { ...buyer, explore_chosen_at: '2026-11-29T13:00:00Z' };
+  accountLanguage.resetAccountLanguageForTests();
+  sessionStorage.clear(); localStorage.clear(); globalThis.supabaseCalls.length = 0;
+  globalThis.appUserState = { appUser: buyer, clearAppUser() {} };
+  globalThis.tenantState = { ...noShop, user: picked };
+  await show('/explore');
+  assert.deepEqual(languageSaves(), ['en'], 'saved on the account as it shows now (English)');
+  assert.ok(globalThis.supabaseCalls.some(([op, c, v]) => op === 'eq' && c === 'email' && v === 'buyer@example.com'), 'on their own row');
+  await show('/explore');
+  assert.deepEqual(languageSaves(), ['en'], 'once a visit');
+  appText.setAppLanguage('ms');
+  await show('/explore');
+  assert.deepEqual(languageSaves(), ['en', 'ms'], 'switched to Bahasa Melayu: saved again');
+  appText.setAppLanguage('en');
+  accountLanguage.resetAccountLanguageForTests(); globalThis.supabaseCalls.length = 0;
+  globalThis.tenantState = { ...noShop, user: { ...picked, language: 'en' } };
+  await show('/explore');
+  assert.deepEqual(languageSaves(), [], 'the account has it already: nothing saved');
+  const staff = { id: 'u-3', email: 'cashier.mei@sellio.app', full_name: 'Cashier', role: 'staff', tenant_id: 'shop-1' };
+  globalThis.appUserState = { appUser: staff, clearAppUser() {} };
+  globalThis.tenantState = { ...noShop, user: staff, tenant: { id: 'shop-1', name: 'Mei’s Bakes', seller_type: 'merchant' }, tenantId: 'shop-1',
+    tenantUser: { is_owner: false, role_name: 'Cashier' }, noStore: false, hasPermission: () => true };
+  await show('/explore');
+  assert.deepEqual(languageSaves(), [], 'a staff login: never');
+  passed('The language each person sees goes on their account, once a visit and again when they switch; never for a staff login');
 
   console.log(`\n${passes} start choice checks passed`);
 } finally {

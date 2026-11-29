@@ -24,6 +24,9 @@ import path from 'node:path';
 const SRC = 'dist';
 const OUT = 'dist-app';
 const LEFT_OUT = new Set([
+  // The welcome emails' pictures and words (scripts/email-templates.py): for mail apps and the
+  // welcome-email function, never needed in the apps.
+  'branding/welcome',
   'assets/immersive',
   'assets/immersive-16x9',
   'assets/immersive-hd',

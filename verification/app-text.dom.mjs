@@ -256,14 +256,29 @@ try {
   passed('The language button: folded to the language in use, opens all four (each in its own words; keys, Escape, a tap elsewhere), folds again once one is picked; the preview badge, and ending the preview puts this device back');
 
   // 4b. Who is offered 中文 and Malay (Alvin, 16 Nov 2026: "there should be the EN, 中文, MY, ID for
-  // everyone"): everyone can pick them, nobody is switched to them by their phone or their shop,
-  // and Xie Lao Ma's shop still has 中文 first, one tap from English.
+  // everyone"): everyone can pick them, nobody is switched to 中文 by their phone or their shop,
+  // and Xie Lao Ma's shop still has 中文 first, one tap from English. Malay: a phone or browser in
+  // Bahasa Melayu gets it; Malaysia otherwise stays English (Alvin, 29 Nov 2026: "Malaysia should
+  // default to English unless the user is using bahasa melayu on the device").
   await act(async () => { await appText.resetAppTextForTests({ preview: false }); });
   assert.deepEqual(appText.availableAppLanguages(), ['en', 'zh', 'ms', 'id'], 'EN, 中文, MY and ID for everyone');
   setPhoneLanguages(['zh-CN']);
   assert.equal(appText.appLanguage(), 'en', 'A Chinese phone stays in English: 中文 only when picked');
   setPhoneLanguages(['ms-MY']);
-  assert.equal(appText.appLanguage(), 'en', 'A Malay phone too');
+  assert.equal(appText.appLanguage(), 'ms', 'A phone in Bahasa Melayu gets Malay');
+  setPhoneLanguages(['ms']);
+  assert.equal(appText.appLanguage(), 'ms', 'Bahasa Melayu with no country too');
+  setPhoneLanguages(['en-MY', 'ms-MY']);
+  assert.equal(appText.appLanguage(), 'en', 'English first on a Malaysian phone: English');
+  setPhoneLanguages(['ms-MY']);
+  await act(async () => { await appText.resetAppTextForTests({ preview: false, choice: 'en' }); });
+  assert.equal(appText.appLanguage(), 'en', 'A choice of English beats a Malay phone');
+  setPhoneLanguages(['en-US']);
+  await act(async () => { await appText.resetAppTextForTests({ preview: false, shopCountry: 'Malaysia' }); });
+  assert.equal(appText.appLanguage(), 'en', 'A shop in Malaysia stays English');
+  process.env.TZ = 'Asia/Kuala_Lumpur';
+  assert.equal(appText.wantedAppLanguage(), 'en', 'Being in Malaysia (its time zone) stays English');
+  process.env.TZ = 'UTC';
   setPhoneLanguages(['en-US']);
   await act(async () => { await appText.resetAppTextForTests({ preview: false, choice: 'ms', shopCountry: 'Malaysia' }); });
   assert.equal(appText.appLanguage(), 'ms', 'Someone who picked MY sees it, with no preview');
@@ -296,7 +311,7 @@ try {
   assert.deepEqual(appText.availableAppLanguages(), ['en', 'zh', 'ms', 'id'], 'and can pick EN, 中文, MY or ID, like everyone else');
   await act(async () => { await appText.resetAppTextForTests({ preview: true }); });
   assert.equal(appText.appLanguagePreview(), 'id', 'A preview stored before 中文 and Malay ("1") is an Indonesian one');
-  passed("EN, 中文, MY and ID for everyone; 中文 and Malay only when picked, but first in Xie Lao Ma's shop (two taps from English)");
+  passed("EN, 中文, MY and ID for everyone; 中文 only when picked (first in Xie Lao Ma's shop, two taps from English); Malay on a phone in Bahasa Melayu, Malaysia otherwise English");
 
   // 5. Real screens in Indonesian: no English phrase from the catalog left on them
   const english = [];

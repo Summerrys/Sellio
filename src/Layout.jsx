@@ -41,6 +41,7 @@ import MerchantTabBar from './components/navigation/MerchantTabBar';
 import ChatHeaderButton from './components/chat/ChatHeaderButton';
 import { claimBusinessSetupOpen, needsBusinessSetup } from '@/lib/businessSetup';
 import { choseExplore, pickedHere, rememberExplore, saveExploreChoice } from '@/lib/startChoice';
+import { saveAccountLanguage } from '@/lib/accountLanguage';
 import { HEADER_ICON_GROUP } from './components/ui-custom/headerIcons';
 import { useChatUnread } from '@/lib/chat';
 import { getSupabase } from '@/lib/supabaseClient';
@@ -326,7 +327,7 @@ function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin
 }
 
 function AppLayout({ children, currentPageName }) {
-  const { t } = useAppText();
+  const { t, language: shownLanguage } = useAppText();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [subscription, setSubscription] = useState(null);
@@ -446,6 +447,12 @@ function AppLayout({ children, currentPageName }) {
     if (exploreOnAccount) rememberExplore(accountEmail);
     else if (pickedHere(accountEmail)) getSupabase().then((supabase) => saveExploreChoice(supabase, accountEmail)).catch(() => {});
   }, [noStore, staffAccount, accountEmail, exploreOnAccount]);
+  // The language this person sees Sellio in goes on their account (app_users.language), for the
+  // emails Sellio sends them (lib/accountLanguage.js); again whenever they switch.
+  useEffect(() => {
+    if (!user?.email || staffAccount) return;
+    saveAccountLanguage(user.email, shownLanguage, user.language);
+  }, [user?.email, user?.language, staffAccount, shownLanguage]);
   useEffect(() => {
     if (currentPageName !== 'Explore' || location.pathname !== '/explore' || location.search) return;
     if (!noStore || staffAccount || exploreOnAccount || choseExplore(accountEmail)) return;
