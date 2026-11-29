@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -7,6 +7,22 @@ import { PackagePlus } from 'lucide-react';
 import TagInput from './TagInput';
 import CategoryPicker from './CategoryPicker';
 import { useAppText } from '@/lib/appText';
+
+// Words and photos (DescriptionEditor.jsx): its own chunk, loaded with the form. Can't load
+// (offline on the website): the plain box, as before.
+const DescriptionEditor = lazy(() => import('./DescriptionEditor').catch(() => ({ default: PlainDescription })));
+
+function PlainDescription({ plainText, onChange, placeholder, editable }) {
+  return (
+    <Textarea
+      value={plainText || ''}
+      onChange={(e) => onChange({ description: e.target.value, description_doc: null })}
+      placeholder={placeholder}
+      readOnly={!editable}
+      className="mt-1.5 h-24"
+    />
+  );
+}
 
 export default function ProductFormBasic({ 
   formData, 
@@ -27,6 +43,8 @@ export default function ProductFormBasic({
   onCategoryPick = (id) => onChange({ category_id: id }),
   onCategoryNew = () => {},
   canCreateCategory = false,
+  // The description editor: { key, tenantId, editable, onUploadingChange, photos } (ProductFormDialog).
+  description = null,
 }) {
   const { t } = useAppText();
   return (
@@ -120,12 +138,31 @@ export default function ProductFormBasic({
 
       <div>
         <Label>{t('Description')}</Label>
-        <Textarea
-          value={formData.description || ''}
-          onChange={(e) => onChange({ description: e.target.value })}
-          placeholder={listing ? t('Describe it: condition, size, what\'s included…') : t('Describe your product...')}
-          className="mt-1.5 h-24"
-        />
+        {description && !description.key ? (
+          // The form's details are still coming in.
+          <div className="mt-1.5 h-[188px] rounded-md border border-input bg-slate-50" aria-hidden="true" />
+        ) : description ? (
+          <Suspense fallback={<div className="mt-1.5 h-[188px] rounded-md border border-input bg-slate-50 animate-pulse" aria-hidden="true" />}>
+            <DescriptionEditor
+              key={description.key}
+              value={formData.description_doc || null}
+              plainText={formData.description || ''}
+              onChange={onChange}
+              tenantId={description.tenantId}
+              placeholder={listing ? t('Describe it: condition, size, what\'s included…') : t('Describe your product...')}
+              editable={description.editable !== false}
+              onUploadingChange={description.onUploadingChange}
+              photos={description.photos}
+            />
+          </Suspense>
+        ) : (
+          <PlainDescription
+            plainText={formData.description}
+            onChange={onChange}
+            placeholder={listing ? t('Describe it: condition, size, what\'s included…') : t('Describe your product...')}
+            editable
+          />
+        )}
       </div>
 
       <div>

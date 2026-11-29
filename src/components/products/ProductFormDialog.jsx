@@ -66,6 +66,9 @@ const applyCategory = async (suggestedCategoryName, tenantId, setFormData) => {
 };
 
 import ProductFormBasic from './ProductFormBasic';
+import FoodDetailsFields from './FoodDetailsFields';
+import { cleanFoodInfo, photoUrls } from '@/lib/richDescription';
+import { normalizeIndustry } from '@/lib/industry';
 import { addTags } from './TagInput';
 import { cleanCategoryName, sameCategoryName } from './CategoryPicker';
 
@@ -175,10 +178,27 @@ const deleteImageFromStorage = async (imageUrl) => {
   console.log('Delete result - error:', error);
 };
 
+// Description photos (DescriptionEditor.jsx) this form no longer needs: an upload not kept, or a
+// photo taken out of the saved description. Only from this shop's descriptions folder.
+const removeDescriptionPhotos = async (urls, tenantId) => {
+  const paths = [...urls]
+    .map((url) => String(url || '').split('/object/public/product-images/')[1])
+    .filter((path) => path && path.startsWith(`${tenantId}/descriptions/`) && !path.includes('..'));
+  if (!paths.length) return;
+  try {
+    const supabase = await getSupabase();
+    await supabase.storage.from('product-images').remove(paths);
+  } catch {
+    // Left behind: removed with the shop.
+  }
+};
+
 const EMPTY_FORM = {
   name: '',
   sku: '',
   description: '',
+  description_doc: null,
+  food_info: null,
   tags: [],
   category_id: '',
   price: '',
@@ -238,6 +258,13 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     const [saveNote, setSaveNote] = useState(null);
     const [showStockPanel, setShowStockPanel] = useState(false);
     const [currentStock, setCurrentStock] = useState(0);
+    // The description editor: a new one for each opening (and when the AI writes the words);
+    // photos still uploading hold Save back; the photos it put in storage and those the item
+    // had, for tidying up after Save or Cancel.
+    const [descriptionKey, setDescriptionKey] = useState(0);
+    const [photoUploading, setPhotoUploading] = useState(false);
+    const descriptionPhotos = useRef({ uploaded: new Set(), original: new Set() });
+    const describesFood = normalizeIndustry(tenant?.industry) === 'f&b';
 
   // A new opening starts without the last one's message.
   useEffect(() => { if (!open) setSaveNote(null); }, [open]);
@@ -314,6 +341,9 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
       uploadedImagesRef.current = new Set();
       setSavedSku(null);
     }
+    descriptionPhotos.current = { uploaded: new Set(), original: new Set(photoUrls(product?.description_doc)) };
+    setPhotoUploading(false);
+    setDescriptionKey((k) => k + 1);
     setErrors({});
     tagDraftRef.current = '';
     setNewCategory('');
@@ -365,6 +395,10 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
   };
 
   const handleSave = async () => {
+    if (photoUploading) {
+      toast.info(t('A photo is still uploading. Save when it’s in.'));
+      return;
+    }
     if (!validate()) return;
     setSaving(true);
     setSaveNote(null);
@@ -383,7 +417,11 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
         const payload = {
           name: formData.name,
           slug: toSlug(formData.name),
-          description: formData.description,
+          // With a rich description the database writes its plain words itself.
+          ...(formData.description_doc
+            ? { description_doc: formData.description_doc }
+            : { description: formData.description || '', description_doc: null }),
+          ...(describesFood ? { food_info: cleanFoodInfo(formData.food_info) } : {}),
           category_id: categoryId || null,
           sku: formData.sku?.trim() ? formData.sku.trim().toUpperCase() : (product.sku || undefined),
           tags,
@@ -407,8 +445,9 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
         toast.success(tenant?.seller_type === 'individual' ? t('Listing updated') : t('Product updated'));
         queryClient.setQueryData(['products', tenantId], (old) => {
           if (!Array.isArray(old)) return old;
-          return old.map(p => p.id === product.id ? { ...p, ...payload } : p);
+          return old.map(p => p.id === product.id ? { ...p, ...payload, description: formData.description || '' } : p);
         });
+        tidyDescriptionPhotos(formData.description_doc);
         if (aiAssistantRef.current) await cleanupDeletedImages(aiAssistantRef.current);
         onSaved?.(product.id);
         onOpenChange(false);
@@ -417,6 +456,9 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
         const { sku, ...rest } = formData;
         const payload = {
           ...rest,
+          description: formData.description || '',
+          description_doc: formData.description_doc || null,
+          food_info: describesFood ? cleanFoodInfo(formData.food_info) : null,
           image_credits: keepCredits(formData.image_credits, [formData.image_url, ...(formData.images || [])]),
           tags,
           slug: toSlug(formData.name),
@@ -445,6 +487,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
         setSavedSku(inserted.sku || '');
         await syncProductVariants(supabase, inserted.id, tenantId, formData.variants, inserted.sku);
         toast.success(tenant?.seller_type === 'individual' ? t('Listing added') : t('Product created'));
+        tidyDescriptionPhotos(formData.description_doc);
         queryClient.invalidateQueries({ queryKey: ['products', tenantId] });
         // Keep the Layout's Sell-FAB product-count (used for the plan-limit gate) in sync too.
         queryClient.invalidateQueries({ queryKey: ['productCount', tenantId] });
@@ -486,7 +529,22 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     }
   };
 
+  // After a save: the photos the description no longer has, uploaded now or before, go.
+  const tidyDescriptionPhotos = (savedDoc) => {
+    const kept = new Set(photoUrls(savedDoc));
+    const { uploaded, original } = descriptionPhotos.current;
+    const gone = [...uploaded, ...original].filter((url) => !kept.has(url));
+    descriptionPhotos.current = { uploaded: new Set(), original: kept };
+    removeDescriptionPhotos(gone, tenantId);
+  };
+
   const handleCancel = async () => {
+    // Photos uploaded for a description that wasn't saved.
+    if (descriptionPhotos.current.uploaded.size) {
+      const unsaved = [...descriptionPhotos.current.uploaded].filter((url) => !descriptionPhotos.current.original.has(url));
+      descriptionPhotos.current.uploaded = new Set();
+      removeDescriptionPhotos(unsaved, tenantId);
+    }
     // Clean up temp paths from AIProductAssistant
     if (aiAssistantRef.current) {
       const tempPaths = aiAssistantRef.current.getTempUploadedPaths?.() || [];
@@ -572,6 +630,11 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
             ref={aiAssistantRef}
             onApply={async (data) => {
               update(data);
+              if (data.description !== undefined) {
+                // The AI's words replace the description (as they did the plain box).
+                update({ description_doc: null });
+                setDescriptionKey((k) => k + 1);
+              }
               if (data.category_id) setNewCategory(''); // the AI's category replaces a typed one
               // Track new image URLs
               if (data.image_url) uploadedImagesRef.current.add(data.image_url);
@@ -628,6 +691,16 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
                 setErrors((prev) => ({ ...prev, category: undefined }));
               }}
               canCreateCategory={canCreateCategory}
+              description={{
+                key: descriptionKey,
+                tenantId,
+                editable: canEdit,
+                onUploadingChange: setPhotoUploading,
+                photos: {
+                  uploaded: (url) => descriptionPhotos.current.uploaded.add(url),
+                  known: (url) => descriptionPhotos.current.uploaded.has(url) || descriptionPhotos.current.original.has(url),
+                },
+              }}
               savedSku={savedSku}
               currentStock={product?.id ? currentStock : null}
               customPrimary={tenant?.primary_color || '#7c3aed'}
@@ -645,6 +718,13 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
               }}
             />
           </Section>
+
+          {/* Food details: a food and drinks shop's items */}
+          {describesFood && (
+            <Section key={descriptionKey} title={t('Food details')} defaultOpen={!!cleanFoodInfo(formData.food_info)}>
+              <FoodDetailsFields value={formData.food_info} onChange={(food_info) => update({ food_info })} />
+            </Section>
+          )}
 
           {/* Pricing */}
           <Section title={t('Pricing')} defaultOpen={true}>
@@ -695,6 +775,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
               style={{ background: 'var(--color-primary-gradient)' }}
               onClick={handleSave}
               disabled={saving}
+              aria-busy={photoUploading || undefined}
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : (product?.id ? t('Save Changes') : tenant?.seller_type === 'individual' ? t('Add listing') : t('Create Product'))}
             </Button>

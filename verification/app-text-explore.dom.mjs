@@ -82,7 +82,8 @@ function rpc(name, args = {}) {
     explore_merchants: [],
     shop_rating_summary: [],
     listing_likes_for: [{ product_id: 'p-nasi', likes: 3, liked: false, own: false }],
-    explore_item: { product: { id: 'p-nasi', name: 'Nasi Goreng Spesial', price: 25000, compare_at_price: 30000, images: [], description: 'Nasi goreng dengan telur.', likes: 3, listed_at: minutesAgo(5), variants: [] },
+    explore_item: { product: { id: 'p-nasi', name: 'Nasi Goreng Spesial', price: 25000, compare_at_price: 30000, images: [], description: 'Nasi goreng dengan telur.', likes: 3, listed_at: minutesAgo(5), variants: [],
+      food_info: { allergens: ['egg'], spice: 1, suits: ['halal_certified'], portion: '1 piring' } },
       shop: SHOP, viewer: null, visible: true, more: [], selling: { collection: { enabled: true, area: 'Kebayoran Baru' }, delivery: { enabled: true, fee_mode: 'extra', fee: 10000, free_above: 100000 }, preorder: { enabled: true, min_days: 2 } } },
     explore_suggest: { suggestion: 'nasi goreng', popular: ['Es Teh Manis', 'Kue Lapis'] },
     chat_list: CHATS.filter((c) => args.p_box === c.box && !args.p_archived),
@@ -285,13 +286,18 @@ try {
   await page.unmount();
   passed(`Explore: the feed, its chips, cards (time, hearts, prices), the header and tab bar in ${LANGUAGE_NAME}`);
 
-  // 4. A listing
+  // 4. A listing: the item nearly full screen, then its Details (29 Nov 2026)
   page = await mount(h(app.ListingPage), { at: '/listing/p-nasi', path: '/listing/:productId' });
   await settle(200);
-  checkScreen(page.host, 'A listing', ['Rp25.000', '3 suka', 'Diunggah 5 menit lalu', 'Penjual rumahan · 4 item', 'Di Sellio sejak', 'Lihat toko', 'Opsi transaksi',
-    'Ambil sendiri', 'Kebayoran Baru', 'Ongkir Rp10.000 · gratis di atas Rp100.000', 'Pesan minimal 2 hari sebelumnya', 'Deskripsi', 'Suka', 'Chat', 'Beli sekarang', 'Tambah ke keranjang']);
+  checkScreen(page.host, 'A listing', ['Warung Bu Sri', 'Toko', 'Rp25.000', '3 suka', 'Diunggah 5 menit lalu', 'Detail', 'Nasi goreng dengan telur.',
+    'Ambil sendiri · Kebayoran Baru', 'Suka', 'Chat', 'Beli sekarang', 'Tambah ke keranjang']);
+  await act(async () => { page.host.querySelector('[data-testid="open-details"]').click(); });
+  await settle(80);
+  checkScreen(page.host, 'A listing’s details', ['Tutup detail', 'Deskripsi', 'Nasi goreng dengan telur.', 'Penjual rumahan · 4 item', 'Di Sellio sejak', 'Lihat toko', 'Opsi transaksi',
+    'Ambil sendiri', 'Kebayoran Baru', 'Ongkir Rp10.000 · gratis di atas Rp100.000', 'Pesan minimal 2 hari sebelumnya', 'Detail makanan', 'Mengandung:', 'Telur', 'Agak pedas',
+    'Bersertifikat halal', 'Porsi', '1 piring']);
   await page.unmount();
-  passed(`A listing: likes, when it was listed, the shop, delivery and pre-order terms, the buyer’s bar in ${LANGUAGE_NAME}`);
+  passed(`A listing: likes, when it was listed, the shop, delivery and pre-order terms, its details and food details, the buyer’s bar in ${LANGUAGE_NAME}`);
 
   // 5. The cart
   app.addToShopCart('warung-bu-sri', { id: 'p-nasi', name: 'Nasi Goreng Spesial', price: 25000, image_url: null }, null, 'Tanpa bawang', 2, { name: 'Warung Bu Sri', currency: 'IDR' });

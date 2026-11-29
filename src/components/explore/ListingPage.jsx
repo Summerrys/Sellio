@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Share2, MessageCircle, ShoppingCart, Heart, Store, MapPin, Truck, CalendarClock,
-  ChevronLeft, ChevronRight, Pencil, X, EyeOff,
+  ChevronLeft, ChevronRight, ChevronUp, Pencil, X, EyeOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { exploreItem, getChatUser } from '@/lib/chat';
+import { exploreItem, exploreSimilar, getChatUser } from '@/lib/chat';
 import { rememberReturnPath } from '@/lib/authNavigation';
 import { handOverBackStep, useBackToClose } from '@/lib/useBackToClose';
 import { useRatingSummaries } from '@/lib/ratings';
@@ -14,7 +14,10 @@ import {
   CART_FULL, addToShopCart, cartLineKey, ensureInShopCart, heldInCart, lineRoom, readShopCart, stockLeft, stockLimit, useCartCount,
 } from '@/lib/shopCart';
 import { useStockInfo } from '@/lib/stockInfo';
+import { docForDisplay, descriptionText, photoCount } from '@/lib/richDescription';
 import { RatingPill, RatingSheet } from '@/components/ratings/RatingParts';
+import RichDescription from '@/components/rich/RichDescription';
+import FoodDetails from '@/components/rich/FoodDetails';
 import ShareSheet from './ShareSheet';
 import ItemOptionsSheet from './ItemOptionsSheet';
 import { CartBadge, cartLabel } from './CartButton';
@@ -29,17 +32,23 @@ import { applyPageMeta, hasEdgeHead, SITE, snippet } from '@/lib/pageMeta';
 import LoadingShapes from '@/components/ui-custom/LoadingShapes';
 import { useAppText, N_ } from '@/lib/appText';
 
-// One Explore listing. The photo fills the screen from the very top (behind the
-// phone's status bar); scrolling down turns the floating buttons into a solid header
-// that sits below the status bar.
-// Buyers: Like (the heart; its count shows to everyone), Chat, Add to cart and Buy now.
-// The cart is that shop's own cart (shopCart.js); Buy now puts the item in it and opens
-// the shop's checkout. Both open a sheet first to choose how many (and the item's options:
+// One Explore listing, and the items like it under it (Alvin, 29 Nov 2026): the item fills
+// nearly the whole screen, the next similar item shows under it, and swiping up brings it in
+// (explore_similar), on and on. The address follows the item on screen, so Back from a chat or
+// the shop comes back to it. Details (a tap) opens everything else: the description with its
+// photos and labels, food details, deal options, the shop and more from it.
+// Buyers: Like (the heart; its count shows to everyone), Chat, Add to cart and Buy now, for the
+// item on screen. The cart is that shop's own cart (shopCart.js); Buy now puts the item in it and
+// opens the shop's checkout. Both open a sheet first to choose how many (and the item's options:
 // sizes, add-ons), as on Shopee (Alvin, 23 Nov 2026).
 
 const LIKE_RED = '#e11d48';
-
-const clamp = (n) => Math.min(1, Math.max(0, n));
+const SIMILAR_PAGE = 8;
+// The buyer's bar: 52px buttons and their 8px above and below.
+const BAR_SPACE = `calc(68px + ${BOTTOM_INSET})`;
+// An item's photos: square, but short enough on a short screen for its words (about 300px with
+// the bar) to fit, so the next item shows under it.
+const GALLERY_HEIGHT = `min(100vw, calc(100dvh - 360px - ${BOTTOM_INSET}), 42rem)`;
 
 // t, locale: the screen's own (lib/appText.js).
 function listedLabel(iso, t) {
@@ -88,7 +97,16 @@ function dealOptions(selling, currency, t) {
   return out;
 }
 
-function RoundButton({ label, onClick, solid, children }) {
+// The words of the food details panel (components/rich/FoodDetails.jsx), marked here.
+const FOOD_WORDS = {
+  title: N_('Food details'), contains: N_('Contains:'), portion: N_('Portion'), keeps: N_('Keeps for'), ingredients: N_('Ingredients'),
+  spice0: N_('Not spicy'), spice1: N_('Mildly spicy'), spice2: N_('Spicy'), spice3: N_('Very spicy'),
+  egg: N_('Egg'), milk: N_('Milk'), peanuts: N_('Peanuts'), tree_nuts: N_('Tree nuts'), gluten: N_('Gluten'),
+  shellfish: N_('Shellfish'), fish: N_('Fish'), soy: N_('Soy'), sesame: N_('Sesame'),
+  halal_certified: N_('Halal-certified'), no_pork_no_lard: N_('No pork, no lard'), vegetarian: N_('Vegetarian'), vegan: N_('Vegan'),
+};
+
+function RoundButton({ label, onClick, solid = 1, children }) {
   return (
     <button
       type="button"
@@ -118,14 +136,15 @@ function CartPlusIcon(props) {
 }
 
 // Like and Chat in the bottom bar: an icon with its word under it.
-function BarIconButton({ label, pressed, onClick, caption, captionColor = '#334155', children }) {
+function BarIconButton({ label, pressed, onClick, caption, captionColor = '#334155', disabled = false, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
       aria-pressed={pressed}
-      className="w-[52px] h-[52px] flex-shrink-0 rounded-xl flex flex-col items-center justify-center gap-[3px] text-slate-700 active:scale-95 transition-transform"
+      disabled={disabled}
+      className="w-[52px] h-[52px] flex-shrink-0 rounded-xl flex flex-col items-center justify-center gap-[3px] text-slate-700 active:scale-95 transition-transform disabled:opacity-40"
     >
       {children}
       <span className="text-[11px] font-semibold leading-none" style={{ color: captionColor }}>{caption}</span>
@@ -182,21 +201,25 @@ function PhotoViewer({ images, start, name, onClose }) {
   );
 }
 
-function Gallery({ images, name, onOpen, credits }) {
+// The item's photos, swiped sideways; fills the space its card gives it. onShown(index): the
+// photo on screen (its card credits a sample photo's photographer).
+function Gallery({ images, name, onOpen, credits, onShown, shade = true }) {
   const { t } = useAppText('explore');
   const scroller = useRef(null);
   const [index, setIndex] = useState(0);
+  useEffect(() => { onShown?.(index); }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (step) => {
     const el = scroller.current;
     if (!el) return;
     const next = Math.min(images.length - 1, Math.max(0, index + step));
     el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
   };
+  const credit = creditFor(credits, images[index]);
   return (
-    <div className="relative bg-slate-100">
+    <div className="relative bg-slate-100 h-full">
       <div
         ref={scroller}
-        className="flex overflow-x-auto snap-x snap-mandatory"
+        className="flex h-full overflow-x-auto snap-x snap-mandatory"
         style={hideScrollbar}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
       >
@@ -206,18 +229,19 @@ function Gallery({ images, name, onOpen, credits }) {
             type="button"
             onClick={() => onOpen(i)}
             aria-label={t('Open photo {number} of {total}', { number: i + 1, total: images.length })}
-            className="w-full flex-shrink-0 snap-center aspect-square block"
+            className="w-full h-full flex-shrink-0 snap-center block"
           >
             <img src={src} alt={i === 0 ? name : ''} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" className="sellio-photo w-full h-full object-cover" />
           </button>
         )) : (
-          <ItemImage name={name} className="w-full aspect-square text-7xl" />
+          <ItemImage name={name} className="w-full h-full text-7xl" />
         )}
       </div>
-      {/* Keeps the phone's status bar and the floating buttons readable on bright photos. */}
+      {/* Keeps the phone's status bar and the floating buttons readable on bright photos (the
+          item at the top; not on the next one showing under it). */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/35 via-black/10 to-transparent"
-        style={{ height: 'calc(96px + env(safe-area-inset-top, 0px))' }}
+        className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/35 via-black/10 to-transparent transition-opacity duration-200"
+        style={{ height: 'calc(96px + env(safe-area-inset-top, 0px))', opacity: shade ? 1 : 0 }}
       />
       {images.length > 1 && (
         <>
@@ -236,11 +260,8 @@ function Gallery({ images, name, onOpen, credits }) {
           </div>
         </>
       )}
-      {/* A sample photo (Pixabay, or Unsplash before 20 Nov 2026): marked, and its photographer credited, with links */}
-      {creditFor(credits, images[index]) && <SampleTag style={{ left: 12, bottom: 34 }} />}
-      {creditFor(credits, images[index]) && (
-        <div className="bg-white px-4 pt-1.5"><PhotoCredit credit={creditFor(credits, images[index])} /></div>
-      )}
+      {/* A sample photo (Pixabay, or Unsplash before 20 Nov 2026): marked (its card credits the photographer, with links) */}
+      {credit && <SampleTag style={{ left: 12, bottom: 12 }} />}
     </div>
   );
 }
@@ -258,86 +279,419 @@ function Skeleton() {
   );
 }
 
-// Each listing starts afresh (its likes, sheets and notices), also when one listing opens
+// The deal line on the card: how the buyer gets it, with the collection area.
+function dealLine(selling, t) {
+  if (!selling) return '';
+  const parts = [];
+  if (selling.collection?.enabled) parts.push(selling.collection.area ? `${t('Collection')} · ${selling.collection.area}` : t('Collection'));
+  if (selling.delivery?.enabled) parts.push(t('Delivery'));
+  if (selling.preorder?.enabled) parts.push(t('Pre-order'));
+  return parts.join(' · ');
+}
+
+// One item in the feed: its photos, shop, price, name, Details and how to get it. A similar item
+// not loaded yet shows what the similar list gave (photo, name, price).
+function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos, onOpenDetails, showSwipeHint }) {
+  const { t } = useAppText('explore');
+  const [shownPhoto, setShownPhoto] = useState(0);
+  const data = entry?.status === 'ready' ? entry.data : null;
+  const item = data?.product;
+  const shop = data?.shop;
+
+  if (!item) {
+    const name = preview?.product_name || '';
+    return (
+      <article className="sellio-feed-card bg-white" data-feed-card aria-busy="true">
+        <div className="bg-slate-100" style={{ height: GALLERY_HEIGHT, minHeight: 220 }}>
+          {preview?.image_url
+            ? <img src={preview.image_url} alt={name} loading="lazy" decoding="async" className="sellio-photo w-full h-full object-cover" />
+            : <div className="w-full h-full animate-pulse bg-slate-200" />}
+        </div>
+        <div className="px-4 pt-3 pb-4 space-y-2">
+          {preview ? (
+            <>
+              <p className="text-xs font-semibold text-slate-600 truncate">{preview.shop_name}</p>
+              <p className="text-2xl font-bold text-slate-900">{formatPrice(preview.price, preview.currency)}</p>
+              <p className="text-[17px] font-semibold text-slate-900 leading-snug line-clamp-2">{name}</p>
+            </>
+          ) : (
+            <div className="animate-pulse space-y-2"><div className="h-4 w-32 rounded bg-slate-200" /><div className="h-7 w-24 rounded bg-slate-200" /><div className="h-5 w-3/4 rounded bg-slate-200" /></div>
+          )}
+          {entry?.status === 'missing' && <p className="text-sm text-slate-500">{t('This listing isn\'t available')}</p>}
+        </div>
+      </article>
+    );
+  }
+
+  const images = item.images || [];
+  const currency = shop.currency;
+  const hasDiscount = item.compare_at_price != null && Number(item.compare_at_price) > Number(item.price);
+  const percentOff = hasDiscount ? Math.round((1 - Number(item.price) / Number(item.compare_at_price)) * 100) : 0;
+  const words = descriptionText(item.description_doc) || String(item.description || '').trim();
+  const photos = photoCount(item.description_doc);
+  const deal = dealLine(data.selling, t);
+  const ownHidden = !!data.viewer?.is_own && data.visible === false;
+  const credit = creditFor(item.image_credits, images[shownPhoto]);
+
+  return (
+    <article className="sellio-feed-card bg-white" data-feed-card data-testid="listing-card" aria-label={item.name}>
+      <div style={{ height: GALLERY_HEIGHT, minHeight: 220 }}>
+        <Gallery images={images} name={item.name} onOpen={(i) => onOpenPhotos(images, i, item.name)} credits={item.image_credits} onShown={setShownPhoto} shade={onTop} />
+      </div>
+      <div className="px-4 pt-3 pb-4">
+        {credit && <div className="-mt-1.5 mb-1.5"><PhotoCredit credit={credit} /></div>}
+        {ownHidden && (
+          <div className="mb-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex gap-2 text-[13px] text-amber-900">
+            <EyeOff className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span>{t('Only you can see this. It shows on Explore once your shop is listed and the item is active.')}</span>
+          </div>
+        )}
+        <Link to={storeUrl(shop.slug)} className="flex items-center gap-2 group">
+          <ShopAvatar name={shop.name} logo={shop.logo_url} size={26} />
+          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-800">{shop.name}</span>
+          <span className="flex-shrink-0 text-[13px] font-semibold inline-flex items-center" style={{ color: BRAND_COLOR }}>
+            {t('Shop')}<ChevronRight className="w-4 h-4" />
+          </span>
+        </Link>
+        <div className="mt-2 flex items-baseline flex-wrap gap-x-2 gap-y-1">
+          <span className="text-2xl font-bold text-slate-900">{formatPrice(item.price, currency)}</span>
+          {hasDiscount && (
+            <>
+              <span className="text-sm text-slate-400 line-through">{formatPrice(item.compare_at_price, currency)}</span>
+              {percentOff > 0 && <span className="text-xs font-bold text-rose-600 bg-rose-50 rounded px-1.5 py-0.5">-{percentOff}%</span>}
+            </>
+          )}
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+          {item.sold_out && <span className="font-semibold text-red-700 bg-red-50 rounded-full px-2.5 py-1">{t('Sold out')}</span>}
+          {rating && <RatingPill summary={rating} size={12} variant="bare" />}
+          {like.likes > 0 && (
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-700" data-testid={first ? 'like-count' : undefined}>
+              <Heart className="w-3.5 h-3.5" fill={LIKE_RED} color={LIKE_RED} aria-hidden="true" />
+              {likesText(like.likes, t)}
+            </span>
+          )}
+          <span className="text-slate-500">{listedLabel(item.listed_at, t)}</span>
+        </div>
+        <h1 className="mt-1.5 text-[17px] font-semibold text-slate-900 leading-snug break-words line-clamp-2">{item.name}</h1>
+        <button
+          type="button"
+          onClick={onOpenDetails}
+          className="mt-2 w-full flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-left"
+          data-testid="open-details"
+        >
+          <span className="text-sm font-semibold text-slate-900 flex-shrink-0">{t('Details')}</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-slate-500">
+            {words ? words.split('\n')[0] : photos > 0 ? (photos === 1 ? t('1 photo') : t('{count} photos', { count: photos })) : ''}
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+        </button>
+        {deal && <p className="mt-2 text-[13px] text-slate-500 truncate">{deal}</p>}
+        {showSwipeHint && (
+          <p className="mt-2 flex items-center justify-center gap-1 text-xs font-semibold text-slate-400" aria-hidden="true">
+            <ChevronUp className="w-4 h-4" />{t('Swipe up for similar items')}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+// Details: everything about the item on screen, over the feed (the buyer's bar stays under it).
+function ListingDetails({ data, rating, like, onClose, onOpenPhotos }) {
+  const { t, locale } = useAppText('explore');
+  const [ratingOpen, setRatingOpen] = useState(false);
+  useBackToClose(true, onClose);
+  const item = data.product;
+  const shop = data.shop;
+  const currency = shop.currency;
+  const isOwn = !!data.viewer?.is_own;
+  const deals = dealOptions(data.selling, currency, t);
+  const doc = docForDisplay(item);
+  const more = data.more || [];
+  const itemCount = Number(shop.item_count) || 0;
+  const word = (key) => t(FOOD_WORDS[key]);
+  const descriptionWords = {
+    openPhoto: (n) => t('Open description photo {number}', { number: n }),
+    label: (text) => t('Label: {text}', { text }),
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="listing-details-title"
+      className="fixed inset-x-0 top-0 z-[45] bg-white flex flex-col"
+      style={{ bottom: BAR_SPACE }}
+      data-pull-refresh-block
+      data-testid="listing-details"
+    >
+      <div className="flex-shrink-0 border-b border-slate-100" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="max-w-2xl mx-auto h-14 px-4 flex items-center gap-3">
+          <h2 id="listing-details-title" className="flex-1 min-w-0 truncate text-[15px] font-bold text-slate-900">{t('Details')}</h2>
+          <button type="button" onClick={onClose} aria-label={t('Close details')} className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div className="max-w-2xl mx-auto pb-6">
+          <section className="px-4 pt-4 pb-4 flex gap-3 items-center">
+            <ItemImage src={item.images?.[0]} name={item.name} className="w-14 h-14 text-xl flex-shrink-0" rounded="rounded-xl" />
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2 break-words">{item.name}</p>
+              <p className="text-sm font-bold text-slate-900">{formatPrice(item.price, currency)}</p>
+            </div>
+          </section>
+
+          {isOwn && (
+            <div className="mx-4 mb-4 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200" data-testid="seller-likes">
+              <span className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
+                <Heart className="w-4 h-4" fill={LIKE_RED} color={LIKE_RED} aria-hidden="true" />
+              </span>
+              <span className="text-[13px] text-slate-700 leading-snug">
+                {like.likes > 0
+                  ? t('{who} liked this listing', { who: <b className="text-slate-900">{like.likes === 1 ? t('1 person') : t('{count} people', { count: like.likes })}</b> })
+                  : t('No likes yet. Share it so more buyers see it.')}
+              </span>
+            </div>
+          )}
+
+          <div className="h-2 bg-slate-50" />
+          <section className="px-4 py-4">
+            <h2 className="text-[15px] font-bold text-slate-900">{t('Description')}</h2>
+            {doc ? (
+              <RichDescription
+                doc={doc}
+                className="mt-2"
+                words={descriptionWords}
+                onOpenPhoto={(url, urls) => onOpenPhotos(urls, Math.max(0, urls.indexOf(url)), item.name)}
+              />
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">{t('The seller hasn’t described it yet. Chat to ask.')}</p>
+            )}
+          </section>
+
+          {item.food_info && (
+            <>
+              <div className="h-2 bg-slate-50" />
+              <section className="px-4 py-4">
+                <FoodDetails info={item.food_info} word={word} />
+              </section>
+            </>
+          )}
+
+          {deals.length > 0 && (
+            <>
+              <div className="h-2 bg-slate-50" />
+              <section className="px-4 py-4">
+                <h2 className="text-[15px] font-bold text-slate-900">{t('Deal options')}</h2>
+                <ul className="mt-3 space-y-3">
+                  {deals.map(({ icon: Icon, title, detail }) => (
+                    <li key={title} className="flex gap-3">
+                      <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
+                        <Icon className="text-slate-600" style={{ width: 18, height: 18 }} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-900">{title}</p>
+                        <p className="text-sm text-slate-500 break-words">{detail}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </>
+          )}
+
+          <div className="h-2 bg-slate-50" />
+          <section className="px-4 py-4">
+            <Link to={storeUrl(shop.slug)} className="flex items-center gap-3 group">
+              <ShopAvatar name={shop.name} logo={shop.logo_url} size={48} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-bold text-slate-900 truncate">{shop.name}</p>
+                <p className="text-xs text-slate-500 truncate">
+                  {t(shopKind(shop))} · {itemCount === 1 ? t('1 item') : t('{count} items', { count: itemCount })}
+                </p>
+                {sinceLabel(shop.since, t, locale) && <p className="text-xs text-slate-400 truncate">{sinceLabel(shop.since, t, locale)}</p>}
+              </div>
+              <span className="h-9 px-3 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-1 group-hover:bg-slate-50">
+                <Store className="w-4 h-4" />{' '}{t('View shop')}
+              </span>
+            </Link>
+            {rating && (
+              <button
+                type="button"
+                onClick={() => setRatingOpen(true)}
+                className="mt-2 ml-[60px] inline-flex items-center gap-1 rounded-full px-2 py-1 -mx-2 hover:bg-slate-50"
+              >
+                <RatingPill summary={rating} size={13} variant="long" t={t} />
+                <span className="text-slate-400 text-sm" aria-hidden="true">›</span>
+              </button>
+            )}
+            <RatingSheet open={ratingOpen} onClose={() => setRatingOpen(false)} shopName={shop.name} summary={rating} shopId={shop.id} t={t} />
+          </section>
+
+          {more.length > 0 && (
+            <>
+              <div className="h-2 bg-slate-50" />
+              <section className="py-4">
+                <div className="px-4 flex items-center justify-between">
+                  <h2 className="text-[15px] font-bold text-slate-900">{t('More from {name}', { name: shop.name })}</h2>
+                  <Link to={storeUrl(shop.slug)} className="text-sm font-semibold" style={{ color: BRAND_COLOR }}>{t('See all')}</Link>
+                </div>
+                <div className="mt-3 flex gap-3 overflow-x-auto px-4 pb-1" style={hideScrollbar}>
+                  {more.map((m) => (
+                    <Link key={m.id} to={listingUrl(m.id)} className="w-36 flex-shrink-0">
+                      <ItemImage src={m.image_url} name={m.name} className="w-36 h-36 text-3xl" rounded="rounded-xl" />
+                      <p className="mt-1.5 text-sm text-slate-800 line-clamp-2 leading-snug">{m.name}</p>
+                      <p className="text-sm font-bold text-slate-900">{formatPrice(m.price, currency)}</p>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Each opening starts afresh (its items, likes, sheets and notices), also when one listing opens
 // another from "More from …": nothing still on its way for the last one can land here.
 export default function ListingPage() {
   const { productId } = useParams();
-  return <Listing key={productId} productId={productId} />;
+  return <ListingFeed key={productId} productId={productId} />;
 }
 
-function Listing({ productId }) {
-  const { t, locale, textKey } = useAppText('explore');
+function ListingFeed({ productId }) {
+  const { t, textKey } = useAppText('explore');
   const navigate = useNavigate();
   const location = useLocation();
-  const [state, setState] = useState({ status: 'loading', data: null });
-  const [progress, setProgress] = useState(0);
-  const [viewerAt, setViewerAt] = useState(null);
-  const [showFullText, setShowFullText] = useState(false);
-  const galleryRef = useRef(null);
-  const headerRef = useRef(null);
+  const [ids, setIds] = useState([productId]);
+  const [entries, setEntries] = useState({ [productId]: { status: 'loading' } });
+  const [previews, setPreviews] = useState({}); // a similar item's card details, before it loads
+  const [active, setActive] = useState(0);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [photos, setPhotos] = useState(null); // { images, start, name } while the viewer is open
+  const [swiped, setSwiped] = useState(false);
+  const loading = useRef(new Set());
+  const similar = useRef({ offset: 0, done: false, busy: false });
 
-  const load = useCallback(async () => {
-    setState({ status: 'loading', data: null });
+  const load = useCallback(async (id, { again = false } = {}) => {
+    if (!id || loading.current.has(id)) return;
+    loading.current.add(id);
+    if (again) setEntries((prev) => ({ ...prev, [id]: { status: 'loading' } }));
     try {
-      const data = await exploreItem(productId);
-      setState(data ? { status: 'ready', data } : { status: 'missing', data: null });
+      const data = await exploreItem(id);
+      setEntries((prev) => ({ ...prev, [id]: data ? { status: 'ready', data } : { status: 'missing' } }));
     } catch (err) {
       console.warn('Listing failed to load:', err);
-      setState({ status: 'error', data: null });
+      setEntries((prev) => ({ ...prev, [id]: { status: 'error' } }));
+    } finally {
+      loading.current.delete(id);
+    }
+  }, []);
+
+  const loadSimilar = useCallback(async () => {
+    const s = similar.current;
+    if (s.busy || s.done) return;
+    s.busy = true;
+    try {
+      const rows = await exploreSimilar(productId, SIMILAR_PAGE, s.offset);
+      s.offset += SIMILAR_PAGE;
+      if (rows.length < SIMILAR_PAGE) s.done = true;
+      setPreviews((prev) => ({ ...prev, ...Object.fromEntries(rows.map((r) => [r.product_id, r])) }));
+      setIds((prev) => {
+        const seen = new Set(prev);
+        const next = rows.map((r) => r.product_id).filter((id) => id && !seen.has(id) && seen.add(id));
+        return next.length ? [...prev, ...next] : prev;
+      });
+    } catch (err) {
+      console.warn('Similar listings failed to load:', err);
+      s.done = true;
+    } finally {
+      s.busy = false;
     }
   }, [productId]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    setShowFullText(false);
-    load();
-  }, [load]);
+    load(productId);
+  }, [productId, load]);
 
-  const item = state.data?.product;
-  const shop = state.data?.shop;
-  const viewer = state.data?.viewer;
-  // How many the seller has, when they count it: Buy now and Add to cart stop there.
-  const stock = useStockInfo(item?.id ? [item.id] : [])[item?.id] || null;
-  const [shopRatings] = useRatingSummaries(shop?.id ? [shop.id] : []);
-  const shopRating = shop?.id ? shopRatings[shop.id] || null : null;
-  const [ratingOpen, setRatingOpen] = useState(false);
+  const firstStatus = entries[productId]?.status;
+  useEffect(() => { if (firstStatus === 'ready') loadSimilar(); }, [firstStatus, loadSimilar]);
 
-  // Its own title, description and address for search results; an item that's gone isn't kept
-  // in them.
-  useEffect(() => {
-    // Opened at this address on the website: its head is written already (public/_worker.js).
-    if (hasEdgeHead()) return undefined;
-    if (state.status === 'missing') return applyPageMeta({ robots: 'noindex, nofollow' });
-    if (!item) return undefined;
-    return applyPageMeta({
-      title: `${item.name} · ${shop?.name || 'Sellio'}`,
-      description: snippet(item.description)
-        || (shop?.name ? t('{name} from {shop} on Sellio.', { name: item.name, shop: shop.name }) : t('{name} on Sellio.', { name: item.name })),
-      canonical: `${SITE}/listing/${encodeURIComponent(productId)}`,
-    });
-  }, [item, shop, state.status, productId, textKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Snapping a whole item at a time, while this page is up.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const before = root.style.scrollSnapType;
+    root.style.scrollSnapType = 'y mandatory';
+    return () => { root.style.scrollSnapType = before; };
+  }, []);
 
-  // Photo → header as the photo scrolls away.
+  // Which item is on screen: the last one whose top has reached the top.
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const h = galleryRef.current?.offsetHeight || window.innerWidth;
-      const header = headerRef.current?.offsetHeight || 56;
-      const start = h * 0.45;
-      const end = Math.max(start + 1, h - header);
-      setProgress(clamp((window.scrollY - start) / (end - start)));
+      const y = window.scrollY + 4;
+      let at = 0;
+      document.querySelectorAll('[data-feed-card]').forEach((card, i) => { if (card.offsetTop <= y) at = i; });
+      setActive(at);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [state.status]);
+  }, []);
+
+  const index = Math.min(active, ids.length - 1);
+  const activeId = ids[index];
+
+  // The next items load before they're reached; more similar ones when few are left.
+  useEffect(() => {
+    for (const id of ids.slice(index, index + 3)) if (!entries[id]) load(id);
+    if (index >= ids.length - 3 && firstStatus === 'ready') loadSimilar();
+    if (index > 0) setSwiped(true);
+  }, [index, ids, entries, load, loadSimilar, firstStatus]);
+
+  // The address follows the item on screen (Back from a chat or the shop returns to it).
+  useEffect(() => {
+    if (!activeId || !window.location.pathname.startsWith('/listing/')) return;
+    const url = listingUrl(activeId);
+    if (window.location.pathname !== url) window.history.replaceState(window.history.state, '', url);
+  }, [activeId]);
+
+  const entry = entries[activeId];
+  const data = entry?.status === 'ready' ? entry.data : null;
+  const item = data?.product;
+  const shop = data?.shop;
+  const viewer = data?.viewer;
+  const first = entries[productId];
+
+  // How many the seller has, when they count it: Buy now and Add to cart stop there.
+  const stock = useStockInfo(item?.id ? [item.id] : [])[item?.id] || null;
+  const shopIds = useMemo(() => [...new Set(Object.values(entries).map((e) => e?.data?.shop?.id).filter(Boolean))], [entries]);
+  const [shopRatings] = useRatingSummaries(shopIds);
+
+  // Its own title, description and address for search results; an item that's gone isn't kept
+  // in them. The first item opened at this address on the website has its head written already
+  // (public/_worker.js).
+  useEffect(() => {
+    if (first?.status === 'missing') return applyPageMeta({ robots: 'noindex, nofollow' });
+    if (!item) return undefined;
+    if (item.id === productId && hasEdgeHead()) return undefined;
+    return applyPageMeta({
+      title: `${item.name} · ${shop?.name || 'Sellio'}`,
+      description: snippet(item.description)
+        || (shop?.name ? t('{name} from {shop} on Sellio.', { name: item.name, shop: shop.name }) : t('{name} on Sellio.', { name: item.name })),
+      canonical: `${SITE}/listing/${encodeURIComponent(item.id)}`,
+    });
+  }, [item, shop, first?.status, productId, textKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openChat = useCallback(async () => {
     if (!item) return;
@@ -349,57 +703,65 @@ function Listing({ productId }) {
       return;
     }
     navigate(viewer?.conversation_id ? chatUrl(viewer.conversation_id) : newChatUrl(item.id));
-  }, [item, viewer, navigate]);
+  }, [item, viewer, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Like ──
+  // ── Like (each item its own) ──
   const [notice, showNotice, hideNotice] = useNotice();
-  const [like, setLike] = useState({ liked: false, likes: 0 });
-  const likeRef = useRef(like);
-  likeRef.current = like;
-  const likeBusy = useRef(false);
+  const [likes, setLikes] = useState({}); // id -> { liked, likes }
+  const likesRef = useRef(likes);
+  likesRef.current = likes;
+  const likeBusy = useRef(new Set());
   useEffect(() => {
-    if (state.status !== 'ready') return;
-    const loaded = { liked: !!state.data.viewer?.liked, likes: Number(state.data.product?.likes) || 0 };
-    likeRef.current = loaded; // a like on coming back from signing in (below) starts from this, in this same commit
-    setLike(loaded);
-    // Explore's card for it shows the same (going Back there, say).
-    noteLikes(state.data.product?.id, { ...loaded, own: !!state.data.viewer?.is_own });
-  }, [state]);
+    const fresh = {};
+    for (const [id, e] of Object.entries(entries)) {
+      if (e?.status !== 'ready' || likesRef.current[id]) continue;
+      fresh[id] = { liked: !!e.data.viewer?.liked, likes: Number(e.data.product?.likes) || 0 };
+      // Explore's card for it shows the same (going Back there, say).
+      noteLikes(id, { ...fresh[id], own: !!e.data.viewer?.is_own });
+    }
+    if (Object.keys(fresh).length) {
+      likesRef.current = { ...likesRef.current, ...fresh }; // a like on coming back from signing in (below) starts from this
+      setLikes(likesRef.current);
+    }
+  }, [entries]);
+  const like = (item && likes[item.id]) || { liked: false, likes: 0 };
 
   const signInToLike = useCallback(() => {
     if (!item) return;
     rememberReturnPath(`${listingUrl(item.id)}?like=1`);
     toast.info(t('Sign in to like listings.'));
     navigate('/Auth');
-  }, [item, navigate]);
+  }, [item, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const changeLike = useCallback(async (liked) => {
-    if (!item || likeBusy.current) return;
-    likeBusy.current = true;
-    const before = likeRef.current;
-    if (before.liked !== liked) setLike({ liked, likes: Math.max(0, before.likes + (liked ? 1 : -1)) });
+  const changeLike = useCallback(async (id, liked) => {
+    if (!id || likeBusy.current.has(id)) return;
+    likeBusy.current.add(id);
+    const before = likesRef.current[id] || { liked: false, likes: 0 };
+    const set = (value) => { likesRef.current = { ...likesRef.current, [id]: value }; setLikes(likesRef.current); };
+    if (before.liked !== liked) set({ liked, likes: Math.max(0, before.likes + (liked ? 1 : -1)) });
     try {
-      const result = await setListingLike(item.id, liked);
-      setLike({ liked: !!result?.liked, likes: Number(result?.likes) || 0 });
+      const result = await setListingLike(id, liked);
+      set({ liked: !!result?.liked, likes: Number(result?.likes) || 0 });
       if (result?.liked) showNotice(t('Liked. Find it in Me › My likes.'), { label: t('See all'), onClick: () => navigate('/explore/likes') });
       else showNotice(t('Removed from My likes'));
     } catch (err) {
-      setLike(before);
+      set(before);
       if (needsSignIn(err)) signInToLike();
       else toast.error(likeErrorMessage(err, { t }));
     } finally {
-      likeBusy.current = false;
+      likeBusy.current.delete(id);
     }
-  }, [item, navigate, showNotice, signInToLike]);
+  }, [navigate, showNotice, signInToLike]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleLike = () => {
+    if (!item) return;
     if (!viewer) { signInToLike(); return; }
-    changeLike(!like.liked);
+    changeLike(item.id, !like.liked);
   };
 
   // Back from signing in: go straight to the chat, or like the listing.
   useEffect(() => {
-    if (state.status !== 'ready') return;
+    if (first?.status !== 'ready') return;
     const params = new URLSearchParams(location.search);
     const chat = params.get('chat') === '1';
     const liking = params.get('like') === '1';
@@ -408,10 +770,11 @@ function Listing({ productId }) {
     params.delete('like');
     const query = params.toString();
     navigate({ search: query ? `?${query}` : '' }, { replace: true });
-    if (viewer?.is_own) return;
+    const firstData = first.data;
+    if (firstData.viewer?.is_own) return;
     if (chat) openChat();
-    else if (viewer && !viewer.liked) changeLike(true);
-  }, [state.status]); // eslint-disable-line react-hooks/exhaustive-deps
+    else if (firstData.viewer && !firstData.viewer.liked) changeLike(productId, true);
+  }, [first?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Share, cart and Buy now ──
   const [shareOpen, setShareOpen] = useState(false);
@@ -419,10 +782,13 @@ function Listing({ productId }) {
   const cartItems = useCartCount();
   const closeShare = useCallback(() => setShareOpen(false), []);
   const closeOptions = useCallback(() => setOptionsMode(null), []);
+  const closeDetails = useCallback(() => setDetailsOpen(false), []);
+  const closePhotos = useCallback(() => setPhotos(null), []);
+  const openPhotos = useCallback((images, start, name) => { if (images?.length) setPhotos({ images, start, name }); }, []);
 
   const back = () => goBack(navigate);
 
-  if (state.status === 'loading') {
+  if (!first || first.status === 'loading') {
     return (
       <div className="min-h-screen bg-slate-50">
         <div className="fixed top-0 inset-x-0 z-40" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
@@ -435,7 +801,7 @@ function Listing({ productId }) {
     );
   }
 
-  if (state.status !== 'ready') {
+  if (first.status !== 'ready') {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col">
         <div className="bg-white border-b border-slate-100" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
@@ -445,14 +811,14 @@ function Listing({ productId }) {
         </div>
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
           <p className="text-base font-semibold text-slate-900">
-            {state.status === 'missing' ? t('This listing isn\'t available') : t('We couldn\'t load this listing')}
+            {first.status === 'missing' ? t('This listing isn\'t available') : t('We couldn\'t load this listing')}
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            {state.status === 'missing' ? t('It may have been sold or removed.') : t('Check your connection and try again.')}
+            {first.status === 'missing' ? t('It may have been sold or removed.') : t('Check your connection and try again.')}
           </p>
           <div className="mt-4 flex gap-2">
-            {state.status === 'error' && (
-              <button type="button" onClick={load} className="h-10 px-4 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-700">{t('Try again')}</button>
+            {first.status === 'error' && (
+              <button type="button" onClick={() => load(productId, { again: true })} className="h-10 px-4 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-700">{t('Try again')}</button>
             )}
             <Link to="/explore" replace className="h-10 px-4 rounded-full text-sm font-semibold text-white inline-flex items-center" style={{ background: BRAND_GRADIENT }}>
               {t('Browse Explore')}
@@ -463,30 +829,23 @@ function Listing({ productId }) {
     );
   }
 
-  const images = item.images || [];
-  const currency = shop.currency;
-  const hasDiscount = item.compare_at_price != null && Number(item.compare_at_price) > Number(item.price);
-  const percentOff = hasDiscount ? Math.round((1 - Number(item.price) / Number(item.compare_at_price)) * 100) : 0;
+  const images = item?.images || [];
+  const currency = shop?.currency;
   const isOwn = !!viewer?.is_own;
-  const deals = dealOptions(state.data.selling, currency, t);
-  const description = String(item.description || '').trim();
-  const longText = description.length > 280 || description.split('\n').length > 6;
-  const more = state.data.more || [];
-  const buyHref = `${storeUrl(shop.slug)}?item=${encodeURIComponent(item.id)}`;
-  const itemCount = Number(shop.item_count) || 0;
-  const shareUrl = `${PUBLIC_ORIGIN}${listingUrl(item.id)}`;
-  const priceText = formatPrice(item.price, currency);
+  const buyHref = item ? `${storeUrl(shop.slug)}?item=${encodeURIComponent(item.id)}` : '';
+  const shareUrl = item ? `${PUBLIC_ORIGIN}${listingUrl(item.id)}` : '';
+  const priceText = item ? formatPrice(item.price, currency) : '';
 
   // The line the shop page itself would add for this item (with its stock, for the limit),
   // and the shop for the Cart page.
-  const cartProduct = {
+  const cartProduct = item ? {
     id: item.id, name: item.name, price: item.price, image_url: images[0] || null,
     track_inventory: stock?.track_inventory, stock_quantity: stock?.stock_quantity,
-  };
-  const cartShop = { name: shop.name, logo_url: shop.logo_url, currency };
+  } : null;
+  const cartShop = shop ? { name: shop.name, logo_url: shop.logo_url, currency } : null;
   // The most the choice in the options sheet can take: Add to cart adds on top of all the
   // item's lines; Buy now fills its own line, next to the item's other lines.
-  const cartLines = optionsMode ? readShopCart(shop.slug) : [];
+  const cartLines = optionsMode && shop ? readShopCart(shop.slug) : [];
   // left / inCart: "2 items left · 1 in your cart" under its quantity.
   const limitFor = (variant, notes) => {
     const left = stockLeft(cartProduct);
@@ -531,178 +890,53 @@ function Listing({ productId }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header
-        ref={headerRef}
-        className="fixed top-0 inset-x-0 z-40"
-        style={{
-          paddingTop: 'env(safe-area-inset-top, 0px)',
-          background: `rgba(255,255,255,${progress})`,
-          boxShadow: progress > 0.98 ? '0 1px 0 rgba(15,23,42,0.08)' : 'none',
-        }}
-      >
-        <div className="max-w-2xl mx-auto h-14 px-3 flex items-center gap-2">
-          <RoundButton label={t('Back')} onClick={back} solid={1 - progress}><ArrowLeft className="w-5 h-5" /></RoundButton>
-          <p className="flex-1 min-w-0 truncate text-[15px] font-semibold text-slate-900" style={{ opacity: progress }} aria-hidden={progress < 0.5}>
-            {item.name}
-          </p>
-          <RoundButton label={t('Share')} onClick={() => setShareOpen(true)} solid={1 - progress}><Share2 className="w-5 h-5" /></RoundButton>
-          <RoundButton label={cartLabel(cartItems, t)} onClick={() => navigate('/explore/cart')} solid={1 - progress}>
+      <header className="fixed top-0 inset-x-0 z-40 pointer-events-none" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="max-w-2xl mx-auto h-14 px-3 flex items-center gap-2 pointer-events-auto">
+          <RoundButton label={t('Back')} onClick={back}><ArrowLeft className="w-5 h-5" /></RoundButton>
+          <span className="flex-1" />
+          {item && <RoundButton label={t('Share')} onClick={() => setShareOpen(true)}><Share2 className="w-5 h-5" /></RoundButton>}
+          <RoundButton label={cartLabel(cartItems, t)} onClick={() => navigate('/explore/cart')}>
             <ShoppingCart className="w-5 h-5" />
             <CartBadge count={cartItems} />
           </RoundButton>
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto bg-white" style={{ paddingBottom: `calc(88px + ${BOTTOM_INSET})` }}>
-        <div ref={galleryRef}>
-          <Gallery images={images} name={item.name} onOpen={setViewerAt} credits={item.image_credits} />
-        </div>
-
-        {isOwn && state.data.visible === false && (
-          <div className="mx-4 mt-4 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 flex gap-2 text-sm text-amber-900">
-            <EyeOff className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span>{t('Only you can see this. It shows on Explore once your shop is listed and the item is active.')}</span>
-          </div>
-        )}
-
-        <section className="px-4 pt-4 pb-4">
-          <div className="flex items-baseline flex-wrap gap-x-2 gap-y-1">
-            <span className="text-2xl font-bold text-slate-900">{formatPrice(item.price, currency)}</span>
-            {hasDiscount && (
-              <>
-                <span className="text-sm text-slate-400 line-through">{formatPrice(item.compare_at_price, currency)}</span>
-                {percentOff > 0 && <span className="text-xs font-bold text-rose-600 bg-rose-50 rounded px-1.5 py-0.5">-{percentOff}%</span>}
-              </>
-            )}
-          </div>
-          <h1 className="mt-1.5 text-lg font-semibold text-slate-900 leading-snug break-words">{item.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-            {item.sold_out && <span className="font-semibold text-red-700 bg-red-50 rounded-full px-2.5 py-1">{t('Sold out')}</span>}
-            {like.likes > 0 && (
-              <span className="inline-flex items-center gap-1 font-semibold text-slate-700" data-testid="like-count">
-                <Heart className="w-3.5 h-3.5" fill={LIKE_RED} color={LIKE_RED} aria-hidden="true" />
-                {likesText(like.likes, t)}
-              </span>
-            )}
-            <span className="text-slate-500">{listedLabel(item.listed_at, t)}</span>
-          </div>
-          {isOwn && (
-            <div className="mt-3 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200" data-testid="seller-likes">
-              <span className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
-                <Heart className="w-4 h-4" fill={LIKE_RED} color={LIKE_RED} aria-hidden="true" />
-              </span>
-              <span className="text-[13px] text-slate-700 leading-snug">
-                {like.likes > 0
-                  ? t('{who} liked this listing', { who: <b className="text-slate-900">{like.likes === 1 ? t('1 person') : t('{count} people', { count: like.likes })}</b> })
-                  : t('No likes yet. Share it so more buyers see it.')}
-              </span>
-            </div>
-          )}
-        </section>
-
-        <div className="h-2 bg-slate-50" />
-
-        <section className="px-4 py-4">
-          <Link to={storeUrl(shop.slug)} className="flex items-center gap-3 group">
-            <ShopAvatar name={shop.name} logo={shop.logo_url} size={48} />
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold text-slate-900 truncate">{shop.name}</p>
-              <p className="text-xs text-slate-500 truncate">
-                {t(shopKind(shop))} · {itemCount === 1 ? t('1 item') : t('{count} items', { count: itemCount })}
-              </p>
-              {sinceLabel(shop.since, t, locale) && <p className="text-xs text-slate-400 truncate">{sinceLabel(shop.since, t, locale)}</p>}
-            </div>
-            <span className="h-9 px-3 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-1 group-hover:bg-slate-50">
-              <Store className="w-4 h-4" />{' '}{t('View shop')}
-            </span>
-          </Link>
-          {shopRating && (
-            <button
-              type="button"
-              onClick={() => setRatingOpen(true)}
-              className="mt-2 ml-[60px] inline-flex items-center gap-1 rounded-full px-2 py-1 -mx-2 hover:bg-slate-50"
-            >
-              <RatingPill summary={shopRating} size={13} variant="long" t={t} />
-              <span className="text-slate-400 text-sm" aria-hidden="true">›</span>
-            </button>
-          )}
-          <RatingSheet open={ratingOpen} onClose={() => setRatingOpen(false)} shopName={shop.name} summary={shopRating} shopId={shop.id} t={t} />
-        </section>
-
-        {deals.length > 0 && (
-          <>
-            <div className="h-2 bg-slate-50" />
-            <section className="px-4 py-4">
-              <h2 className="text-[15px] font-bold text-slate-900">{t('Deal options')}</h2>
-              <ul className="mt-3 space-y-3">
-                {deals.map(({ icon: Icon, title, detail }) => (
-                  <li key={title} className="flex gap-3">
-                    <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-4.5 h-4.5 text-slate-600" style={{ width: 18, height: 18 }} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900">{title}</p>
-                      <p className="text-sm text-slate-500 break-words">{detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </>
-        )}
-
-        {description && (
-          <>
-            <div className="h-2 bg-slate-50" />
-            <section className="px-4 py-4">
-              <h2 className="text-[15px] font-bold text-slate-900">{t('Description')}</h2>
-              <p className={`mt-2 text-[15px] leading-relaxed text-slate-700 whitespace-pre-line break-words ${longText && !showFullText ? 'line-clamp-6' : ''}`}>
-                {description}
-              </p>
-              {longText && (
-                <button type="button" onClick={() => setShowFullText((v) => !v)} className="mt-2 text-sm font-semibold" style={{ color: BRAND_COLOR }}>
-                  {showFullText ? t('Show less') : t('Read more')}
-                </button>
-              )}
-            </section>
-          </>
-        )}
-
-        {more.length > 0 && (
-          <>
-            <div className="h-2 bg-slate-50" />
-            <section className="py-4">
-              <div className="px-4 flex items-center justify-between">
-                <h2 className="text-[15px] font-bold text-slate-900">{t('More from {name}', { name: shop.name })}</h2>
-                <Link to={storeUrl(shop.slug)} className="text-sm font-semibold" style={{ color: BRAND_COLOR }}>{t('See all')}</Link>
-              </div>
-              <div className="mt-3 flex gap-3 overflow-x-auto px-4 pb-1" style={hideScrollbar}>
-                {more.map((m) => (
-                  <Link key={m.id} to={listingUrl(m.id)} className="w-36 flex-shrink-0">
-                    <ItemImage src={m.image_url} name={m.name} className="w-36 h-36 text-3xl" rounded="rounded-xl" />
-                    <p className="mt-1.5 text-sm text-slate-800 line-clamp-2 leading-snug">{m.name}</p>
-                    <p className="text-sm font-bold text-slate-900">{formatPrice(m.price, currency)}</p>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
+      <div className="max-w-2xl mx-auto bg-white" data-testid="listing-feed">
+        {ids.map((id, i) => (
+          <ListingCard
+            key={id}
+            entry={entries[id]}
+            preview={previews[id]}
+            first={i === 0}
+            onTop={i === index}
+            rating={entries[id]?.data?.shop?.id ? shopRatings[entries[id].data.shop.id] || null : null}
+            like={likes[id] || { liked: false, likes: Number(entries[id]?.data?.product?.likes) || 0 }}
+            onOpenPhotos={openPhotos}
+            onOpenDetails={() => {
+              if (i === index) setDetailsOpen(true);
+              else window.scrollTo({ top: document.querySelectorAll('[data-feed-card]')[i]?.offsetTop || 0, behavior: 'smooth' });
+            }}
+            showSwipeHint={i === 0 && !swiped && ids.length > 1}
+          />
+        ))}
+        {/* Room under the last item, so it can come all the way up. */}
+        {ids.length > 1 && <div aria-hidden="true" style={{ height: 'calc(100dvh - 300px)' }} />}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-slate-200" style={{ paddingBottom: BOTTOM_INSET }}>
-        {isOwn ? (
-          <div className="max-w-2xl mx-auto px-4 py-3 flex gap-3">
+        {item && isOwn ? (
+          <div className="max-w-2xl mx-auto px-4 py-2 flex gap-3">
             <Link
               to={`/explore/listings?edit=${encodeURIComponent(item.id)}`}
-              className="flex-1 h-12 rounded-xl border-2 text-[15px] font-semibold inline-flex items-center justify-center gap-2"
+              className="flex-1 h-[52px] rounded-xl border-2 text-[15px] font-semibold inline-flex items-center justify-center gap-2"
               style={{ borderColor: BRAND_COLOR, color: BRAND_COLOR }}
             >
               <Pencil className="w-4 h-4" />{' '}{t('Edit listing')}
             </Link>
             <Link
               to={storeUrl(shop.slug)}
-              className="flex-1 h-12 rounded-xl text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2"
+              className="flex-1 h-[52px] rounded-xl text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2"
               style={{ background: BRAND_GRADIENT }}
             >
               <Store className="w-4 h-4" />{' '}{t('View in shop')}
@@ -716,13 +950,14 @@ function Listing({ productId }) {
               onClick={toggleLike}
               caption={like.liked ? t('Liked') : t('Like')}
               captionColor={like.liked ? '#be123c' : '#334155'}
+              disabled={!item}
             >
               <Heart className="w-[23px] h-[23px]" fill={like.liked ? LIKE_RED : 'none'} color={like.liked ? LIKE_RED : '#334155'} aria-hidden="true" />
             </BarIconButton>
-            <BarIconButton label={t('Chat with the seller')} onClick={openChat} caption={t('Chat')}>
+            <BarIconButton label={t('Chat with the seller')} onClick={openChat} caption={t('Chat')} disabled={!item}>
               <MessageCircle className="w-[23px] h-[23px]" aria-hidden="true" />
             </BarIconButton>
-            {item.sold_out ? (
+            {item?.sold_out ? (
               <span className="ml-1 flex-1 h-12 rounded-[14px] bg-slate-100 text-slate-500 text-[15px] font-semibold inline-flex items-center justify-center">
                 {t('Sold out')}
               </span>
@@ -731,8 +966,9 @@ function Listing({ productId }) {
                 <button
                   type="button"
                   onClick={addToCart}
+                  disabled={!item}
                   aria-label={t('Add to cart')}
-                  className="ml-1 w-[60px] h-12 flex-shrink-0 rounded-[14px] flex items-center justify-center active:scale-95 transition-transform"
+                  className="ml-1 w-[60px] h-12 flex-shrink-0 rounded-[14px] flex items-center justify-center active:scale-95 transition-transform disabled:opacity-40"
                   style={{ background: 'rgb(var(--color-primary, 59 130 246) / 0.14)', color: BRAND_COLOR }}
                 >
                   <CartPlusIcon className="w-6 h-6" style={{ width: 24, height: 24 }} />
@@ -740,7 +976,8 @@ function Listing({ productId }) {
                 <button
                   type="button"
                   onClick={buyNow}
-                  className="ml-1 flex-1 min-w-0 h-12 rounded-[14px] text-white flex flex-col items-center justify-center leading-tight active:scale-[0.98] transition-transform"
+                  disabled={!item}
+                  className="ml-1 flex-1 min-w-0 h-12 rounded-[14px] text-white flex flex-col items-center justify-center leading-tight active:scale-[0.98] transition-transform disabled:opacity-60"
                   style={{ background: BRAND_GRADIENT }}
                 >
                   <span className="text-[15px] font-bold">{t('Buy now')}</span>
@@ -753,7 +990,7 @@ function Listing({ productId }) {
       </div>
 
       {/* Just above the bottom bar. */}
-      <div className="fixed inset-x-0 z-40 pointer-events-none" style={{ bottom: `calc(80px + ${BOTTOM_INSET})` }} role="status" aria-live="polite">
+      <div className="fixed inset-x-0 z-50 pointer-events-none" style={{ bottom: `calc(80px + ${BOTTOM_INSET})` }} role="status" aria-live="polite">
         {notice && (
           <div className="max-w-2xl mx-auto px-4">
             <div className="pointer-events-auto rounded-xl bg-slate-900 text-white pl-3.5 pr-1.5 py-1.5 min-h-[44px] flex items-center gap-2 text-[13px] font-semibold leading-snug" style={{ boxShadow: '0 8px 24px rgba(15,23,42,0.28)' }}>
@@ -773,30 +1010,44 @@ function Listing({ productId }) {
         )}
       </div>
 
-      <ShareSheet
-        open={shareOpen}
-        onClose={closeShare}
-        url={shareUrl}
-        title={item.name}
-        priceText={priceText}
-        shopName={shop.name}
-        image={images[0]}
-        onCopied={(copied) => (copied ? showNotice(t('Link copied')) : toast.info(shareUrl))}
-        t={t}
-      />
-      <ItemOptionsSheet
-        open={!!optionsMode}
-        mode={optionsMode}
-        item={item}
-        currency={currency}
-        image={images[0]}
-        onClose={closeOptions}
-        onConfirm={confirmOptions}
-        limitFor={limitFor}
-      />
+      {detailsOpen && data && (
+        <ListingDetails
+          data={data}
+          rating={shop?.id ? shopRatings[shop.id] || null : null}
+          like={like}
+          onClose={closeDetails}
+          onOpenPhotos={openPhotos}
+        />
+      )}
 
-      {viewerAt != null && images.length > 0 && (
-        <PhotoViewer images={images} start={viewerAt} name={item.name} onClose={() => setViewerAt(null)} />
+      {item && (
+        <>
+          <ShareSheet
+            open={shareOpen}
+            onClose={closeShare}
+            url={shareUrl}
+            title={item.name}
+            priceText={priceText}
+            shopName={shop.name}
+            image={images[0]}
+            onCopied={(copied) => (copied ? showNotice(t('Link copied')) : toast.info(shareUrl))}
+            t={t}
+          />
+          <ItemOptionsSheet
+            open={!!optionsMode}
+            mode={optionsMode}
+            item={item}
+            currency={currency}
+            image={images[0]}
+            onClose={closeOptions}
+            onConfirm={confirmOptions}
+            limitFor={limitFor}
+          />
+        </>
+      )}
+
+      {photos && (
+        <PhotoViewer images={photos.images} start={photos.start} name={photos.name} onClose={closePhotos} />
       )}
     </div>
   );

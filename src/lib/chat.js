@@ -46,6 +46,10 @@ async function call(name, args) {
 }
 
 export const exploreItem = (productId) => call('explore_item', { p_product_id: productId });
+// The items like one, for the listing page's next items (swiping up): Explore's own, most alike first.
+export const exploreSimilar = (productId, limit = 8, offset = 0) =>
+  call('explore_similar', { p_product_id: productId, p_limit: limit, p_offset: offset })
+    .then((rows) => (Array.isArray(rows) ? rows : []));
 // archived: the person's Archived chats instead of their Chats.
 export const chatList = (box, tenantId = null, { archived = false } = {}) =>
   call('chat_list', { p_box: box, p_tenant_id: tenantId, p_archived: !!archived });

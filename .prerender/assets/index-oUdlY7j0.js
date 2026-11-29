@@ -941,6 +941,29 @@ const Rewrite = "Tulis semula";
 const Gallery = "Galeri";
 const Check = "Semak";
 const Courier = "Kurier";
+const Portion$1 = "Hidangan";
+const Ingredients$1 = "Bahan-bahan";
+const Egg$1 = "Telur";
+const Milk$1 = "Susu";
+const Peanuts$1 = "Kacang tanah";
+const Gluten$1 = "Gluten";
+const Shellfish$1 = "Kerang-kerangan";
+const Fish$1 = "Ikan";
+const Soy$1 = "Soya";
+const Sesame$1 = "Bijan";
+const Vegetarian$1 = "Vegetarian";
+const Vegan$1 = "Vegan";
+const Bold = "Tebal";
+const Italic = "Condong";
+const Underline = "Garis bawah";
+const Heading = "Tajuk";
+const Centre = "Tengah";
+const Formatting = "Format";
+const Contains = "Mengandungi";
+const Mild = "Kurang pedas";
+const Medium = "Sederhana";
+const Hot = "Pedas";
+const Label = "Label";
 const shop = {
   Dashboard,
   "Manage listings": "Urus produk",
@@ -2827,7 +2850,59 @@ const shop = {
   "The buyer sees this photo. Write {number} on the parcel or a note, and keep it in the photo.": "Pembeli akan melihat foto ini. Tulis {number} pada bungkusan atau sekeping nota, dan pastikan ia ada dalam foto.",
   "Packed · take photo": "Sudah dibungkus · ambil foto",
   "This code has been used already.": "Kod ini sudah digunakan.",
-  "A referral code can only be added when a shop is new.": "Kod rujukan hanya boleh ditambah semasa kedai masih baharu."
+  "A referral code can only be added when a shop is new.": "Kod rujukan hanya boleh ditambah semasa kedai masih baharu.",
+  "Food details": "Butiran makanan",
+  Portion: Portion$1,
+  "Keeps for": "Tahan selama",
+  Ingredients: Ingredients$1,
+  "Not spicy": "Tidak pedas",
+  Egg: Egg$1,
+  Milk: Milk$1,
+  Peanuts: Peanuts$1,
+  "Tree nuts": "Kekacang",
+  Gluten: Gluten$1,
+  Shellfish: Shellfish$1,
+  Fish: Fish$1,
+  Soy: Soy$1,
+  Sesame: Sesame$1,
+  "Halal-certified": "Diperakui halal",
+  "No pork, no lard": "Tiada babi, tiada lemak babi",
+  Vegetarian: Vegetarian$1,
+  Vegan: Vegan$1,
+  "A photo is still uploading. Save when it’s in.": "Ada foto yang masih dimuat naik. Simpan selepas ia siap.",
+  "Add a photo where the cursor is": "Tambah foto di tempat kursor",
+  Bold,
+  Italic,
+  Underline,
+  Heading,
+  Centre,
+  "Bullet list": "Senarai berbulet",
+  "Numbered list": "Senarai bernombor",
+  Formatting,
+  Contains,
+  "Couldn’t add the photo: {message}": "Tidak dapat menambah foto: {message}",
+  "please try again": "sila cuba lagi",
+  "Drag a corner to resize. Tap the photo where a label goes; buyers tap the dot to read it.": "Seret penjuru untuk mengubah saiz. Ketik foto di tempat label diletakkan; pembeli ketik titik itu untuk membacanya.",
+  "Halal-certified: only with a halal certificate for your kitchen (MUIS, JAKIM or your state’s).": "Diperakui halal: hanya jika dapur anda mempunyai sijil halal (MUIS, JAKIM atau negeri anda).",
+  Mild,
+  Medium,
+  Hot,
+  Label,
+  "Remove label": "Buang label",
+  "Remove this photo": "Buang foto ini",
+  "Resize photo": "Ubah saiz foto",
+  "Shown to buyers on this item. Leave out what you’re not sure of.": "Ditunjukkan kepada pembeli pada item ini. Kosongkan apa yang anda tidak pasti.",
+  "Spice level": "Tahap pedas",
+  "Suitable for": "Sesuai untuk",
+  "Tick everything it contains.": "Tandakan semua yang terkandung di dalamnya.",
+  "This photo can’t be shown. Choose a JPG or PNG photo.": "Foto ini tidak dapat dipaparkan. Pilih foto JPG atau PNG.",
+  "Up to {count} labels on a photo.": "Paling banyak {count} label pada satu foto.",
+  "Up to {count} photos in a description.": "Paling banyak {count} foto dalam penerangan.",
+  "Uploading photo…": "Memuat naik foto…",
+  "What’s here? e.g., Hand-stitched edge": "Apa di sini? cth., Jahitan tangan di tepi",
+  "e.g., 3 days in the fridge": "cth., 3 hari dalam peti sejuk",
+  "e.g., Rice flour, coconut milk, pandan": "cth., Tepung beras, santan, pandan",
+  "e.g., Serves 2, 300 g": "cth., Untuk 2 orang, 300 g"
 };
 const All = "Semua";
 const Goods = "Barangan";
@@ -2931,6 +3006,20 @@ const Clear = "Kosongkan";
 const Min = "Min";
 const Max = "Maks";
 const Visit = "Lawati";
+const Portion = "Hidangan";
+const Ingredients = "Bahan-bahan";
+const Egg = "Telur";
+const Milk = "Susu";
+const Peanuts = "Kacang tanah";
+const Gluten = "Gluten";
+const Shellfish = "Kerang-kerangan";
+const Fish = "Ikan";
+const Soy = "Soya";
+const Sesame = "Bijan";
+const Vegetarian = "Vegetarian";
+const Vegan = "Vegan";
+const Details = "Butiran";
+const Spicy = "Pedas";
 const explore = {
   All,
   "Food & drinks": "Makanan & minuman",
@@ -3645,7 +3734,37 @@ const explore = {
   Visit,
   "See shop": "Lihat kedai",
   "Previous shop": "Kedai sebelumnya",
-  "Next shop": "Kedai seterusnya"
+  "Next shop": "Kedai seterusnya",
+  "Food details": "Butiran makanan",
+  Portion,
+  "Keeps for": "Tahan selama",
+  Ingredients,
+  "Not spicy": "Tidak pedas",
+  Egg,
+  Milk,
+  Peanuts,
+  "Tree nuts": "Kekacang",
+  Gluten,
+  Shellfish,
+  Fish,
+  Soy,
+  Sesame,
+  "Halal-certified": "Diperakui halal",
+  "No pork, no lard": "Tiada babi, tiada lemak babi",
+  Vegetarian,
+  Vegan,
+  "1 photo": "1 foto",
+  "{count} photos": "{count} foto",
+  "Close details": "Tutup butiran",
+  "Contains:": "Mengandungi:",
+  Details,
+  "Label: {text}": "Label: {text}",
+  "Mildly spicy": "Sedikit pedas",
+  Spicy,
+  "Very spicy": "Sangat pedas",
+  "Open description photo {number}": "Buka foto penerangan {number}",
+  "Swipe up for similar items": "Leret ke atas untuk item serupa",
+  "The seller hasn’t described it yet. Chat to ask.": "Penjual belum menerangkannya lagi. Sembang untuk bertanya."
 };
 const GROUPS = { signup, shop, explore };
 export {

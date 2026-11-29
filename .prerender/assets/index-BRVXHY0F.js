@@ -941,6 +941,29 @@ const Rewrite = "重写";
 const Gallery = "相册";
 const Check = "核对";
 const Courier = "快递员";
+const Portion$1 = "分量";
+const Ingredients$1 = "配料";
+const Egg$1 = "蛋";
+const Milk$1 = "奶";
+const Peanuts$1 = "花生";
+const Gluten$1 = "麸质";
+const Shellfish$1 = "甲壳类海鲜";
+const Fish$1 = "鱼";
+const Soy$1 = "大豆";
+const Sesame$1 = "芝麻";
+const Vegetarian$1 = "素食";
+const Vegan$1 = "纯素";
+const Bold = "粗体";
+const Italic = "斜体";
+const Underline = "下划线";
+const Heading = "标题";
+const Centre = "居中";
+const Formatting = "格式";
+const Contains = "含有";
+const Mild = "微辣";
+const Medium = "中辣";
+const Hot = "特辣";
+const Label = "标签";
 const shop = {
   Dashboard,
   "Manage listings": "管理商品",
@@ -2827,7 +2850,59 @@ const shop = {
   "The buyer sees this photo. Write {number} on the parcel or a note, and keep it in the photo.": "买家会看到这张照片。请把 {number} 写在包裹或纸条上，并让它出现在照片里。",
   "Packed · take photo": "已包装 · 拍照",
   "This code has been used already.": "该推荐码已被使用。",
-  "A referral code can only be added when a shop is new.": "推荐码只能在店铺新开设时添加。"
+  "A referral code can only be added when a shop is new.": "推荐码只能在店铺新开设时添加。",
+  "Food details": "食品详情",
+  Portion: Portion$1,
+  "Keeps for": "保存期",
+  Ingredients: Ingredients$1,
+  "Not spicy": "不辣",
+  Egg: Egg$1,
+  Milk: Milk$1,
+  Peanuts: Peanuts$1,
+  "Tree nuts": "坚果",
+  Gluten: Gluten$1,
+  Shellfish: Shellfish$1,
+  Fish: Fish$1,
+  Soy: Soy$1,
+  Sesame: Sesame$1,
+  "Halal-certified": "清真认证",
+  "No pork, no lard": "无猪肉、无猪油",
+  Vegetarian: Vegetarian$1,
+  Vegan: Vegan$1,
+  "A photo is still uploading. Save when it’s in.": "还有照片正在上传，上传完成后再保存。",
+  "Add a photo where the cursor is": "在光标处添加照片",
+  Bold,
+  Italic,
+  Underline,
+  Heading,
+  Centre,
+  "Bullet list": "项目符号列表",
+  "Numbered list": "编号列表",
+  Formatting,
+  Contains,
+  "Couldn’t add the photo: {message}": "无法添加照片：{message}",
+  "please try again": "请重试",
+  "Drag a corner to resize. Tap the photo where a label goes; buyers tap the dot to read it.": "拖动边角调整大小。在照片上轻点要加标签的位置，买家点圆点即可看到标签。",
+  "Halal-certified: only with a halal certificate for your kitchen (MUIS, JAKIM or your state’s).": "清真认证：仅限您的厨房持有清真证书（MUIS、JAKIM 或州政府颁发）。",
+  Mild,
+  Medium,
+  Hot,
+  Label,
+  "Remove label": "移除标签",
+  "Remove this photo": "移除这张照片",
+  "Resize photo": "调整照片大小",
+  "Shown to buyers on this item. Leave out what you’re not sure of.": "会显示给买家看。不确定的可以不填。",
+  "Spice level": "辣度",
+  "Suitable for": "适合",
+  "Tick everything it contains.": "请勾选所有含有的成分。",
+  "This photo can’t be shown. Choose a JPG or PNG photo.": "这张照片无法显示，请选择 JPG 或 PNG 照片。",
+  "Up to {count} labels on a photo.": "每张照片最多 {count} 个标签。",
+  "Up to {count} photos in a description.": "描述里最多 {count} 张照片。",
+  "Uploading photo…": "正在上传照片…",
+  "What’s here? e.g., Hand-stitched edge": "这里是什么？例如：手工缝边",
+  "e.g., 3 days in the fridge": "例如：冷藏 3 天",
+  "e.g., Rice flour, coconut milk, pandan": "例如：米粉、椰浆、班兰",
+  "e.g., Serves 2, 300 g": "例如：2 人份、300 克"
 };
 const All = "全部";
 const Goods = "商品";
@@ -2931,6 +3006,20 @@ const Clear = "清除";
 const Min = "最低";
 const Max = "最高";
 const Visit = "进店";
+const Portion = "分量";
+const Ingredients = "配料";
+const Egg = "蛋";
+const Milk = "奶";
+const Peanuts = "花生";
+const Gluten = "麸质";
+const Shellfish = "甲壳类海鲜";
+const Fish = "鱼";
+const Soy = "大豆";
+const Sesame = "芝麻";
+const Vegetarian = "素食";
+const Vegan = "纯素";
+const Details = "详情";
+const Spicy = "中辣";
 const explore = {
   All,
   "Food & drinks": "餐饮",
@@ -3645,7 +3734,37 @@ const explore = {
   Visit,
   "See shop": "查看店铺",
   "Previous shop": "上一家店铺",
-  "Next shop": "下一家店铺"
+  "Next shop": "下一家店铺",
+  "Food details": "食品详情",
+  Portion,
+  "Keeps for": "保存期",
+  Ingredients,
+  "Not spicy": "不辣",
+  Egg,
+  Milk,
+  Peanuts,
+  "Tree nuts": "坚果",
+  Gluten,
+  Shellfish,
+  Fish,
+  Soy,
+  Sesame,
+  "Halal-certified": "清真认证",
+  "No pork, no lard": "无猪肉、无猪油",
+  Vegetarian,
+  Vegan,
+  "1 photo": "1 张照片",
+  "{count} photos": "{count} 张照片",
+  "Close details": "关闭详情",
+  "Contains:": "含有：",
+  Details,
+  "Label: {text}": "标签：{text}",
+  "Mildly spicy": "微辣",
+  Spicy,
+  "Very spicy": "特辣",
+  "Open description photo {number}": "打开描述照片 {number}",
+  "Swipe up for similar items": "向上滑动查看类似商品",
+  "The seller hasn’t described it yet. Chat to ask.": "卖家还没有写描述，可以聊天询问。"
 };
 const GROUPS = { signup, shop, explore };
 export {

@@ -38,6 +38,10 @@ import { creditFor } from '@/lib/samplePhotos';
 import { didYouMean } from '@/lib/searchSuggest';
 import { formatMoney } from '@/lib/money';
 import { cartLineKey, heldInCart, stockLeft, stockLimit } from '@/lib/shopCart';
+import { descriptionTexts, foodTexts } from '@/lib/richDescription';
+import { useProductRichDetails } from '@/lib/productRichDetails';
+import RichDescription from '@/components/rich/RichDescription';
+import FoodDetails from '@/components/rich/FoodDetails';
 
 const sfType = pixels => `calc(${pixels}px * var(--sf-type-scale, 1))`;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
@@ -1552,6 +1556,16 @@ function ProductDetailModal({ product, currency, primaryColor, storefrontConfig,
   const activeImage = allImages[activeImageIndex];
   const [lightboxOpen, setLightboxOpen] = useState(false);
   useBackToClose(lightboxOpen, () => setLightboxOpen(false));
+  // The description with its words and photos, and food details (Alvin, 29 Nov 2026): loaded as
+  // the item opens; their pieces translate like the menu's words (LanguageContext).
+  const rich = useProductRichDetails(product.id);
+  const richDoc = rich?.description_doc || null;
+  const foodInfo = rich?.food_info || null;
+  const richPieces = useMemo(() => [...descriptionTexts(richDoc), ...foodTexts(foodInfo)], [richDoc, foodInfo]);
+  const pieceMap = useTranslatedTexts(richPieces);
+  const translatePiece = (text) => pieceMap[text];
+  const [descriptionPhoto, setDescriptionPhoto] = useState(null);
+  useBackToClose(!!descriptionPhoto, () => setDescriptionPhoto(null));
   const touchStartX = useRef(null);
   const optionGroups = normaliseVariants(product.variants, product.price);
   const missingOptions = missingChoices(optionGroups, selectedVariants);
@@ -1628,6 +1642,22 @@ function ProductDetailModal({ product, currency, primaryColor, storefrontConfig,
   return (
     <>
       {/* Lightbox */}
+      {descriptionPhoto && (
+        <div
+          onClick={() => setDescriptionPhoto(null)}
+          data-pull-refresh-block
+          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.95)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <ZoomableImage
+            key={descriptionPhoto}
+            src={descriptionPhoto}
+            onTap={() => setDescriptionPhoto(null)}
+            style={{ position: 'absolute', inset: 0 }}
+            imgStyle={{ maxWidth: '95vw', maxHeight: '90vh', objectFit: 'contain', borderRadius: 8 }}
+          />
+          <button aria-label={t('closePhoto')} onClick={(e) => { e.stopPropagation(); setDescriptionPhoto(null); }} style={{ position: 'absolute', zIndex: 1, top: 16, right: 16, width: 36, height: 36, borderRadius: '50%', background: 'rgba(255,255,255,0.15)', border: 'none', color: 'white', fontSize: 20, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+        </div>
+      )}
       {lightboxOpen && (
         <div
           onTouchStart={handleTouchStart}
@@ -1709,7 +1739,24 @@ function ProductDetailModal({ product, currency, primaryColor, storefrontConfig,
                 {like.likes === 1 ? t('likesOne') : t('likesMany').replace('{n}', like.likes)}
               </div>
             )}
-            {product.description && <p style={{ fontSize: sfType(14), color: '#64748b', lineHeight: 1.6, margin: '0 0 16px' }}>{description}</p>}
+            {richDoc ? (
+              <RichDescription
+                doc={richDoc}
+                translate={translatePiece}
+                onOpenPhoto={(url) => setDescriptionPhoto(url)}
+                words={{ openPhoto: (n) => t('descPhoto').replace('{n}', String(n)), label: (text) => t('photoLabel').replace('{text}', text) }}
+                style={{ fontSize: sfType(14), marginBottom: 16 }}
+              />
+            ) : product.description && <p style={{ fontSize: sfType(14), color: '#64748b', lineHeight: 1.6, margin: '0 0 16px', whiteSpace: 'pre-line' }}>{description}</p>}
+            {foodInfo && (
+              <FoodDetails
+                info={foodInfo}
+                word={(key) => t(`food_${key}`)}
+                translate={translatePiece}
+                className="mb-4"
+                headingClassName="text-sm font-bold text-slate-900"
+              />
+            )}
             {(() => {
               // The option rules (shared with Explore listings, see itemOptions.js):
               // 'addon' groups pick any, every other group picks exactly one, and a

@@ -76,7 +76,12 @@ globalThis.supabaseFixture = {
     return chain({ data: null, error: null });
   },
   // An item's stock, read by Explore's listing and Cart pages (lib/stockInfo.js).
-  from(table) { return chain({ data: table === 'products' ? globalThis.stockRows || [] : null, error: null }); },
+  from(table) {
+    const q = chain({ data: table === 'products' ? globalThis.stockRows || [] : null, error: null });
+    // An item's rich description and food details, read when its screen opens (lib/productRichDetails.js).
+    if (table === 'products') q.maybeSingle = () => Promise.resolve({ data: globalThis.richRow || null, error: null });
+    return q;
+  },
   auth: {
     getSession: async () => ({ data: { session: null }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
@@ -286,6 +291,34 @@ try {
     assert.deepEqual(cartOf('sf_cart_ann-bakes'), [['jar', 2]]);
     await unmountAll();
     passed('A home seller’s store page: the item’s quantity goes into the cart');
+  }
+
+  // ── The item screen: its rich description and food details (29 Nov 2026) ──────────────
+  {
+    await unmountAll();
+    localStorage.clear();
+    globalThis.richRow = {
+      description_doc: { version: 1, blocks: [
+        { type: 'heading', text: [{ text: 'Our house kaya' }] },
+        { type: 'paragraph', text: [{ text: 'Cooked ' }, { text: 'slowly', bold: true }] },
+        { type: 'photo', url: 'https://project.example.invalid/storage/v1/object/public/product-images/tenant-1/descriptions/a.webp', width: 80, ratio: 1 },
+      ] },
+      food_info: { allergens: ['egg'], spice: 0, suits: ['vegetarian'] },
+    };
+    await storePage('/store/kopi-corner');
+    await wait(40);
+    await openItem('Kaya toast set');
+    await wait(20);
+    const rich = byTest('rich-description');
+    assert.ok(rich, 'the item screen shows the rich description');
+    assert.equal(text(rich.querySelector('.sellio-desc-heading')), 'Our house kaya');
+    assert.equal(text(rich.querySelector('strong')), 'slowly');
+    assert.equal(rich.querySelectorAll('[data-testid="description-photo"]').length, 1, 'its photo (from Sellio’s storage)');
+    const food = text(byTest('food-details-panel'));
+    assert.ok(/Food details/.test(food) && /Vegetarian/.test(food) && /Not spicy/.test(food) && /Contains: Egg/.test(food), food);
+    globalThis.richRow = null;
+    await unmountAll();
+    passed('A store’s item screen: the rich description (heading, bold, photo) and food details');
   }
 
   // ── A table's order and staff taking one: one Add to order button, with how many ─────────
