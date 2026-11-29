@@ -657,5 +657,8 @@
   "Open a free home shop": "Buka kedai rumah percuma",
   "Selling from home?": "Menjual dari rumah?",
   "Open a home shop on Sellio for free: your own shop page, orders and chats with buyers. The code stays applied.": "Buka kedai rumah di Sellio secara percuma: halaman kedai anda sendiri, pesanan dan sembang dengan pembeli. Kod itu kekal digunakan.",
-  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "{name} meraih Syiling Sellio jika anda menyertai dengan kod ini. Anda tidak perlu membayar apa-apa."
+  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "{name} meraih Syiling Sellio jika anda menyertai dengan kod ini. Anda tidak perlu membayar apa-apa.",
+  "Address (optional)": "Alamat (pilihan)",
+  "Leave it empty if you sell from home.": "Biarkan kosong jika anda menjual dari rumah.",
+  "Couldn’t finish setting up your business": "Tidak dapat menyelesaikan persediaan perniagaan anda"
 }

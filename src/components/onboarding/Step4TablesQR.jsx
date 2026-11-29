@@ -88,7 +88,8 @@ export default function Step4TablesQR({ formData, updateFormData, nextStep, prev
     const generateSingleQR = async () => {
       if (setupQr && !setupTables) {
         const businessName = formData.businessName || '';
-        const tenantSlug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        // A shop finishing its business setup has its own link already (shopSlug).
+        const tenantSlug = formData.shopSlug || businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         const storeUrl = `https://sellio.sg/store/${tenantSlug}`;
         try {
           const qrData = await QR.toDataURL(storeUrl, {
@@ -114,9 +115,8 @@ export default function Step4TablesQR({ formData, updateFormData, nextStep, prev
   const handleGenerate = () => {
     if (!generateForm.zone?.trim() || !generateForm.qty) return;
 
-    const pendingTenantId = localStorage.getItem('pending_tenant_id');
     const businessName = formData.businessName || '';
-    const tenantSlug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const tenantSlug = formData.shopSlug || businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
     const existingInZone = localTables.filter(
       t => (t.zone || '').toLowerCase() === generateForm.zone.trim().toLowerCase()

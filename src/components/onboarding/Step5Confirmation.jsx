@@ -12,8 +12,12 @@ import { getSupabase } from '@/lib/supabaseClient';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { countryNamed } from '@/lib/countries';
 import { useAppText } from '@/lib/appText';
+import { showError } from '@/lib/plainError';
 
-export default function Step5Confirmation({ formData, prevStep, onComplete }) {
+// onLaunch(formData): a home shop that moved to a business plan finishing its setup
+// (pages/BusinessSetup.jsx) saves its answers with it, in place of creating a new store; its
+// button is Finish, and the items and tables it has already count as done.
+export default function Step5Confirmation({ formData, prevStep, onComplete, onLaunch = null }) {
   const { t } = useAppText();
   const { appUser, updateAppUser } = useAppUser();
   const [isLaunching, setIsLaunching] = useState(false);
@@ -44,8 +48,9 @@ export default function Step5Confirmation({ formData, prevStep, onComplete }) {
   const checklistItems = [
     { label: t('Business Profile'), completed: !!formData.businessName, optional: false },
     { label: t('Branch Setup'), completed: !!formData.country, optional: false },
-    { label: t('Menu/Services'), completed: formData.products?.length > 0, optional: true },
-    ...(isFoodBeverage ? [{ label: t('Tables & QR Codes'), completed: formData.tableCount > 0 || formData.tables?.length > 0, optional: true }] : []),
+    { label: t('Menu/Services'), completed: formData.products?.length > 0 || (!!onLaunch && formData.existingItems > 0), optional: true },
+    ...(isFoodBeverage ? [{ label: t('Tables & QR Codes'), optional: true, completed: formData.tableCount > 0 || formData.tables?.length > 0
+      || (!!onLaunch && (formData.existingTables > 0 || !!formData.singleQrLabel)) }] : []),
   ];
 
   const completedCount = checklistItems.filter(item => item.completed).length;
@@ -62,9 +67,27 @@ export default function Step5Confirmation({ formData, prevStep, onComplete }) {
 
   const [launchLabel, setLaunchLabel] = useState('');
 
+  const celebrate = () => {
+    confetti({ particleCount: 250, spread: 120, origin: { y: 0.6 }, gravity: 0.8, scalar: 1.3 });
+    confetti({ particleCount: 150, spread: 70, origin: { x: 0.2, y: 0.8 }, gravity: 0.8 });
+    confetti({ particleCount: 150, spread: 70, origin: { x: 0.8, y: 0.8 }, gravity: 0.8 });
+  };
+
   const handleLaunch = async () => {
     if (isLaunching) return;
     setIsLaunching(true);
+    if (onLaunch) {
+      setLaunchLabel(t('Saving...'));
+      try {
+        await onLaunch(formData);
+        celebrate();
+        setTimeout(async () => { try { await onComplete(); } catch { /* the page goes on */ } }, 1500);
+      } catch (error) {
+        showError(error, t('Couldn’t finish setting up your business'), { t });
+        setIsLaunching(false);
+      }
+      return;
+    }
     setLaunchLabel(t('Setting up your store…'));
 
     try {
@@ -112,9 +135,7 @@ export default function Step5Confirmation({ formData, prevStep, onComplete }) {
       localStorage.removeItem('onboarding_logo_temp_url');
       localStorage.removeItem('pending_tenant_id');
 
-      confetti({ particleCount: 250, spread: 120, origin: { y: 0.6 }, gravity: 0.8, scalar: 1.3 });
-      confetti({ particleCount: 150, spread: 70, origin: { x: 0.2, y: 0.8 }, gravity: 0.8 });
-      confetti({ particleCount: 150, spread: 70, origin: { x: 0.8, y: 0.8 }, gravity: 0.8 });
+      celebrate();
 
       setTimeout(async () => {
         try { await onComplete(); } catch { /* still go to the Dashboard */ }
@@ -219,7 +240,7 @@ export default function Step5Confirmation({ formData, prevStep, onComplete }) {
           ) : (
             <>
               <Rocket className="w-5 h-5" />
-              {t('Go Live!')}
+              {onLaunch ? t('Finish') : t('Go Live!')}
             </>
           )}
         </Button>

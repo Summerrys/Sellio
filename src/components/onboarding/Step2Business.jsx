@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowRight, ArrowLeft, MapPin, Clock } from 'lucide-react';
+import { ArrowRight, ArrowLeft, MapPin, Clock, Percent } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { countryNamed } from '@/lib/countries';
 import { generateThemeVariables } from '../theme/themeUtils';
 import { DEFAULT_COLORS, getThemeCSSColors } from '@/lib/themeConstants';
 import TimePicker from './TimePicker';
@@ -20,13 +22,22 @@ const schema = z.object({
   branchName: z.string().min(1, N_('Branch name is required')).max(100),
   address: z.string().min(1, N_('Address is required')).max(500),
 });
+// A home shop that moved to a business plan (pages/BusinessSetup.jsx): its address is up to it,
+// as one run from home may not want it on the store page.
+const existingShopSchema = schema.extend({ address: z.string().max(500) });
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 
 
-export default function Step2Business({ formData, updateFormData, nextStep, prevStep }) {
+// existingShop: a home shop that moved to a business plan finishing its setup. The step opens
+// with its branch, address and opening hours, the address can stay empty, and the shop's tax
+// (as Settings › Tax Settings has it) is here too: what it has now, never a rate it didn't choose.
+export default function Step2Business({ formData, updateFormData, nextStep, prevStep, existingShop = null }) {
   const { t } = useAppText();
+  const [taxRate, setTaxRate] = React.useState(String(formData.taxRate ?? 0));
+  const [taxInclusive, setTaxInclusive] = React.useState(!!formData.taxInclusive);
+  const taxCountry = countryNamed(formData.country);
   // Apply theme from Step 1
   useEffect(() => {
     if (formData.customPrimary && formData.customSecondary) {
@@ -50,7 +61,7 @@ export default function Step2Business({ formData, updateFormData, nextStep, prev
   const themeColor = chosenColor || 'linear-gradient(to right, #3b82f6, #9333ea)';
 
   const { register, handleSubmit, formState: { errors }, setValue, watch } = useForm({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(existingShop ? existingShopSchema : schema),
     defaultValues: {
       branchName: formData.branchName || '',
       address: formData.address || '',
@@ -79,7 +90,11 @@ export default function Step2Business({ formData, updateFormData, nextStep, prev
   };
 
   const onSubmit = (data) => {
-    updateFormData({ ...data, operatingHours });
+    updateFormData({
+      ...data,
+      operatingHours,
+      ...(existingShop ? { taxRate: Math.min(Math.max(Number(taxRate) || 0, 0), 100), taxInclusive } : {}),
+    });
     nextStep();
   };
 
@@ -115,7 +130,7 @@ export default function Step2Business({ formData, updateFormData, nextStep, prev
         <div>
           <Label className="text-xs sm:text-sm font-medium text-slate-700 flex items-center gap-2 mb-2">
             <MapPin className="w-4 h-4 text-blue-500" />
-            {t('Address')}
+            {existingShop ? t('Address (optional)') : t('Address')}
           </Label>
           <Textarea
             {...register('address')}
@@ -123,6 +138,7 @@ export default function Step2Business({ formData, updateFormData, nextStep, prev
             rows={2}
             className="resize-none text-sm"
           />
+          {existingShop && <p className="text-xs text-slate-400 mt-1">{t('Leave it empty if you sell from home.')}</p>}
           {errors.address && (
             <p className="text-xs text-red-500 mt-1">{t(errors.address.message)}</p>
           )}
@@ -219,6 +235,38 @@ export default function Step2Business({ formData, updateFormData, nextStep, prev
             ))}
           </div>
         </div>
+
+        {/* Tax, for a shop finishing its business setup: what it has now (Settings › Tax Settings) */}
+        {existingShop && (
+          <div className="rounded-lg sm:rounded-xl border border-slate-200 p-3 sm:p-5 space-y-4" data-testid="setup-tax">
+            <h3 className="text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <Percent className="w-4 h-4 text-slate-700" />
+              {t('Tax Settings')}
+            </h3>
+            <div>
+              <Label className="text-xs text-slate-600 mb-1 block">{t('Tax Rate (%)')}</Label>
+              <Input className="h-10" type="number" min="0" max="100" step="0.1" value={taxRate} onChange={(e) => setTaxRate(e.target.value)}
+                placeholder={t('e.g. {rate}', { rate: taxCountry?.tax.rate || 0 })} data-testid="setup-tax-rate" />
+              {(taxCountry?.taxPresets.length || 0) > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {taxCountry.taxPresets.map((p) => (
+                    <button key={p.label} type="button" onClick={() => setTaxRate(String(p.rate))}
+                      className={`h-8 px-3 rounded-full border text-xs font-semibold ${String(p.rate) === String(taxRate) ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-slate-700">{t('Prices include tax')}</p>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{t('When enabled, product prices shown to customers already include tax. When disabled, tax will be added on top at checkout.')}</p>
+              </div>
+              <Switch checked={taxInclusive} onCheckedChange={setTaxInclusive} />
+            </div>
+          </div>
+        )}
 
         {/* Navigation */}
         <div className="flex justify-between gap-2 sm:gap-3 pt-3 sm:pt-4">

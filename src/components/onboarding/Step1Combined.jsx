@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Building2, Upload, ArrowRight, Sparkles, Briefcase, Globe, X, Edit3, Check, Palette, Pipette, Loader2 } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
-import { shrinkImage, withExt, LOGO_MAX_SIDE } from '@/lib/imageShrink';
+import { shrinkImage, withExt, LOGO_MAX_SIDE, LONG_CACHE } from '@/lib/imageShrink';
 import { generateThemeVariables, COLOR_SETS as POPULAR_PALETTES, DEFAULT_GRADIENT } from '../theme/themeUtils';
 import { INDUSTRY_OPTIONS } from '@/lib/industry';
 import { offerInstall } from '@/lib/pwaInstall';
@@ -40,7 +40,11 @@ const COUNTRY_SHOWN = { Singapore: N_('Singapore'), Malaysia: N_('Malaysia'), In
 // Get the shared pending tenant ID — generated once in Onboarding.jsx and persisted
 const getPendingTenantId = () => localStorage.getItem('pending_tenant_id') || crypto.randomUUID();
 
-export default function Step1Combined({ formData, updateFormData, nextStep }) {
+// existingShop: { tenantId } when a home shop that moved to a business plan finishes its setup
+// (pages/BusinessSetup.jsx): the step opens with the shop's own name, logo, country and colours,
+// a new logo goes to the shop's own folder (as in Settings), and the country stays as it is (its
+// currency and prices come with it; Settings › Business can change it).
+export default function Step1Combined({ formData, updateFormData, nextStep, existingShop = null }) {
   const { t } = useAppText();
   const [logoFile, setLogoFile] = React.useState(null);
   const [logoPreview, setLogoPreview] = React.useState(null);
@@ -50,6 +54,8 @@ export default function Step1Combined({ formData, updateFormData, nextStep }) {
 
   // Restore logo preview from stored temp path on mount — validate URL before showing
   React.useEffect(() => {
+    // A shop finishing its business setup shows its own saved logo as it is.
+    if (existingShop) { if (formData.logoUrl) setLogoPreview(formData.logoUrl); return; }
     const storedUrl = localStorage.getItem('onboarding_logo_temp_url') || formData.logoUrl;
     if (!storedUrl) return;
     fetch(storedUrl, { method: 'HEAD' })
@@ -118,15 +124,16 @@ export default function Step1Combined({ formData, updateFormData, nextStep }) {
 
     try {
       // TODO: schedule a Supabase Edge Function or cron job to delete files older than 48 hours under product-images/temp/onboarding/
-      const pendingTenantId = getPendingTenantId();
       const supabaseClient = await getSupabase();
       const logo = await shrinkImage(file, { maxSide: LOGO_MAX_SIDE });
       const safeName = withExt(file.name, logo.ext).replace(/[^a-zA-Z0-9._-]/g, '_');
-      const storagePath = `temp/onboarding/${pendingTenantId}/logo/${safeName}`;
+      const storagePath = existingShop
+        ? `${existingShop.tenantId}/logo/${Date.now()}.${logo.ext}`
+        : `temp/onboarding/${getPendingTenantId()}/logo/${safeName}`;
 
       const { error } = await supabaseClient.storage
         .from('product-images')
-        .upload(storagePath, logo.blob, { upsert: true, contentType: logo.type });
+        .upload(storagePath, logo.blob, { upsert: true, contentType: logo.type, ...(existingShop ? { cacheControl: LONG_CACHE } : {}) });
 
       if (error) throw error;
 
@@ -134,9 +141,11 @@ export default function Step1Combined({ formData, updateFormData, nextStep }) {
         .from('product-images')
         .getPublicUrl(storagePath);
 
-      // Store both the path and URL for later use
-      localStorage.setItem('onboarding_logo_temp_path', storagePath);
-      localStorage.setItem('onboarding_logo_temp_url', publicUrl);
+      // Store both the path and URL for later use (a new business's setup moves it later)
+      if (!existingShop) {
+        localStorage.setItem('onboarding_logo_temp_path', storagePath);
+        localStorage.setItem('onboarding_logo_temp_url', publicUrl);
+      }
       setLogoPreview(publicUrl);
       updateFormData({ logoUrl: publicUrl, logoTempPath: storagePath });
     } catch (error) {
@@ -199,8 +208,10 @@ export default function Step1Combined({ formData, updateFormData, nextStep }) {
       });
     }
     
+    // A new business's country brings its currency and tax preset; a shop finishing its setup
+    // keeps its own (its country stays as it is here).
     const picked = countryNamed(data.country) || COUNTRIES[0];
-    updateFormData({ ...data, ...themeData, currency: picked.currency, taxRate: picked.tax.rate });
+    updateFormData({ ...data, ...themeData, ...(existingShop ? {} : { currency: picked.currency, taxRate: picked.tax.rate }) });
 
     // Offer "Install Sellio" right after the merchant commits to filling in real business
     // details (the natural "I'm serious about this" moment): the banner at the top of the
@@ -357,8 +368,9 @@ export default function Step1Combined({ formData, updateFormData, nextStep }) {
             <Select
               value={watch('country')}
               onValueChange={(v) => setValue('country', v)}
+              disabled={!!existingShop}
             >
-              <SelectTrigger className="mt-2 h-11">
+              <SelectTrigger className="mt-2 h-11" data-testid="setup-country">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

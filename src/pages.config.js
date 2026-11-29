@@ -65,6 +65,7 @@ const KitchenDisplay = lazy(() => import('./pages/KitchenDisplay'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 const ShopSetup = lazy(() => import('./pages/ShopSetup'));
+const BusinessSetup = lazy(() => import('./pages/BusinessSetup'));
 const World = lazy(() => import('./pages/World'));
 const Orders = lazy(() => import('./pages/Orders'));
 const Products = lazy(() => import('./pages/Products'));
@@ -92,6 +93,7 @@ export const PAGES = {
     "Notifications": Notifications,
     "Onboarding": Onboarding,
     "ShopSetup": ShopSetup,
+    "BusinessSetup": BusinessSetup,
     "Orders": Orders,
     "Products": Products,
     "Reports": Reports,

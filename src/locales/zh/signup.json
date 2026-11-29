@@ -657,5 +657,8 @@
   "Open a free home shop": "开设免费的居家店铺",
   "Selling from home?": "在家卖东西？",
   "Open a home shop on Sellio for free: your own shop page, orders and chats with buyers. The code stays applied.": "在 Sellio 免费开设居家店铺：拥有专属店铺页面、订单，还能和买家聊天。推荐码会保留。",
-  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "如果您用这个推荐码加入，{name} 会获得 Sellio 金币。您无需支付任何费用。"
+  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "如果您用这个推荐码加入，{name} 会获得 Sellio 金币。您无需支付任何费用。",
+  "Address (optional)": "地址（选填）",
+  "Leave it empty if you sell from home.": "如果您在家开店，可以留空。",
+  "Couldn’t finish setting up your business": "无法完成生意设置"
 }

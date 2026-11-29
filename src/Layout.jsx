@@ -39,6 +39,7 @@ import {
 import BottomTabBar from './components/navigation/BottomTabBar';
 import MerchantTabBar from './components/navigation/MerchantTabBar';
 import ChatHeaderButton from './components/chat/ChatHeaderButton';
+import { claimBusinessSetupOpen, needsBusinessSetup } from '@/lib/businessSetup';
 import { HEADER_ICON_GROUP } from './components/ui-custom/headerIcons';
 import { useChatUnread } from '@/lib/chat';
 import { getSupabase } from '@/lib/supabaseClient';
@@ -420,6 +421,16 @@ function AppLayout({ children, currentPageName }) {
     return () => window.removeEventListener(OFFER_INSTALL_EVENT, show);
   }, []);
   const location = useLocation();
+  // A home shop that moved to a business plan: its owner goes through the rest of a business's
+  // setup (pages/BusinessSetup.jsx) once on each phone or computer, opened from Explore or the
+  // Dashboard; after that the Dashboard's card leads there until it's done. Never from another
+  // page (an order's notification still opens the order).
+  const navigateTo = useNavigate();
+  useEffect(() => {
+    if (!isOwner || staffAccount || !needsBusinessSetup(tenant)) return;
+    if (currentPageName !== 'Explore' && currentPageName !== 'Dashboard') return;
+    if (claimBusinessSetupOpen(tenant.id)) navigateTo(createPageUrl('BusinessSetup'));
+  }, [isOwner, staffAccount, tenant, currentPageName, navigateTo]);
   const plainSignIn = currentPageName === 'Auth' && !customUser && !location.search && !location.hash;
   const installHere = plainSignIn ||
     (!!customUser && currentPageName !== 'Auth' && (currentPageName === 'Explore' || !publicPages.includes(currentPageName)));
@@ -583,7 +594,7 @@ function AppLayout({ children, currentPageName }) {
 
   // Setting up a store fills the screen, with no menu or bottom bar: a business's
   // onboarding, and a home seller's shop setup (the same look).
-  const setupScreen = currentPageName === 'Onboarding' || currentPageName === 'ShopSetup';
+  const setupScreen = currentPageName === 'Onboarding' || currentPageName === 'ShopSetup' || currentPageName === 'BusinessSetup';
 
   // Phone / browser Back closes the phone menu first, and the trial reminder when it can
   // be dismissed — only while the workspace that shows them is on screen. On Explore or a

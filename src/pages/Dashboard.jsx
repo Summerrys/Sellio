@@ -25,6 +25,7 @@ import TourGuide from '@/components/tour/TourGuide';
 import { getDashboardSteps } from '@/components/tour/tourSteps';
 import { itemWords } from '@/lib/planFeatures';
 import ShopSetupCard from '@/components/shop/ShopSetupCard';
+import BusinessSetupCard from '@/components/shop/BusinessSetupCard';
 import { isFnBIndustry } from '@/lib/industry';
 import LoadingShapes, { DashboardShapes } from '@/components/ui-custom/LoadingShapes';
 import { useFirstLoad } from '@/lib/useFirstLoad';
@@ -380,6 +381,8 @@ export default function Dashboard() {
       <div hidden={loading} data-testid="dashboard-content" className="space-y-6">
       {/* Free shop: setup steps not finished yet (step 15) */}
       {tenant?.seller_type === 'individual' && <ShopSetupCard />}
+      {/* A home shop on a business plan: the rest of a business's setup, until it's done */}
+      <BusinessSetupCard />
 
       {/* Stats Row — 4 compact cards always in a row */}
       <div data-tour="dashboard-stats" className="grid grid-cols-4 gap-2">

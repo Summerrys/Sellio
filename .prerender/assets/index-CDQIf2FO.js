@@ -711,7 +711,10 @@ const signup = {
   "Open a free home shop": "Buka toko rumahan gratis",
   "Selling from home?": "Berjualan dari rumah?",
   "Open a home shop on Sellio for free: your own shop page, orders and chats with buyers. The code stays applied.": "Buka toko rumahan di Sellio gratis: halaman toko sendiri, pesanan, dan chat dengan pembeli. Kodenya tetap terpasang.",
-  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "{name} mendapat Koin Sellio jika Anda bergabung dengan kode ini. Anda tidak dikenai biaya apa pun."
+  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "{name} mendapat Koin Sellio jika Anda bergabung dengan kode ini. Anda tidak dikenai biaya apa pun.",
+  "Address (optional)": "Alamat (opsional)",
+  "Leave it empty if you sell from home.": "Kosongkan jika Anda berjualan dari rumah.",
+  "Couldn’t finish setting up your business": "Tidak bisa menyelesaikan pengaturan usaha Anda"
 };
 const Dashboard = "Dasbor";
 const Categories = "Kategori";
@@ -2902,7 +2905,10 @@ const shop = {
   "What’s here? e.g., Hand-stitched edge": "Apa ini? mis., Tepi dijahit tangan",
   "e.g., 3 days in the fridge": "mis., 3 hari di kulkas",
   "e.g., Rice flour, coconut milk, pandan": "mis., Tepung beras, santan, pandan",
-  "e.g., Serves 2, 300 g": "mis., Untuk 2 orang, 300 g"
+  "e.g., Serves 2, 300 g": "mis., Untuk 2 orang, 300 g",
+  "Couldn’t finish setting up your business": "Tidak bisa menyelesaikan pengaturan usaha Anda",
+  "Finish setting up your business": "Selesaikan pengaturan usaha Anda",
+  "Pick your industry type and add your branch, operating hours and tables.": "Pilih jenis usaha Anda, lalu tambahkan cabang, jam operasional, dan meja Anda."
 };
 const All = "Semua";
 const Goods = "Barang";

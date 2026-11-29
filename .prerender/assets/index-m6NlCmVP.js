@@ -711,7 +711,10 @@ const signup = {
   "Open a free home shop": "开设免费的居家店铺",
   "Selling from home?": "在家卖东西？",
   "Open a home shop on Sellio for free: your own shop page, orders and chats with buyers. The code stays applied.": "在 Sellio 免费开设居家店铺：拥有专属店铺页面、订单，还能和买家聊天。推荐码会保留。",
-  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "如果您用这个推荐码加入，{name} 会获得 Sellio 金币。您无需支付任何费用。"
+  "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "如果您用这个推荐码加入，{name} 会获得 Sellio 金币。您无需支付任何费用。",
+  "Address (optional)": "地址（选填）",
+  "Leave it empty if you sell from home.": "如果您在家开店，可以留空。",
+  "Couldn’t finish setting up your business": "无法完成生意设置"
 };
 const Dashboard = "概览";
 const Categories = "分类";
@@ -2902,7 +2905,10 @@ const shop = {
   "What’s here? e.g., Hand-stitched edge": "这里是什么？例如：手工缝边",
   "e.g., 3 days in the fridge": "例如：冷藏 3 天",
   "e.g., Rice flour, coconut milk, pandan": "例如：米粉、椰浆、班兰",
-  "e.g., Serves 2, 300 g": "例如：2 人份、300 克"
+  "e.g., Serves 2, 300 g": "例如：2 人份、300 克",
+  "Couldn’t finish setting up your business": "无法完成生意设置",
+  "Finish setting up your business": "完成生意设置",
+  "Pick your industry type and add your branch, operating hours and tables.": "选择您的行业类型，并添加分店、营业时间和桌位。"
 };
 const All = "全部";
 const Goods = "商品";
