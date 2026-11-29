@@ -8,7 +8,7 @@ import { completeAuthNavigation } from '@/lib/authNavigation';
 import AppLoader from '@/components/ui-custom/AppLoader';
 import AuthPricingModal from '@/components/auth/AuthPricingModal';
 import { accountErrorMessage, nextStepFor } from '@/lib/accountFlow';
-import { chooseExplore } from '@/lib/startChoice';
+import { chooseExplore, saveExploreChoice } from '@/lib/startChoice';
 import { useAppText } from '@/lib/appText';
 import SignUpSteps from '@/components/auth/SignUpSteps';
 import ShopNameStall from '@/components/auth/ShopNameStall';
@@ -23,6 +23,12 @@ const CONFETTI = ['#fb923c', '#e0449a', '#8b5cf6', '#fde047', '#34d399', '#f472b
 // One choice on the account page (Alvin, 17 Nov 2026): a big card, its icon in its colour, a
 // sticker (Free, 7-day free trial), the whole card tappable when it leads somewhere. Styles:
 // index.css (.account-choice).
+// Explore and buy: kept here at once, and on the account (any phone or computer) on the way.
+function pickExplore(email) {
+  chooseExplore(email);
+  getSupabase().then((supabase) => saveExploreChoice(supabase, email)).catch(() => { /* kept on this device */ });
+}
+
 function ChoiceCard({ tone, icon: Icon, title, tag, tagTone, onClick, to, delay = 0, children }) {
   // A link can also note something on its way (Explore and buy: lib/startChoice.js).
   const body = (
@@ -323,7 +329,7 @@ export default function Account() {
                 </ChoiceCard>
               )}
 
-              <ChoiceCard tone="explore" icon={Compass} title={t('Explore and buy')} to="/explore" onClick={() => chooseExplore(status?.email)} delay={0.2}>
+              <ChoiceCard tone="explore" icon={Compass} title={t('Explore and buy')} to="/explore" onClick={() => pickExplore(status?.email)} delay={0.2}>
                 {t('Discover local shops and order from them, all in one place.')}
               </ChoiceCard>
 

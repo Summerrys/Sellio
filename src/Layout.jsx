@@ -40,7 +40,7 @@ import BottomTabBar from './components/navigation/BottomTabBar';
 import MerchantTabBar from './components/navigation/MerchantTabBar';
 import ChatHeaderButton from './components/chat/ChatHeaderButton';
 import { claimBusinessSetupOpen, needsBusinessSetup } from '@/lib/businessSetup';
-import { choseExplore } from '@/lib/startChoice';
+import { choseExplore, pickedHere, rememberExplore, saveExploreChoice } from '@/lib/startChoice';
 import { HEADER_ICON_GROUP } from './components/ui-custom/headerIcons';
 import { useChatUnread } from '@/lib/chat';
 import { getSupabase } from '@/lib/supabaseClient';
@@ -436,12 +436,21 @@ function AppLayout({ children, currentPageName }) {
   // to do on each visit (the account page's three choices, lib/startChoice.js): Explore's home
   // opened without that (Sellio opened again, the website's start page) goes there first. A link
   // into Explore (a listing, a chat, an order, a search) opens as it is.
+  // Picked on any phone or computer: the account's own row (app_users.explore_chosen_at) comes
+  // with noStore, so there's nothing extra to wait for.
   const accountEmail = customUser?.email || user?.email || null;
+  const exploreOnAccount = !!user?.explore_chosen_at;
+  useEffect(() => {
+    if (!noStore || staffAccount || !accountEmail) return;
+    // Kept on this phone or computer too; one picked here before the account kept it goes onto the account.
+    if (exploreOnAccount) rememberExplore(accountEmail);
+    else if (pickedHere(accountEmail)) getSupabase().then((supabase) => saveExploreChoice(supabase, accountEmail)).catch(() => {});
+  }, [noStore, staffAccount, accountEmail, exploreOnAccount]);
   useEffect(() => {
     if (currentPageName !== 'Explore' || location.pathname !== '/explore' || location.search) return;
-    if (!noStore || staffAccount || choseExplore(accountEmail)) return;
+    if (!noStore || staffAccount || exploreOnAccount || choseExplore(accountEmail)) return;
     navigateTo('/Account', { replace: true });
-  }, [currentPageName, location.pathname, location.search, noStore, staffAccount, accountEmail, navigateTo]);
+  }, [currentPageName, location.pathname, location.search, noStore, staffAccount, exploreOnAccount, accountEmail, navigateTo]);
   const plainSignIn = currentPageName === 'Auth' && !customUser && !location.search && !location.hash;
   const installHere = plainSignIn ||
     (!!customUser && currentPageName !== 'Auth' && (currentPageName === 'Explore' || !publicPages.includes(currentPageName)));

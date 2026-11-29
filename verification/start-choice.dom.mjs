@@ -3,7 +3,8 @@
 // a store later from "My account"; until an account picks it, each sign-in and each visit asks
 // again. Covers: the start page after signing in (the choices; a paid business plan waiting goes
 // to its setup), Explore and buy kept per account (another account on the same phone is still
-// asked), a sign-in that goes back to the page that asked for it (that visit only), and Explore's
+// asked) and on the account itself (app_users.explore_chosen_at), so another phone or computer
+// goes straight to Explore too, a sign-in that goes back to the page that asked for it (that visit only), and Explore's
 // home sending a signed-in account without a shop that hasn't picked to the choices, while links
 // into Explore, shop owners and people not signed in are left as they are.
 // Run: node verification/start-choice.dom.mjs   (jsdom installed in /tmp/sellio-verification)
@@ -53,8 +54,9 @@ const mocks = {
   chat: 'export const useChatUnread = () => ({ buying: 0, selling: 0, by_tenant: {}, archived: {} });',
   sell: 'export function SellProvider({ children }) { return children; } export const useSell = () => ({ openSell() {} });',
   clients: [
-    'const query = { select() { return query; }, eq() { return query; }, in() { return query; }, order() { return query; }, limit() { return query; }, maybeSingle: async () => ({ data: null, error: null }), then(r) { return Promise.resolve({ data: [], error: null }).then(r); } };',
-    'export const getSupabase = async () => ({ from: () => query, rpc: async () => ({ data: null, error: null }), auth: { getSession: async () => ({ data: { session: null } }), signOut: async () => ({}) }, channel() { const c = { on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} });',
+    'globalThis.supabaseCalls = [];',
+    'const query = { select() { return query; }, eq(c, v) { globalThis.supabaseCalls.push(["eq", c, v]); return query; }, in() { return query; }, not() { return query; }, order() { return query; }, limit() { return query; }, update(v) { globalThis.supabaseCalls.push(["update", v]); return query; }, maybeSingle: async () => ({ data: null, error: null }), then(r) { return Promise.resolve({ data: [], error: null }).then(r); } };',
+    'export const getSupabase = async () => ({ from: (t) => { globalThis.supabaseCalls.push(["from", t]); return query; }, rpc: async () => ({ data: null, error: null }), auth: { getSession: async () => ({ data: { session: null } }), signOut: async () => ({}) }, channel() { const c = { on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {} });',
     "export const SUPABASE_URL = 'https://project.example.invalid';",
   ].join('\n'),
   billing: 'export const reconcileBilling = async () => null; export const openBillingPortal = async () => false; export const formatBillingAmount = () => "";',
@@ -116,6 +118,33 @@ try {
   assert.equal(startChoice.choseExplore(jia, { local: broken, session: broken }), true, 'storage that can’t be read never sends anyone round in a circle');
   passed('Explore and buy is kept for the account that picked it (not for another account on the same phone)');
 
+  // 2b. ... and on the account, so it follows the account onto another phone or computer.
+  const fakeDb = (rows, fail) => {
+    const calls = [];
+    const q = {
+      update(v) { calls.push(['update', v]); return q; }, select(c) { calls.push(['select', c]); return q; },
+      eq(c, v) { calls.push(['eq', c, v]); return q; }, not(c, op, v) { calls.push(['not', c, op, v]); return q; },
+      limit() { return q; }, then(r, j) { return Promise.resolve(fail ? { data: null, error: { message: 'offline' } } : { data: rows, error: null }).then(r, j); },
+    };
+    return { calls, from(t) { calls.push(['from', t]); return q; } };
+  };
+  let db = fakeDb([]);
+  assert.equal(await startChoice.saveExploreChoice(db, 'Jia@Example.com'), true);
+  assert.equal(db.calls[0][1], 'app_users');
+  assert.ok(!Number.isNaN(Date.parse(db.calls[1][1].explore_chosen_at)), 'the time it was picked');
+  assert.deepEqual(db.calls[2], ['eq', 'email', 'jia@example.com'], 'on the account’s own row');
+  assert.equal(await startChoice.saveExploreChoice(fakeDb([], true), 'jia@example.com'), false, 'offline: kept on this phone, no error');
+  assert.equal(await startChoice.exploreChosenOnAccount(fakeDb([{ explore_chosen_at: '2026-11-29T13:00:00Z' }]), 'jia@example.com'), true);
+  assert.equal(await startChoice.exploreChosenOnAccount(fakeDb([]), 'jia@example.com'), false);
+  assert.equal(await startChoice.exploreChosenOnAccount(fakeDb(null, true), 'jia@example.com'), false, 'unreadable: the choices, as for anyone who hasn’t picked');
+  // Signing in on another phone (nothing kept on it).
+  sessionStorage.clear(); localStorage.clear();
+  assert.equal(startChoice.landingAfterChoices('/Account', 'jia@example.com', true), '/explore', 'picked on another phone: Explore');
+  assert.equal(startChoice.choseExplore('jia@example.com'), true, 'and kept on this phone from then on');
+  assert.equal(startChoice.landingAfterChoices('/Account', 'mei@example.com', false), '/Account', 'not picked anywhere: the choices');
+  assert.equal(startChoice.landingAfterChoices('/Onboarding', 'jia@example.com', true), '/Onboarding', 'a paid business plan waiting still goes to its setup');
+  passed('Explore and buy is kept on the account too: signing in on another phone or computer goes straight to Explore');
+
   // 3. A sign-in that goes back to the page that asked for it carries on that visit (only).
   localStorage.clear();
   const browserAt = () => {
@@ -167,11 +196,22 @@ try {
   assert.equal(await show('/explore'), '/Account', 'not picked yet: Sellio opened again shows the three choices first');
   assert.equal(await show('/explore/chats'), '/explore/chats', 'a chat (a notification, a link) opens as it is');
   assert.equal(await show('/listing/p1'), '/listing/p1', 'so does a listing');
+  globalThis.supabaseCalls.length = 0;
   startChoice.chooseExplore('buyer@example.com');
   assert.equal(await show('/explore'), '/explore', 'after Explore and buy: Explore');
+  assert.ok(globalThis.supabaseCalls.some(([op, v]) => op === 'update' && v.explore_chosen_at), 'picked here before the account kept it: now kept on the account');
   sessionStorage.clear();
   assert.equal(await show('/explore'), '/explore', 'and on the next visit too: buyers carry on buying');
   passed('Explore’s home asks a signed-in account without a shop until it picks Explore and buy, then never again; links open as they are');
+
+  // Another phone or computer, already signed in: the account's own row says it was picked.
+  sessionStorage.clear(); localStorage.clear(); globalThis.supabaseCalls.length = 0;
+  globalThis.tenantState = { ...noShop, user: { ...buyer, explore_chosen_at: '2026-11-29T13:00:00Z' } };
+  assert.equal(await show('/explore'), '/explore', 'picked on another phone: Explore, with no choices first');
+  assert.equal(startChoice.choseExplore('buyer@example.com'), true, 'kept on this phone from then on');
+  assert.equal(globalThis.supabaseCalls.some(([op]) => op === 'update'), false, 'nothing to save: the account has it');
+  globalThis.tenantState = noShop;
+  passed('An account that picked Explore and buy on another phone or computer opens on Explore here too');
 
   sessionStorage.clear();
   globalThis.tenantState = { ...noShop, user: null, noStore: false };
