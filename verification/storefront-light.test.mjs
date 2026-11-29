@@ -51,7 +51,9 @@ try {
   passed('Nothing switches the app to dark; pages, fields and scrollbars are declared light-only');
 
   const bell = await read('src/components/notifications/NotificationBell.jsx');
-  assert.match(bell, /className="relative min-h-\[44px\] min-w-\[44px\] text-slate-700"/);
+  // Since 29 Nov 2026 the bell takes the header icons' shared style (components/ui-custom/headerIcons.js).
+  assert.match(bell, /className=\{HEADER_ICON_BUTTON\}/);
+  assert.match(await read('src/components/ui-custom/headerIcons.js'), /HEADER_ICON_BUTTON = '[^']*\btext-slate-700\b/);
   passed('The bell has its own colour, like the icons beside it');
 
   const built = await read('dist/index.html').catch(() => null);

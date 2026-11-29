@@ -84,7 +84,7 @@ await writeFile(entry, [
   "export { LanguageProvider } from '@/lib/LanguageContext';",
 ].join('\n'));
 const stubs = {
-  supabase: 'export const getSupabase = async () => ({ functions: { invoke: async () => ({ data: null, error: null }) } });',
+  supabase: 'export const SUPABASE_URL = "https://x.invalid"; export const getSupabase = async () => ({ functions: { invoke: async () => ({ data: null, error: null }) } });',
   edges: 'export const extractBannerEdgeAssets = async () => null; export const isValidBannerEdgeColor = () => false;',
   ratingParts: 'export const RatingPill = () => null;',
   likes: 'export const useKnownLike = () => null;',

@@ -319,8 +319,10 @@ try {
     const raw = execSync("grep -rnE \"toast\\.error\\([^;]*\\.message\" src --include=*.jsx --include=*.js || true", { encoding: 'utf8' })
       .split('\n').filter(Boolean)
       // Left as they are: the sign-in page (auth), printing (the printer's own words, about a
-      // device on the counter) and a photo's own explanation (UnreadablePhotoError, friendly).
-      .filter((line) => !/^src\/pages\/Auth\.jsx|Print failed|Printing failed|Kitchen print|Bluetooth scan|Couldn’t connect to \$?\{deviceName\}|err\?\.friendly|UnreadablePhotoError/.test(line));
+      // device on the counter), a photo's own explanation (UnreadablePhotoError, friendly) and
+      // Admin → Coins, for Sellio's admins: the database's words name the setting that's out of
+      // range ("daily_cap must be a whole number from 0 to 1000."; referral-programme.dom.mjs).
+      .filter((line) => !/^src\/pages\/Auth\.jsx|^src\/components\/admin\/CoinsAdmin\.jsx|Print failed|Printing failed|Kitchen print|Bluetooth scan|Couldn’t connect to \$?\{deviceName\}|err\?\.friendly|UnreadablePhotoError/.test(line));
     assert.deepEqual(raw, [], 'error toasts show plain words, not the error’s own text');
     const failed = execSync("grep -rnE \"toast\\.error\\(['\\\"\\`]Failed to\" src --include=*.jsx --include=*.js || true", { encoding: 'utf8' }).split('\n').filter(Boolean);
     assert.deepEqual(failed, [], 'no "Failed to …"');
