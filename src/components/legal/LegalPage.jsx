@@ -99,7 +99,7 @@ function legalSchema({ title, description, path, dateModified }) {
     dateModified,
     inLanguage: 'en-SG',
     isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'Sellio', url: `${SITE_URL}/` },
-    publisher: { '@type': 'Organization', name: 'Apptelier', url: 'https://apptelier.sg/' },
+    publisher: { '@type': 'Organization', name: 'Sellio', legalName: 'SELLIO PTE. LTD.', url: `${SITE_URL}/` },
     breadcrumb: {
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -164,7 +164,7 @@ export default function LegalPage({
             <p className="sellio-legal-intro">{intro}</p>
             <div className="sellio-legal-meta">
               <span>Last updated {lastUpdated}</span>
-              <span>Apptélier · Singapore</span>
+              <span>SELLIO PTE. LTD. · Singapore</span>
             </div>
           </div>
         </section>
@@ -226,7 +226,7 @@ export default function LegalPage({
           </nav>
         </div>
         <div className="sellio-legal-container sellio-legal-footer__bottom">
-          <span>© 2026 Sellio by Apptélier.</span>
+          <span>© 2026 Sellio by Apptelier.<br />SELLIO PTE. LTD. (UEN&nbsp;202201201M)</span>
           <span>Built in Singapore · Ready for the world</span>
         </div>
       </footer>

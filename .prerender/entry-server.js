@@ -1581,6 +1581,8 @@ function landingSchemas() {
       "@type": "Organization",
       "@id": ORG_ID,
       name: "Sellio",
+      legalName: "SELLIO PTE. LTD.",
+      identifier: { "@type": "PropertyValue", propertyID: "UEN", value: "202201201M" },
       url: SITE_URL$1,
       logo: { "@type": "ImageObject", url: `${SITE_URL$1}icons/sellio-pwa-512.png`, width: 512, height: 512 },
       image: `${SITE_URL$1}og/sellio-share.jpg`,
@@ -2238,7 +2240,7 @@ function Footer({ onCookieSettings }) {
         ] }),
         /* @__PURE__ */ jsx("p", { children: "Bring storefronts, orders, operations and merchant progression together in one bright, connected commerce platform." }),
         /* @__PURE__ */ jsxs("a", { className: "sellio-footer-brand__credit", href: "https://apptelier.sg", target: "_blank", rel: "noopener noreferrer", children: [
-          "Crafted in Singapore by Apptélier ",
+          "Crafted in Singapore by Apptelier ",
           /* @__PURE__ */ jsx(ArrowUpRight, {})
         ] }),
         /* @__PURE__ */ jsxs("div", { className: "sellio-footer-live", "aria-label": "Sellio availability", children: [
@@ -2273,14 +2275,18 @@ function Footer({ onCookieSettings }) {
             /* @__PURE__ */ jsx("strong", { children: "Support" }),
             /* @__PURE__ */ jsx("a", { href: "/privacy", children: "Privacy Policy" }),
             /* @__PURE__ */ jsx("a", { href: "/terms", children: "Terms & Conditions" }),
-            /* @__PURE__ */ jsx("a", { href: "https://apptelier.sg", target: "_blank", rel: "noopener noreferrer", children: "Apptélier Helpdesk" }),
+            /* @__PURE__ */ jsx("a", { href: "https://apptelier.sg", target: "_blank", rel: "noopener noreferrer", children: "Apptelier Helpdesk" }),
             /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "Contact Sellio" })
           ] })
         ] })
       ] })
     ] }),
     /* @__PURE__ */ jsxs("div", { className: "sellio-footer-bottom", children: [
-      /* @__PURE__ */ jsx("span", { children: "© 2026 Sellio by Apptélier." }),
+      /* @__PURE__ */ jsxs("span", { children: [
+        "© 2026 Sellio by Apptelier.",
+        /* @__PURE__ */ jsx("br", {}),
+        "SELLIO PTE. LTD. (UEN 202201201M)"
+      ] }),
       /* @__PURE__ */ jsx("button", { type: "button", className: "sellio-cookie-settings", onClick: onCookieSettings, children: "Cookie settings" }),
       /* @__PURE__ */ jsx("span", { children: "Built in Singapore · Ready for the world" })
     ] })
@@ -2482,7 +2488,7 @@ function legalSchema({ title, description, path, dateModified }) {
     dateModified,
     inLanguage: "en-SG",
     isPartOf: { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: "Sellio", url: `${SITE_URL}/` },
-    publisher: { "@type": "Organization", name: "Apptelier", url: "https://apptelier.sg/" },
+    publisher: { "@type": "Organization", name: "Sellio", legalName: "SELLIO PTE. LTD.", url: `${SITE_URL}/` },
     breadcrumb: {
       "@type": "BreadcrumbList",
       itemListElement: [
@@ -2553,7 +2559,7 @@ function LegalPage({
             "Last updated ",
             lastUpdated
           ] }),
-          /* @__PURE__ */ jsx("span", { children: "Apptélier · Singapore" })
+          /* @__PURE__ */ jsx("span", { children: "SELLIO PTE. LTD. · Singapore" })
         ] })
       ] }) }),
       /* @__PURE__ */ jsxs("div", { className: "sellio-legal-container sellio-legal-layout", children: [
@@ -2609,7 +2615,11 @@ function LegalPage({
         ] })
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "sellio-legal-container sellio-legal-footer__bottom", children: [
-        /* @__PURE__ */ jsx("span", { children: "© 2026 Sellio by Apptélier." }),
+        /* @__PURE__ */ jsxs("span", { children: [
+          "© 2026 Sellio by Apptelier.",
+          /* @__PURE__ */ jsx("br", {}),
+          "SELLIO PTE. LTD. (UEN 202201201M)"
+        ] }),
         /* @__PURE__ */ jsx("span", { children: "Built in Singapore · Ready for the world" })
       ] })
     ] }),
@@ -2622,7 +2632,7 @@ const sections$1 = [
     id: "who-we-are",
     title: "Who we are and what this policy covers",
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
-      /* @__PURE__ */ jsx("p", { children: "Sellio is a commerce platform operated by Apptélier in Singapore. It helps merchants create public storefronts, manage products, inventory, tables, staff and orders, review reports, and participate in Sellio World." }),
+      /* @__PURE__ */ jsx("p", { children: "Sellio is a commerce platform built by Apptelier and operated by SELLIO PTE. LTD. (UEN 202201201M), a company registered in Singapore. It helps merchants create public storefronts, manage products, inventory, tables, staff and orders, review reports, and participate in Sellio World." }),
       /* @__PURE__ */ jsxs("p", { children: [
         "This policy applies when you visit ",
         /* @__PURE__ */ jsx("a", { href: "https://sellio.sg", children: "sellio.sg" }),
@@ -2827,9 +2837,9 @@ const sections$1 = [
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx("p", { children: "For privacy questions, requests or complaints concerning Sellio, contact:" }),
       /* @__PURE__ */ jsxs("p", { children: [
-        /* @__PURE__ */ jsx("strong", { children: "Apptélier — Sellio Privacy" }),
+        /* @__PURE__ */ jsx("strong", { children: "SELLIO PTE. LTD. — Sellio Privacy" }),
         /* @__PURE__ */ jsx("br", {}),
-        "Singapore",
+        "UEN 202201201M · Singapore",
         /* @__PURE__ */ jsx("br", {}),
         /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "sellio@apptelier.sg" })
       ] }),
@@ -2846,7 +2856,7 @@ function Privacy() {
       intro: "This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers.",
       description: "Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights.",
       path: "/privacy",
-      lastUpdated: "20 November 2026",
+      lastUpdated: "29 November 2026",
       dateModified: "2026-11-20",
       sections: sections$1
     }
@@ -2860,7 +2870,7 @@ const sections = [
       /* @__PURE__ */ jsxs("p", { children: [
         "These Terms and Conditions govern your access to and use of Sellio, including our website, merchant workspace, public storefronts, QR ordering, Sellio World and related features (together, the ",
         /* @__PURE__ */ jsx("strong", { children: "Services" }),
-        "). Sellio is operated by Apptélier in Singapore."
+        "). Sellio is built by Apptelier and operated by SELLIO PTE. LTD. (UEN 202201201M), a company registered in Singapore."
       ] }),
       /* @__PURE__ */ jsxs("p", { children: [
         "By accessing or using the Services, creating an account, accepting an invitation, purchasing a plan or placing an order through a Sellio-powered storefront, you agree to these terms and our ",
@@ -2884,7 +2894,7 @@ const sections = [
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx("p", { children: "Sellio provides software and digital infrastructure that may include branded storefronts, product and category management, QR and table ordering, order and kitchen workflows, inventory, reports, staff roles, notifications, themes, AI-assisted tools, merchant progression and marketplace discovery." }),
       /* @__PURE__ */ jsx("p", { children: "Features, plan limits and availability may differ by plan, merchant category, device, region or development stage. Illustrations, prototypes, roadmap items and future areas of Sellio World describe intended direction and are not a promise that a feature will launch by a particular date." }),
-      /* @__PURE__ */ jsx("p", { children: "Where you have a separate signed proposal, statement of work, service agreement or order form with Apptélier, that document also applies. If it directly conflicts with these terms, the signed document controls for the subject it covers." })
+      /* @__PURE__ */ jsx("p", { children: "Where you have a separate signed proposal, statement of work, service agreement or order form with SELLIO PTE. LTD., that document also applies. If it directly conflicts with these terms, the signed document controls for the subject it covers." })
     ] })
   },
   {
@@ -2962,7 +2972,7 @@ const sections = [
     id: "content",
     title: "Your content and permissions",
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
-      /* @__PURE__ */ jsx("p", { children: "You retain ownership of content you submit to Sellio, including business information, product data, photographs, logos, themes and written material. You grant Apptélier a worldwide, non-exclusive, royalty-free licence to host, copy, process, adapt for technical display, transmit and show that content only as reasonably needed to operate, secure, improve and promote the Services and your public storefront." }),
+      /* @__PURE__ */ jsx("p", { children: "You retain ownership of content you submit to Sellio, including business information, product data, photographs, logos, themes and written material. You grant SELLIO PTE. LTD. a worldwide, non-exclusive, royalty-free licence to host, copy, process, adapt for technical display, transmit and show that content only as reasonably needed to operate, secure, improve and promote the Services and your public storefront." }),
       /* @__PURE__ */ jsx("p", { children: "You confirm that you have all rights and permissions needed for the content and for any personal data it contains. Do not upload confidential information, malicious code, misleading material or content that infringes intellectual property, privacy, publicity or other rights." }),
       /* @__PURE__ */ jsx("p", { children: "You may request removal of your content, subject to legitimate retention needs, completed transactions, backups and legal obligations. Public content may remain in search caches or third-party copies outside our control for a period after removal." })
     ] })
@@ -2971,7 +2981,7 @@ const sections = [
     id: "sellio-property",
     title: "Sellio intellectual property",
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
-      /* @__PURE__ */ jsx("p", { children: "The Services, software, interface, Sellio name, logos, visual world, documentation, templates, original designs and other platform materials are owned by Apptélier or its licensors and are protected by intellectual-property laws." }),
+      /* @__PURE__ */ jsx("p", { children: "The Services, software, interface, Sellio name, logos, visual world, documentation, templates, original designs and other platform materials are owned by SELLIO PTE. LTD. or its licensors and are protected by intellectual-property laws." }),
       /* @__PURE__ */ jsx("p", { children: "While your account is active and you comply with these terms, we grant you a limited, non-exclusive, non-transferable and revocable right to use the Services for their intended business or customer purpose. You may not copy, sell, sublicense, reverse engineer, scrape, bypass access controls, create a competing service from, or misuse protected parts of Sellio except where applicable law does not allow that restriction." }),
       /* @__PURE__ */ jsx("p", { children: "Feedback and suggestions may be used to improve Sellio without payment or obligation, provided we do not publicly identify you as the source without permission." })
     ] })
@@ -3054,8 +3064,8 @@ const sections = [
     title: "Limitation of liability",
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx("p", { children: "Nothing in these terms excludes or limits liability that cannot lawfully be excluded or limited, including liability for fraud or fraudulent misrepresentation, wilful misconduct, or death or personal injury caused by negligence where the law prohibits exclusion." }),
-      /* @__PURE__ */ jsx("p", { children: "To the fullest extent permitted by law, Apptélier is not liable for indirect, incidental, special, punitive or consequential loss, or for loss of profits, revenue, goodwill, anticipated savings, business opportunity or data, arising from use of or inability to use Sellio." }),
-      /* @__PURE__ */ jsx("p", { children: "To the fullest extent permitted by law, Apptélier's total aggregate liability arising from or relating to the Services and these terms will not exceed the greater of SGD 200 or the fees you paid for the affected Sellio service during the 12 months before the event giving rise to the claim." }),
+      /* @__PURE__ */ jsx("p", { children: "To the fullest extent permitted by law, SELLIO PTE. LTD. is not liable for indirect, incidental, special, punitive or consequential loss, or for loss of profits, revenue, goodwill, anticipated savings, business opportunity or data, arising from use of or inability to use Sellio." }),
+      /* @__PURE__ */ jsx("p", { children: "To the fullest extent permitted by law, SELLIO PTE. LTD.'s total aggregate liability arising from or relating to the Services and these terms will not exceed the greater of SGD 200 or the fees you paid for the affected Sellio service during the 12 months before the event giving rise to the claim." }),
       /* @__PURE__ */ jsx("p", { children: "The limitations in this section reflect the allocation of risk in the subscription price and apply regardless of the legal theory, but remain subject to any non-excludable rights under applicable law." })
     ] })
   },
@@ -3063,8 +3073,8 @@ const sections = [
     id: "indemnity",
     title: "Business-user indemnity",
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
-      /* @__PURE__ */ jsx("p", { children: "If you use Sellio for a business or organisation, you will indemnify Apptélier and its personnel against reasonable third-party claims, losses, penalties and costs arising from your unlawful merchant activity, your products or services, your content, your misuse of personal data, or your material breach of these terms, except to the extent caused by Apptélier's own breach, negligence or wilful misconduct." }),
-      /* @__PURE__ */ jsx("p", { children: "We will notify you of a covered claim where reasonably practicable and allow reasonable participation in its defence. You must not settle a claim in a way that admits fault for or imposes an obligation on Apptélier without our written consent." })
+      /* @__PURE__ */ jsx("p", { children: "If you use Sellio for a business or organisation, you will indemnify SELLIO PTE. LTD. and its personnel against reasonable third-party claims, losses, penalties and costs arising from your unlawful merchant activity, your products or services, your content, your misuse of personal data, or your material breach of these terms, except to the extent caused by SELLIO PTE. LTD.'s own breach, negligence or wilful misconduct." }),
+      /* @__PURE__ */ jsx("p", { children: "We will notify you of a covered claim where reasonably practicable and allow reasonable participation in its defence. You must not settle a claim in a way that admits fault for or imposes an obligation on SELLIO PTE. LTD. without our written consent." })
     ] })
   },
   {
@@ -3085,7 +3095,7 @@ const sections = [
     title: "Governing law and disputes",
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx("p", { children: "These terms are governed by the laws of Singapore, without regard to conflict-of-law rules. The courts of Singapore have exclusive jurisdiction over disputes arising from or relating to these terms or the Services, unless applicable law requires otherwise." }),
-      /* @__PURE__ */ jsx("p", { children: "Before starting formal proceedings, you and Apptélier agree to make a good-faith effort to resolve the dispute by written notice and discussion for at least 30 days. This does not prevent either party from seeking urgent injunctive relief or using a statutory complaint process." })
+      /* @__PURE__ */ jsx("p", { children: "Before starting formal proceedings, you and SELLIO PTE. LTD. agree to make a good-faith effort to resolve the dispute by written notice and discussion for at least 30 days. This does not prevent either party from seeking urgent injunctive relief or using a statutory complaint process." })
     ] })
   },
   {
@@ -3102,9 +3112,9 @@ const sections = [
     content: /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx("p", { children: "Questions, notices and complaints about these terms may be sent to:" }),
       /* @__PURE__ */ jsxs("p", { children: [
-        /* @__PURE__ */ jsx("strong", { children: "Apptélier — Sellio" }),
+        /* @__PURE__ */ jsx("strong", { children: "SELLIO PTE. LTD. — Sellio" }),
         /* @__PURE__ */ jsx("br", {}),
-        "Singapore",
+        "UEN 202201201M · Singapore",
         /* @__PURE__ */ jsx("br", {}),
         /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "sellio@apptelier.sg" })
       ] })
@@ -3120,7 +3130,7 @@ function Terms() {
       intro: "These terms explain the rules for using Sellio as a merchant, staff member or storefront customer, including accounts, orders, subscriptions, content and Sellio Coins.",
       description: "Read Sellio's Terms and Conditions for merchant accounts, storefront orders, Stripe subscriptions, AI features, Sellio Coins and platform use.",
       path: "/terms",
-      lastUpdated: "12 November 2026",
+      lastUpdated: "29 November 2026",
       dateModified: "2026-11-12",
       sections
     }

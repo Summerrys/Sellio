@@ -7,7 +7,7 @@ const sections = [
     title: 'Agreement to these terms',
     content: (
       <>
-        <p>These Terms and Conditions govern your access to and use of Sellio, including our website, merchant workspace, public storefronts, QR ordering, Sellio World and related features (together, the <strong>Services</strong>). Sellio is operated by Apptélier in Singapore.</p>
+        <p>These Terms and Conditions govern your access to and use of Sellio, including our website, merchant workspace, public storefronts, QR ordering, Sellio World and related features (together, the <strong>Services</strong>). Sellio is built by Apptelier and operated by SELLIO PTE. LTD. (UEN&nbsp;202201201M), a company registered in Singapore.</p>
         <p>By accessing or using the Services, creating an account, accepting an invitation, purchasing a plan or placing an order through a Sellio-powered storefront, you agree to these terms and our <a href="/privacy">Privacy Policy</a>. If you do not agree, do not use the Services.</p>
         <p>If you use Sellio for a business or other organisation, you confirm that you have authority to accept these terms for that organisation. “You” then includes both you and that organisation.</p>
       </>
@@ -30,7 +30,7 @@ const sections = [
       <>
         <p>Sellio provides software and digital infrastructure that may include branded storefronts, product and category management, QR and table ordering, order and kitchen workflows, inventory, reports, staff roles, notifications, themes, AI-assisted tools, merchant progression and marketplace discovery.</p>
         <p>Features, plan limits and availability may differ by plan, merchant category, device, region or development stage. Illustrations, prototypes, roadmap items and future areas of Sellio World describe intended direction and are not a promise that a feature will launch by a particular date.</p>
-        <p>Where you have a separate signed proposal, statement of work, service agreement or order form with Apptélier, that document also applies. If it directly conflicts with these terms, the signed document controls for the subject it covers.</p>
+        <p>Where you have a separate signed proposal, statement of work, service agreement or order form with SELLIO PTE. LTD., that document also applies. If it directly conflicts with these terms, the signed document controls for the subject it covers.</p>
       </>
     ),
   },
@@ -117,7 +117,7 @@ const sections = [
     title: 'Your content and permissions',
     content: (
       <>
-        <p>You retain ownership of content you submit to Sellio, including business information, product data, photographs, logos, themes and written material. You grant Apptélier a worldwide, non-exclusive, royalty-free licence to host, copy, process, adapt for technical display, transmit and show that content only as reasonably needed to operate, secure, improve and promote the Services and your public storefront.</p>
+        <p>You retain ownership of content you submit to Sellio, including business information, product data, photographs, logos, themes and written material. You grant SELLIO PTE. LTD. a worldwide, non-exclusive, royalty-free licence to host, copy, process, adapt for technical display, transmit and show that content only as reasonably needed to operate, secure, improve and promote the Services and your public storefront.</p>
         <p>You confirm that you have all rights and permissions needed for the content and for any personal data it contains. Do not upload confidential information, malicious code, misleading material or content that infringes intellectual property, privacy, publicity or other rights.</p>
         <p>You may request removal of your content, subject to legitimate retention needs, completed transactions, backups and legal obligations. Public content may remain in search caches or third-party copies outside our control for a period after removal.</p>
       </>
@@ -128,7 +128,7 @@ const sections = [
     title: 'Sellio intellectual property',
     content: (
       <>
-        <p>The Services, software, interface, Sellio name, logos, visual world, documentation, templates, original designs and other platform materials are owned by Apptélier or its licensors and are protected by intellectual-property laws.</p>
+        <p>The Services, software, interface, Sellio name, logos, visual world, documentation, templates, original designs and other platform materials are owned by SELLIO PTE. LTD. or its licensors and are protected by intellectual-property laws.</p>
         <p>While your account is active and you comply with these terms, we grant you a limited, non-exclusive, non-transferable and revocable right to use the Services for their intended business or customer purpose. You may not copy, sell, sublicense, reverse engineer, scrape, bypass access controls, create a competing service from, or misuse protected parts of Sellio except where applicable law does not allow that restriction.</p>
         <p>Feedback and suggestions may be used to improve Sellio without payment or obligation, provided we do not publicly identify you as the source without permission.</p>
       </>
@@ -223,8 +223,8 @@ const sections = [
     content: (
       <>
         <p>Nothing in these terms excludes or limits liability that cannot lawfully be excluded or limited, including liability for fraud or fraudulent misrepresentation, wilful misconduct, or death or personal injury caused by negligence where the law prohibits exclusion.</p>
-        <p>To the fullest extent permitted by law, Apptélier is not liable for indirect, incidental, special, punitive or consequential loss, or for loss of profits, revenue, goodwill, anticipated savings, business opportunity or data, arising from use of or inability to use Sellio.</p>
-        <p>To the fullest extent permitted by law, Apptélier's total aggregate liability arising from or relating to the Services and these terms will not exceed the greater of SGD 200 or the fees you paid for the affected Sellio service during the 12 months before the event giving rise to the claim.</p>
+        <p>To the fullest extent permitted by law, SELLIO PTE. LTD. is not liable for indirect, incidental, special, punitive or consequential loss, or for loss of profits, revenue, goodwill, anticipated savings, business opportunity or data, arising from use of or inability to use Sellio.</p>
+        <p>To the fullest extent permitted by law, SELLIO PTE. LTD.'s total aggregate liability arising from or relating to the Services and these terms will not exceed the greater of SGD 200 or the fees you paid for the affected Sellio service during the 12 months before the event giving rise to the claim.</p>
         <p>The limitations in this section reflect the allocation of risk in the subscription price and apply regardless of the legal theory, but remain subject to any non-excludable rights under applicable law.</p>
       </>
     ),
@@ -234,8 +234,8 @@ const sections = [
     title: 'Business-user indemnity',
     content: (
       <>
-        <p>If you use Sellio for a business or organisation, you will indemnify Apptélier and its personnel against reasonable third-party claims, losses, penalties and costs arising from your unlawful merchant activity, your products or services, your content, your misuse of personal data, or your material breach of these terms, except to the extent caused by Apptélier's own breach, negligence or wilful misconduct.</p>
-        <p>We will notify you of a covered claim where reasonably practicable and allow reasonable participation in its defence. You must not settle a claim in a way that admits fault for or imposes an obligation on Apptélier without our written consent.</p>
+        <p>If you use Sellio for a business or organisation, you will indemnify SELLIO PTE. LTD. and its personnel against reasonable third-party claims, losses, penalties and costs arising from your unlawful merchant activity, your products or services, your content, your misuse of personal data, or your material breach of these terms, except to the extent caused by SELLIO PTE. LTD.'s own breach, negligence or wilful misconduct.</p>
+        <p>We will notify you of a covered claim where reasonably practicable and allow reasonable participation in its defence. You must not settle a claim in a way that admits fault for or imposes an obligation on SELLIO PTE. LTD. without our written consent.</p>
       </>
     ),
   },
@@ -256,7 +256,7 @@ const sections = [
     content: (
       <>
         <p>These terms are governed by the laws of Singapore, without regard to conflict-of-law rules. The courts of Singapore have exclusive jurisdiction over disputes arising from or relating to these terms or the Services, unless applicable law requires otherwise.</p>
-        <p>Before starting formal proceedings, you and Apptélier agree to make a good-faith effort to resolve the dispute by written notice and discussion for at least 30 days. This does not prevent either party from seeking urgent injunctive relief or using a statutory complaint process.</p>
+        <p>Before starting formal proceedings, you and SELLIO PTE. LTD. agree to make a good-faith effort to resolve the dispute by written notice and discussion for at least 30 days. This does not prevent either party from seeking urgent injunctive relief or using a statutory complaint process.</p>
       </>
     ),
   },
@@ -276,7 +276,7 @@ const sections = [
     content: (
       <>
         <p>Questions, notices and complaints about these terms may be sent to:</p>
-        <p><strong>Apptélier — Sellio</strong><br />Singapore<br /><a href="mailto:sellio@apptelier.sg">sellio@apptelier.sg</a></p>
+        <p><strong>SELLIO PTE. LTD. — Sellio</strong><br />UEN&nbsp;202201201M · Singapore<br /><a href="mailto:sellio@apptelier.sg">sellio@apptelier.sg</a></p>
       </>
     ),
   },
@@ -290,7 +290,7 @@ export default function Terms() {
       intro="These terms explain the rules for using Sellio as a merchant, staff member or storefront customer, including accounts, orders, subscriptions, content and Sellio Coins."
       description="Read Sellio's Terms and Conditions for merchant accounts, storefront orders, Stripe subscriptions, AI features, Sellio Coins and platform use."
       path="/terms"
-      lastUpdated="12 November 2026"
+      lastUpdated="29 November 2026"
       dateModified="2026-11-12"
       sections={sections}
     />

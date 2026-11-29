@@ -38,7 +38,7 @@ const SETTER = /^set([A-Z]\w*)?(Error|Message|Notice|Hint|Warning|Note|Problem|F
 const TOAST_METHODS = new Set(['success', 'error', 'info', 'warning', 'message', 'loading']);
 // Names that read the same in Indonesian are left unwrapped.
 const AS_IS = new Set(['Sellio', 'Google', 'Apple', 'Stripe', 'WhatsApp', 'PayNow', 'DuitNow', 'QRIS', 'Starter', 'Growth', 'Pro', 'OK',
-  'SGD', 'MYR', 'IDR', 'S$', 'RM', 'Rp', 'Apptélier', 'Email', 'Menu', 'Total', 'Subtotal', 'Instagram', 'TikTok', 'Facebook']);
+  'SGD', 'MYR', 'IDR', 'S$', 'RM', 'Rp', 'Apptelier', 'Email', 'Menu', 'Total', 'Subtotal', 'Instagram', 'TikTok', 'Facebook']);
 const INLINE_TAGS = new Set(['span', 'strong', 'b', 'em', 'i', 'u', 'code', 'small', 'mark', 'bdi']);
 const hasWords = (s) => /[A-Za-z]{2,}/.test(s) && !AS_IS.has(s.trim())
   && !/^\s*([\w.+-]+@[\w-]+\.[\w.]+|https?:\/\/\S+|www\.\S+|\/[\w/.-]*)\s*$/.test(s); // emails, links, paths stay

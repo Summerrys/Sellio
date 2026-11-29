@@ -24,6 +24,8 @@ export function landingSchemas() {
       '@type': 'Organization',
       '@id': ORG_ID,
       name: 'Sellio',
+      legalName: 'SELLIO PTE. LTD.',
+      identifier: { '@type': 'PropertyValue', propertyID: 'UEN', value: '202201201M' },
       url: SITE_URL,
       logo: { '@type': 'ImageObject', url: `${SITE_URL}icons/sellio-pwa-512.png`, width: 512, height: 512 },
       image: `${SITE_URL}og/sellio-share.jpg`,

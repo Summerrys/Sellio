@@ -7,7 +7,7 @@ const sections = [
     title: 'Who we are and what this policy covers',
     content: (
       <>
-        <p>Sellio is a commerce platform operated by Apptélier in Singapore. It helps merchants create public storefronts, manage products, inventory, tables, staff and orders, review reports, and participate in Sellio World.</p>
+        <p>Sellio is a commerce platform built by Apptelier and operated by SELLIO PTE. LTD. (UEN&nbsp;202201201M), a company registered in Singapore. It helps merchants create public storefronts, manage products, inventory, tables, staff and orders, review reports, and participate in Sellio World.</p>
         <p>This policy applies when you visit <a href="https://sellio.sg">sellio.sg</a>, create or use a Sellio account, use a merchant workspace, browse or order from a Sellio-powered storefront, contact us, or otherwise interact with Sellio.</p>
         <p>A merchant may have its own privacy notice for its customers and staff. Where a merchant decides what customer or staff information to collect through its storefront or operations, that merchant is responsible for its own privacy obligations and Sellio processes the relevant information to provide the platform.</p>
       </>
@@ -192,7 +192,7 @@ const sections = [
     content: (
       <>
         <p>For privacy questions, requests or complaints concerning Sellio, contact:</p>
-        <p><strong>Apptélier — Sellio Privacy</strong><br />Singapore<br /><a href="mailto:sellio@apptelier.sg">sellio@apptelier.sg</a></p>
+        <p><strong>SELLIO PTE. LTD. — Sellio Privacy</strong><br />UEN&nbsp;202201201M · Singapore<br /><a href="mailto:sellio@apptelier.sg">sellio@apptelier.sg</a></p>
         <p>We will review your message and respond within a reasonable period. If you remain dissatisfied, you may have the right to contact Singapore's Personal Data Protection Commission.</p>
       </>
     ),
@@ -207,7 +207,7 @@ export default function Privacy() {
       intro="This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers."
       description="Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights."
       path="/privacy"
-      lastUpdated="20 November 2026"
+      lastUpdated="29 November 2026"
       dateModified="2026-11-20"
       sections={sections}
     />

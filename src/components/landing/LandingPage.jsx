@@ -469,7 +469,7 @@ function Footer({ onCookieSettings }) {
             <div className="sellio-footer-brand__top"><img src={LOGO_URL} alt="Sellio" /><span>Commerce, connected.</span></div>
             <h3>Your storefront today.<br />Sellio World next.</h3>
             <p>Bring storefronts, orders, operations and merchant progression together in one bright, connected commerce platform.</p>
-            <a className="sellio-footer-brand__credit" href="https://apptelier.sg" target="_blank" rel="noopener noreferrer">Crafted in Singapore by Apptélier <ArrowUpRight /></a>
+            <a className="sellio-footer-brand__credit" href="https://apptelier.sg" target="_blank" rel="noopener noreferrer">Crafted in Singapore by Apptelier <ArrowUpRight /></a>
             <div className="sellio-footer-live" aria-label="Sellio availability"><span><i /> Onboarding open</span><span><i /> Sellio Explore live</span></div>
           </div>
           <div className="sellio-footer-navigation">
@@ -477,11 +477,11 @@ function Footer({ onCookieSettings }) {
             <div className="sellio-footer-links">
               <div><strong>Explore</strong><a href="#journey">Order journey</a><a href="#product">Merchant workspace</a><a href="#world">Sellio World</a><a href="#vision">Coins & progression</a></div>
               <div><strong>Merchants</strong><a href="#pricing">Plans & pricing</a><a href="/auth" rel="nofollow">Merchant Login</a><a href="/explore">Explore shops</a><a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">Sellio for Android</a></div>
-              <div><strong>Support</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms &amp; Conditions</a><a href="https://apptelier.sg" target="_blank" rel="noopener noreferrer">Apptélier Helpdesk</a><a href="mailto:sellio@apptelier.sg">Contact Sellio</a></div>
+              <div><strong>Support</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms &amp; Conditions</a><a href="https://apptelier.sg" target="_blank" rel="noopener noreferrer">Apptelier Helpdesk</a><a href="mailto:sellio@apptelier.sg">Contact Sellio</a></div>
             </div>
           </div>
         </div>
-        <div className="sellio-footer-bottom"><span>© 2026 Sellio by Apptélier.</span><button type="button" className="sellio-cookie-settings" onClick={onCookieSettings}>Cookie settings</button><span>Built in Singapore · Ready for the world</span></div>
+        <div className="sellio-footer-bottom"><span>© 2026 Sellio by Apptelier.<br />SELLIO PTE. LTD. (UEN&nbsp;202201201M)</span><button type="button" className="sellio-cookie-settings" onClick={onCookieSettings}>Cookie settings</button><span>Built in Singapore · Ready for the world</span></div>
       </div>
     </footer>
   );

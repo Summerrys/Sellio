@@ -153,7 +153,7 @@ export const WORLD_DISTRICTS = [
   {
     key: 'info',
     name: 'Info',
-    category: 'Helpdesk by Apptélier',
+    category: 'Helpdesk by Apptelier',
     status: 'info',
     Icon: Info,
     color: '#22d3ee',

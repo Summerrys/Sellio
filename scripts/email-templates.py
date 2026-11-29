@@ -63,6 +63,11 @@ WARN_INK = '#92400e'
 SITE = 'https://sellio.sg'
 LOGO = f'{SITE}/branding/sellio-logo-email.png'   # 144x168, shown at 55x64
 SUPPORT = 'sellio@apptelier.sg'
+# The company behind Sellio, in every email's footer: its registered name and registration number
+# (Companies Act 1967 s144; Alvin, 29 Nov 2026). The same in every language: the name must be in
+# romanised letters.
+COMPANY = 'SELLIO PTE. LTD. · UEN 202201201M · Singapore'
+COMPANY_HTML = COMPANY.replace('UEN ', 'UEN&nbsp;')   # the number never parted from its label
 CODE_BG = '#fff7ed'
 CODE_LINE = '#fed7aa'
 MONO = "'SF Mono',Menlo,Consolas,'Courier New',monospace"
@@ -194,7 +199,7 @@ def page(t):
 {copy_link(t, text)}
 </td></tr>
 <tr><td style="padding:16px 32px 24px 32px;border-top:1px solid {LINE};">
-<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">Sent by <strong>Sellio</strong> · Powered by Apptelier<br>Need help? <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a></p>
+<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">Sent by <strong>Sellio</strong> · Powered by Apptelier<br>{COMPANY_HTML}<br>Need help? <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a></p>
 </td></tr>
 </table>
 </td></tr>
@@ -519,7 +524,7 @@ def welcome_page(kind, lang='en', paid=False):
 <p style="margin:22px 0 26px 0;{text}font-size:15px;line-height:24px;color:{BODY};">{words['reply']}<br><br>{words['cheers']}<br><strong style="color:{INK};">{words['team']}</strong></p>
 </td></tr>
 <tr><td style="padding:16px 28px 22px 28px;border-top:1px solid {LINE};">
-<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">{why}<br>{words['sent']}<br>{words['help']} <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a><br>{PLAY_LEGAL}</p>
+<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">{why}<br>{words['sent']}<br>{COMPANY_HTML}<br>{words['help']} <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a><br>{PLAY_LEGAL}</p>
 </td></tr>
 </table>
 </td></tr>
@@ -553,7 +558,7 @@ def welcome_text(kind, lang='en', paid=False):
     lines += [f"{plain(t['button'])}{colon}{WELCOME_BUTTONS[kind]}", '', plain(t['note']), '',
               f"{plain(words['play_alt'])}{colon}{PLAY}", '', plain(words['reply']), '',
               plain(words['cheers']), plain(words['team']), '', '--',
-              plain(words['why'].replace('{why}', t['why'])), plain(words['sent']),
+              plain(words['why'].replace('{why}', t['why'])), plain(words['sent']), COMPANY,
               f"{plain(words['help'])}{space}{SUPPORT}", PLAY_LEGAL]
     return '\n'.join(lines) + '\n'
 
