@@ -264,7 +264,12 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     const [descriptionKey, setDescriptionKey] = useState(0);
     const [photoUploading, setPhotoUploading] = useState(false);
     const descriptionPhotos = useRef({ uploaded: new Set(), original: new Set() });
-    const describesFood = normalizeIndustry(tenant?.industry) === 'f&b';
+    // Food details: a food and drinks business's items. Home sellers don't get them (Alvin, 29 Nov
+    // 2026), even a home shop that was a business once (it keeps its industry); an item that has
+    // food details from then keeps them, and the section to change or clear them.
+    const describesFood = tenant?.seller_type === 'individual'
+      ? !!cleanFoodInfo(product?.food_info)
+      : normalizeIndustry(tenant?.industry) === 'f&b';
 
   // A new opening starts without the last one's message.
   useEffect(() => { if (!open) setSaveNote(null); }, [open]);

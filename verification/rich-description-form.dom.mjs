@@ -143,6 +143,8 @@ async function open(product, tenant) {
 }
 const FNB = { id: 't1', seller_type: 'merchant', industry: 'f&b', currency: 'SGD' };
 const RETAIL = { id: 't1', seller_type: 'individual', industry: null, currency: 'SGD' };
+// A home shop that was a food and drinks business once: it keeps its industry.
+const HOME_BAKER = { id: 't1', seller_type: 'individual', industry: 'f&b', currency: 'SGD' };
 const product = (extra = {}) => ({ id: 'p1', name: 'Kaya toast', price: 3, sku: 'KT', category_id: 'c1', is_active: true, variants: [], tags: [], ...extra });
 
 try {
@@ -196,6 +198,20 @@ try {
   assert.deepEqual(globalThis.calls.filter((c) => c[0] === 'remove').map((c) => c[1]), [['t1/descriptions/d.webp']], 'an upload the description didn’t keep goes');
   await form.unmount();
   passed('Save waits while a photo uploads; an upload not kept is removed; no Food details outside food and drinks');
+
+  // 3b. Home sellers don't get Food details (Alvin, 29 Nov 2026), even with a food industry left
+  // from a business plan; an item with food details from then keeps the section to change them.
+  form = await open(product(), HOME_BAKER);
+  assert.equal(form.host.querySelector('[data-testid="food-details"]'), null, 'no Food details for a home seller');
+  await click(byText(form.host, /^Save Changes$/));
+  await settle(150);
+  const baker = globalThis.calls.find((c) => c[0] === 'update' && c[1] === 'products')[2];
+  assert.ok(!('food_info' in baker), 'a home seller’s save leaves food details alone');
+  await form.unmount();
+  form = await open(product({ food_info: { allergens: ['milk'] } }), HOME_BAKER);
+  assert.ok(form.host.querySelector('[data-testid="food-details"]'), 'an item that has food details still shows them, to change or clear');
+  await form.unmount();
+  passed('Home sellers get no Food details (an item that already has them keeps the section)');
 
   // 4. Cancel removes uploads that weren't saved (and nothing the item already had).
   form = await open(product({ description_doc: { version: 1, blocks: [photo('a.webp')] } }), FNB);
