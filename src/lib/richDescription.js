@@ -84,6 +84,18 @@ export function descriptionTexts(doc) {
   return out.filter(Boolean);
 }
 
+// The first words a buyer reads (a heading's, a paragraph's or a list item's), as the
+// translator has them: the listing card's line under Details.
+export function firstWords(doc) {
+  for (const block of blocksOf(doc)) {
+    const pieces = isTextBlock(block) ? [runsText(block.text)]
+      : isListBlock(block) && Array.isArray(block.items) ? block.items.map(runsText) : [];
+    const found = pieces.map(trimEnds).find(Boolean);
+    if (found) return found;
+  }
+  return '';
+}
+
 export const docPhotos = (doc) => blocksOf(doc).filter((block) => block?.type === 'photo' && typeof block.url === 'string');
 export const photoCount = (doc) => docPhotos(doc).length;
 export const photoUrls = (doc) => docPhotos(doc).map((block) => block.url);

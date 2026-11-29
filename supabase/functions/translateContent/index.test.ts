@@ -12,7 +12,11 @@ Deno.env.set("SUPABASE_URL", "https://project.supabase.co");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-for-tests");
 Deno.env.set("ANTHROPIC_API_KEY", "translator-key-for-tests");
 
-const ON_MENU = ["Nasi goreng spesial", "Es teh manis", "Kaya toast"];
+const ON_MENU = ["Nasi goreng spesial", "Es teh manis", "Kaya toast",
+  "Uniquely yours.\n\nYour name. Their name.\nHandmade with love.", "  Pandan chiffon  ", "Skip me\nKeep me",
+  ...Array.from({ length: 45 }, (_, i) => `Line ${i + 1}`)];
+// The translator: a reply line for each line sent, except those listed in skipLines; or an error.
+const translator = { skipLines: new Set<string>(), status: 200 };
 const prompts: string[] = [];
 const cached: Array<{ language: string; source_text: string; translated_text: string }> = [];
 globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
@@ -26,7 +30,10 @@ globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => 
   if (url.startsWith("https://api.anthropic.com/")) {
     const content: string = body.messages[0].content;
     prompts.push(content);
-    const lines = content.split("\n").filter((l) => /^\d+\. /.test(l)).map((l) => l.replace(/^(\d+)\. (.*)$/, "$1. [translated] $2"));
+    if (translator.status !== 200) return json({ error: { type: "overloaded_error" } }, translator.status);
+    const lines = content.split("\n").filter((l) => /^\d+\. /.test(l))
+      .filter((l) => !translator.skipLines.has(l.replace(/^\d+\. /, "")))
+      .map((l) => l.replace(/^(\d+)\. (.*)$/, "$1. [translated] $2"));
     return json({ content: [{ type: "text", text: lines.join("\n") }] });
   }
   throw new Error(`Unexpected request: ${method} ${url}`);
@@ -78,4 +85,49 @@ Deno.test("Nothing on a menu: nothing is translated", async () => {
   assertEquals(status, 200);
   assertEquals(body.translations, {});
   assertEquals(prompts.length, before);
+});
+
+Deno.test("Several lines: each line translated and cached on its own, blank lines kept (it used to come back as its first line)", async () => {
+  const before = prompts.length;
+  const rowsBefore = cached.length;
+  const text = "Uniquely yours.\n\nYour name. Their name.\nHandmade with love.";
+  const { status, body } = await ask("zh", [text]);
+  assertEquals(status, 200);
+  assertEquals(body.translations, { [text]: "[translated] Uniquely yours.\n\n[translated] Your name. Their name.\n[translated] Handmade with love." });
+  assertEquals(prompts.length, before + 1);
+  assert(prompts.at(-1)!.includes("1. Uniquely yours.\n2. Your name. Their name.\n3. Handmade with love."));
+  assertEquals(cached.slice(rowsBefore).map((r) => r.source_text), ["Uniquely yours.", "Your name. Their name.", "Handmade with love."]);
+});
+
+Deno.test("A text sent with spaces around it is answered under the text as sent, and trimmed", async () => {
+  const { body } = await ask("ms", ["  Pandan chiffon  "]);
+  assertEquals(body.translations, { "  Pandan chiffon  ": "[translated] Pandan chiffon", "Pandan chiffon": "[translated] Pandan chiffon" });
+});
+
+Deno.test("A line the translator leaves out shows as written and isn't cached", async () => {
+  translator.skipLines.add("Skip me");
+  const rowsBefore = cached.length;
+  const { body } = await ask("id", ["Skip me\nKeep me"]);
+  translator.skipLines.clear();
+  assertEquals(body.translations, { "Skip me\nKeep me": "Skip me\n[translated] Keep me" });
+  assertEquals(cached.slice(rowsBefore).map((r) => r.source_text), ["Keep me"]);
+});
+
+Deno.test("The translator failing: shown as written, nothing cached", async () => {
+  translator.status = 529;
+  const rowsBefore = cached.length;
+  const { status, body } = await ask("zh", ["Kaya toast"]);
+  translator.status = 200;
+  assertEquals(status, 200);
+  assertEquals(body.translations, { "Kaya toast": "Kaya toast" });
+  assertEquals(cached.length, rowsBefore);
+});
+
+Deno.test("Many lines go to the translator 40 at a time", async () => {
+  const before = prompts.length;
+  const texts = Array.from({ length: 45 }, (_, i) => `Line ${i + 1}`);
+  const { body } = await ask("ms", texts);
+  assertEquals(prompts.length, before + 2);
+  assertEquals(Object.keys(body.translations).length, 45);
+  assertEquals(body.translations["Line 45"], "[translated] Line 45");
 });

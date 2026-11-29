@@ -103,8 +103,23 @@ function rpc(name, args = {}) {
 }
 const session = { user: { id: 'user-1', email: 'budi@example.com' } };
 globalThis.signedIn = false;
+// translateContent: the seller's words in the app's language (a listing asks for them, 29 Nov 2026).
+const TRANSLATED = {
+  'Nasi Goreng Spesial': { zh: '特制炒饭', ms: 'Nasi Goreng Istimewa' },
+  'Nasi goreng dengan telur.': { zh: '加蛋炒饭。', ms: 'Nasi goreng bersama telur.' },
+  '1 piring': { zh: '一盘', ms: '1 pinggan' },
+};
+globalThis.translateCalls = [];
 globalThis.supabaseFixture = {
   rpc,
+  functions: {
+    async invoke(name, { body }) {
+      globalThis.translateCalls.push([name, body]);
+      const translations = {};
+      for (const t of body.texts) if (TRANSLATED[t]?.[body.language]) translations[t] = TRANSLATED[t][body.language];
+      return { data: { translations }, error: null };
+    },
+  },
   from: () => { const q = { select: () => q, eq: () => q, order: () => q, limit: () => q, in: () => q, maybeSingle: () => q, then: (r) => Promise.resolve({ data: [], error: null }).then(r) }; return q; },
   channel() { const ch = { on() { return ch; }, subscribe() { return ch; }, unsubscribe() {} }; return ch; },
   removeChannel() {},
@@ -291,13 +306,28 @@ try {
   await settle(200);
   checkScreen(page.host, 'A listing', ['Warung Bu Sri', 'Toko', 'Rp25.000', '3 suka', 'Diunggah 5 menit lalu', 'Detail', 'Nasi goreng dengan telur.',
     'Ambil sendiri · Kebayoran Baru', 'Suka', 'Chat', 'Beli sekarang', 'Tambah ke keranjang']);
+  // The seller's own words in the app's language, as a store page asks for them; an Indonesian
+  // shop's are Indonesian already for an Indonesian phone, so nothing is asked for.
+  const asked = globalThis.translateCalls.filter(([name]) => name === 'translateContent').map(([, body]) => body);
+  if (L === 'id') assert.deepEqual(asked, [], 'An Indonesian shop’s words aren’t translated into Indonesian');
+  else {
+    assert.ok(asked.some((b) => b.language === L && ['Nasi Goreng Spesial', 'Nasi goreng dengan telur.', '1 piring'].every((t) => b.texts.includes(t))),
+      `Asked for the item's name, description and food details in ${L}: ${JSON.stringify(asked)}`);
+    const card = visible(page.host);
+    for (const t of ['Nasi Goreng Spesial', 'Nasi goreng dengan telur.']) assert.ok(card.includes(TRANSLATED[t][L]), `"${TRANSLATED[t][L]}" on the listing: ${card}`);
+  }
   await act(async () => { page.host.querySelector('[data-testid="open-details"]').click(); });
   await settle(80);
   checkScreen(page.host, 'A listing’s details', ['Tutup detail', 'Deskripsi', 'Nasi goreng dengan telur.', 'Penjual rumahan · 4 item', 'Di Sellio sejak', 'Lihat toko', 'Opsi transaksi',
     'Ambil sendiri', 'Kebayoran Baru', 'Ongkir Rp10.000 · gratis di atas Rp100.000', 'Pesan minimal 2 hari sebelumnya', 'Detail makanan', 'Mengandung:', 'Telur', 'Agak pedas',
     'Bersertifikat halal', 'Porsi', '1 piring']);
+  if (L !== 'id') {
+    const details = visible(page.host);
+    for (const t of Object.keys(TRANSLATED)) assert.ok(details.includes(TRANSLATED[t][L]), `"${TRANSLATED[t][L]}" in the details: ${details}`);
+  }
   await page.unmount();
-  passed(`A listing: likes, when it was listed, the shop, delivery and pre-order terms, its details and food details, the buyer’s bar in ${LANGUAGE_NAME}`);
+  passed(`A listing: likes, when it was listed, the shop, delivery and pre-order terms, its details and food details, the buyer’s bar in ${LANGUAGE_NAME}`
+    + (L === 'id' ? ' (an Indonesian shop’s own words as written)' : ' (the seller’s name, description and food details translated)'));
 
   // 5. The cart
   app.addToShopCart('warung-bu-sri', { id: 'p-nasi', name: 'Nasi Goreng Spesial', price: 25000, image_url: null }, null, 'Tanpa bawang', 2, { name: 'Warung Bu Sri', currency: 'IDR' });

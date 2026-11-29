@@ -14,7 +14,9 @@ import {
   CART_FULL, addToShopCart, cartLineKey, ensureInShopCart, heldInCart, lineRoom, readShopCart, stockLeft, stockLimit, useCartCount,
 } from '@/lib/shopCart';
 import { useStockInfo } from '@/lib/stockInfo';
-import { docForDisplay, descriptionText, photoCount } from '@/lib/richDescription';
+import { descriptionTexts, firstWords, foodTexts, fromPlainText, photoCount } from '@/lib/richDescription';
+import { useContentTranslations } from '@/lib/LanguageContext';
+import { shopCountry } from '@/lib/countries';
 import { RatingPill, RatingSheet } from '@/components/ratings/RatingParts';
 import RichDescription from '@/components/rich/RichDescription';
 import FoodDetails from '@/components/rich/FoodDetails';
@@ -279,6 +281,13 @@ function Skeleton() {
   );
 }
 
+// An item with a rich description (words and photos), not only plain words.
+const hasDoc = (item) => Array.isArray(item?.description_doc?.blocks) && item.description_doc.blocks.length > 0;
+// Its plain description exactly as saved (what translateContent checks against the menu).
+const plainWords = (item) => (typeof item?.description === 'string' ? item.description : '');
+// A text's first line with words in it.
+const firstLine = (text) => String(text || '').split('\n').map((line) => line.trim()).find(Boolean) || '';
+
 // The deal line on the card: how the buyer gets it, with the collection area.
 function dealLine(selling, t) {
   if (!selling) return '';
@@ -291,7 +300,7 @@ function dealLine(selling, t) {
 
 // One item in the feed: its photos, shop, price, name, Details and how to get it. A similar item
 // not loaded yet shows what the similar list gave (photo, name, price).
-function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos, onOpenDetails, showSwipeHint }) {
+function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos, onOpenDetails, showSwipeHint, translate }) {
   const { t } = useAppText('explore');
   const [shownPhoto, setShownPhoto] = useState(0);
   const data = entry?.status === 'ready' ? entry.data : null;
@@ -327,8 +336,11 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
   const currency = shop.currency;
   const hasDiscount = item.compare_at_price != null && Number(item.compare_at_price) > Number(item.price);
   const percentOff = hasDiscount ? Math.round((1 - Number(item.price) / Number(item.compare_at_price)) * 100) : 0;
-  const words = descriptionText(item.description_doc) || String(item.description || '').trim();
+  // The line under Details: the description's first words (in the buyer's language once they're in).
+  const opening = hasDoc(item) ? firstWords(item.description_doc) : plainWords(item);
+  const words = firstLine(translate?.(opening)) || firstLine(opening);
   const photos = photoCount(item.description_doc);
+  const name = translate?.(item.name) || item.name;
   const deal = dealLine(data.selling, t);
   const ownHidden = !!data.viewer?.is_own && data.visible === false;
   const credit = creditFor(item.image_credits, images[shownPhoto]);
@@ -373,7 +385,7 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
           )}
           <span className="text-slate-500">{listedLabel(item.listed_at, t)}</span>
         </div>
-        <h1 className="mt-1.5 text-[17px] font-semibold text-slate-900 leading-snug break-words line-clamp-2">{item.name}</h1>
+        <h1 className="mt-1.5 text-[17px] font-semibold text-slate-900 leading-snug break-words line-clamp-2">{name}</h1>
         <button
           type="button"
           onClick={onOpenDetails}
@@ -382,7 +394,7 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
         >
           <span className="text-sm font-semibold text-slate-900 flex-shrink-0">{t('Details')}</span>
           <span className="min-w-0 flex-1 truncate text-sm text-slate-500">
-            {words ? words.split('\n')[0] : photos > 0 ? (photos === 1 ? t('1 photo') : t('{count} photos', { count: photos })) : ''}
+            {words || (photos > 0 ? (photos === 1 ? t('1 photo') : t('{count} photos', { count: photos })) : '')}
           </span>
           <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
         </button>
@@ -398,7 +410,7 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
 }
 
 // Details: everything about the item on screen, over the feed (the buyer's bar stays under it).
-function ListingDetails({ data, rating, like, onClose, onOpenPhotos }) {
+function ListingDetails({ data, rating, like, onClose, onOpenPhotos, translate }) {
   const { t, locale } = useAppText('explore');
   const [ratingOpen, setRatingOpen] = useState(false);
   useBackToClose(true, onClose);
@@ -407,7 +419,9 @@ function ListingDetails({ data, rating, like, onClose, onOpenPhotos }) {
   const currency = shop.currency;
   const isOwn = !!data.viewer?.is_own;
   const deals = dealOptions(data.selling, currency, t);
-  const doc = docForDisplay(item);
+  // The description: its words and photos, or its plain words (each in the buyer's language once in).
+  const plain = plainWords(item);
+  const doc = hasDoc(item) ? item.description_doc : plain.trim() ? fromPlainText(translate?.(plain) || plain) : null;
   const more = data.more || [];
   const itemCount = Number(shop.item_count) || 0;
   const word = (key) => t(FOOD_WORDS[key]);
@@ -439,7 +453,7 @@ function ListingDetails({ data, rating, like, onClose, onOpenPhotos }) {
           <section className="px-4 pt-4 pb-4 flex gap-3 items-center">
             <ItemImage src={item.images?.[0]} name={item.name} className="w-14 h-14 text-xl flex-shrink-0" rounded="rounded-xl" />
             <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2 break-words">{item.name}</p>
+              <p className="text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2 break-words">{translate?.(item.name) || item.name}</p>
               <p className="text-sm font-bold text-slate-900">{formatPrice(item.price, currency)}</p>
             </div>
           </section>
@@ -463,6 +477,7 @@ function ListingDetails({ data, rating, like, onClose, onOpenPhotos }) {
             {doc ? (
               <RichDescription
                 doc={doc}
+                translate={hasDoc(item) ? translate : undefined}
                 className="mt-2"
                 words={descriptionWords}
                 onOpenPhoto={(url, urls) => onOpenPhotos(urls, Math.max(0, urls.indexOf(url)), item.name)}
@@ -476,7 +491,7 @@ function ListingDetails({ data, rating, like, onClose, onOpenPhotos }) {
             <>
               <div className="h-2 bg-slate-50" />
               <section className="px-4 py-4">
-                <FoodDetails info={item.food_info} word={word} />
+                <FoodDetails info={item.food_info} word={word} translate={translate} />
               </section>
             </>
           )}
@@ -565,7 +580,7 @@ export default function ListingPage() {
 }
 
 function ListingFeed({ productId }) {
-  const { t, textKey } = useAppText('explore');
+  const { t, textKey, language } = useAppText('explore');
   const navigate = useNavigate();
   const location = useLocation();
   const [ids, setIds] = useState([productId]);
@@ -675,6 +690,17 @@ function ListingFeed({ productId }) {
 
   // How many the seller has, when they count it: Buy now and Add to cart stop there.
   const stock = useStockInfo(item?.id ? [item.id] : [])[item?.id] || null;
+
+  // The seller's words for the item on screen in the app's language (translateContent, as the
+  // store page does): its name, description (each piece of a rich one) and food details.
+  // A shop in Indonesia writes in Indonesian, as on its store page; others in English.
+  const pieces = useMemo(() => (item ? [
+    item.name,
+    ...(hasDoc(item) ? descriptionTexts(item.description_doc) : [plainWords(item)]),
+    ...foodTexts(item.food_info),
+  ] : []), [item]);
+  const translations = useContentTranslations(pieces, language, shop && shopCountry(shop).code === 'ID' ? 'id' : 'en');
+  const translate = useCallback((text) => translations[text], [translations]);
   const shopIds = useMemo(() => [...new Set(Object.values(entries).map((e) => e?.data?.shop?.id).filter(Boolean))], [entries]);
   const [shopRatings] = useRatingSummaries(shopIds);
 
@@ -918,6 +944,7 @@ function ListingFeed({ productId }) {
               else window.scrollTo({ top: document.querySelectorAll('[data-feed-card]')[i]?.offsetTop || 0, behavior: 'smooth' });
             }}
             showSwipeHint={i === 0 && !swiped && ids.length > 1}
+            translate={i === index ? translate : undefined}
           />
         ))}
         {/* Room under the last item, so it can come all the way up. */}
@@ -1017,6 +1044,7 @@ function ListingFeed({ productId }) {
           like={like}
           onClose={closeDetails}
           onOpenPhotos={openPhotos}
+          translate={translate}
         />
       )}
 

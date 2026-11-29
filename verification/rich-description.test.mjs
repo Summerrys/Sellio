@@ -34,6 +34,8 @@ await db.exec(`
 `);
 const here = path.dirname(new URL(import.meta.url).pathname);
 await db.exec(await readFile(path.join(here, '../supabase/migrations/20261129100000_rich_item_descriptions.sql'), 'utf8'));
+await db.exec(`create table public.storefront_configs (tenant_id text, featured_section_title text);`);
+await db.exec(await readFile(path.join(here, '../supabase/migrations/20261129120000_translate_rich_descriptions.sql'), 'utf8'));
 
 const PREFIX = 'https://gzktuteedbtnaxfdylyu.supabase.co/storage/v1/object/public/product-images/';
 const SUPABASE = 'https://gzktuteedbtnaxfdylyu.supabase.co';
@@ -224,6 +226,22 @@ await check('explore_similar: most alike first, two a shop before the rest, only
   await db.exec(`set test.email = 'h@x.sg'; set test.member = 't4'`);
   assert.ok((await ids('h1')).length > 0);
   await db.exec(`reset test.email; reset test.member`);
+});
+
+await check('translating: a rich description’s pieces and food details count as menu text, on open shops only', async () => {
+  const d = doc({ type: 'heading', text: [{ text: '  Soft ' }, { text: 'pandan', bold: true }] }, para('Line one\nLine two'),
+    { type: 'bullets', items: [[{ text: '20 cm' }]] }, photo('t2', 'p.webp', { labels: [{ x: 1, y: 1, text: 'Real leaves ' }] }));
+  await db.query(`insert into public.products (id, tenant_id, name, description_doc, food_info) values ('tr1', 't2', 'Chiffon', $1, $2)`,
+    [d, { portion: ' Serves 8 ', keeps: '2 days', ingredients: 'Flour\nPandan' }]);
+  await db.query(`insert into public.products (id, tenant_id, name, description_doc) values ('tr2', 't5', 'Kopi', $1)`, [doc(para('Closed shop words'))]);
+  await db.query(`update public.tenants set open = false where id = 't5'`);
+  const ask = async (texts) => (await one('select public.storefront_texts_allowed($1::text[]) as ok', [texts])).ok.sort();
+  const pieces = descriptionTexts(d);
+  assert.deepEqual(pieces, ['Soft pandan', 'Line one\nLine two', '20 cm', 'Real leaves']);
+  assert.deepEqual(await ask([...pieces, 'Serves 8', '2 days', 'Flour\nPandan', 'Chiffon']),
+    ['2 days', '20 cm', 'Chiffon', 'Flour\nPandan', 'Line one\nLine two', 'Real leaves', 'Serves 8', 'Soft pandan']);
+  assert.deepEqual(await ask(['Closed shop words', 'Not on any menu', '  Soft pandan']), [], 'a closed shop’s, made-up or untrimmed text isn’t');
+  await db.query(`update public.tenants set open = true where id = 't5'`);
 });
 
 console.log(`\n${passed} checks passed`);

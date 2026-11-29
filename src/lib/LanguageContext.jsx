@@ -877,6 +877,29 @@ export function useTranslatedTexts(texts) {
   return lang === contentLang ? {} : map;
 }
 
+// Merchant text on a page without the store page's language switch (an Explore listing, in the
+// app's language): into `language`, from the shop's own words (written in contentLang, English
+// unless said). Each text's translation once it's in; none while the languages are the same.
+const NO_TRANSLATIONS = Object.freeze({});
+export function useContentTranslations(texts, language, contentLang = 'en') {
+  const [map, setMap] = useState(NO_TRANSLATIONS);
+  const list = [...new Set((texts || []).filter((t) => typeof t === 'string' && t.trim()))];
+  const key = list.join('\u0001');
+  const skip = !language || language === contentLang || !memoryCache[language];
+  useEffect(() => {
+    if (skip || list.length === 0) { setMap(NO_TRANSLATIONS); return undefined; }
+    let cancelled = false;
+    fetchTranslations(list, language).then(() => {
+      if (cancelled) return;
+      const next = {};
+      list.forEach((t) => { if (memoryCache[language]?.[t]) next[t] = memoryCache[language][t]; });
+      setMap(next);
+    });
+    return () => { cancelled = true; };
+  }, [key, language, contentLang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return skip ? NO_TRANSLATIONS : map;
+}
+
 /**
  * Fire-and-forget background pre-warm. Call this once as soon as storefront
  * content (products/categories) loads, regardless of the customer's current
