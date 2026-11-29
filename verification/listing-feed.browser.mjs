@@ -1,8 +1,10 @@
 // The listing page as a feed (src/components/explore/ListingPage.jsx, Alvin 29 Nov 2026), in
-// Chrome as a phone with Supabase as a stand-in: the item nearly fills the screen and the next
-// similar item shows under it; swiping up brings that one in whole (and the address follows it,
-// the buyer's bar acting on it); Details opens the description with its photos and labels and the
-// food details, and closes again. Explore's own card is unchanged.
+// Chrome as a phone with Supabase as a stand-in: the item fills the screen but for a strip of the
+// next similar item, with its own Like, Chat, Add to cart and Buy now under it; swiping up brings
+// the next one in whole (and the address follows it); a tap on an item's photo or Details opens
+// the whole listing (deal options, the description with its photos and labels, the food details,
+// its buttons at the bottom), whose photos open the viewer, and Back closes it. Explore's own card
+// is unchanged.
 //
 //   node verification/listing-feed.browser.mjs <folder with playwright(-core)> [screenshot folder]
 // Needs a build first (npm run build): it uses the app's own CSS.
@@ -128,18 +130,23 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-feed-card]').length === 3);
   const shoot = async (name) => { if (shots) await page.screenshot({ path: path.join(shots, `${name}.png`) }); };
 
-  // ── The item nearly fills the screen; the next one shows under it ──
+  // ── The item fills the screen but for a strip of the next one; each has its own buttons ──
   const view = page.viewportSize();
+  await cards.nth(1).getByTestId('buyer-bar').waitFor();
   const first = await cards.nth(0).boundingBox();
   const second = await cards.nth(1).boundingBox();
-  const bar = await page.getByTestId('buyer-bar').boundingBox();
   assert.equal(first.y, 0);
-  assert.ok(first.height > view.height * 0.65, `the item takes most of the screen (${first.height}px)`);
-  assert.ok(second.y < bar.y - 100, `the next item shows above the bar (${second.y}, bar at ${bar.y})`);
+  assert.ok(Math.abs(first.height - (view.height - 72)) <= 1, `the item fills the screen but for the next one's strip (${first.height}px)`);
+  const strip = view.height - second.y;
+  assert.ok(strip >= 56 && strip <= 66, `the top of the next item shows under it (${strip}px)`);
   assert.equal(await page.locator('h1').first().textContent(), 'Pandan chiffon cake');
-  assert.ok(await page.getByText('Swipe up for similar items').count());
   assert.equal(await page.getByTestId('like-count').textContent(), '4 likes');
-  assert.match(await page.getByTestId('buyer-bar').textContent(), /\$28\.00/);
+  const bar1 = cards.nth(0).getByTestId('buyer-bar');
+  const barBox = await bar1.boundingBox();
+  assert.ok(barBox.y + barBox.height <= first.y + first.height + 1 && barBox.y > first.y + first.height - 90, `its buttons at the bottom of its card (${barBox.y})`);
+  assert.match(await bar1.textContent(), /Like.*Chat.*Buy now.*\$28\.00/);
+  assert.match(await cards.nth(1).getByTestId('buyer-bar').textContent(), /\$6\.00/, 'the next item has its own');
+  assert.ok(await cards.nth(1).getByText('Swipe up for similar items').count(), 'the hint on the next item');
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), 'y mandatory');
   // Each item a white card with rounded corners on a black page, a black band between them (Alvin,
   // 29 Nov 2026: so it's clear the next one is another item).
@@ -149,41 +156,65 @@ try {
   assert.equal(await cards.nth(1).evaluate((el) => getComputedStyle(el).borderTopLeftRadius), '16px');
   assert.equal(await cards.nth(0).evaluate((el) => getComputedStyle(el).borderBottomRightRadius), '16px');
   await shoot('1-feed');
-  passed('The item nearly fills the screen; the next similar item shows under it, above the buyer’s bar, each on its own rounded card with a black band between');
+  passed('The item fills the screen but for a strip of the next one; each has its own Like, Chat, Add to cart and Buy now; rounded cards with a black band between');
 
-  // ── Swiping up brings the next item in whole; the address and bar follow it ──
+  // ── Swiping up brings the next item in whole; the address follows it ──
   await page.evaluate(() => window.scrollBy(0, 300)); // a short swipe: snapping finishes it
   await page.waitForFunction(() => Math.abs(window.scrollY - document.querySelectorAll('[data-feed-card]')[1].offsetTop) < 2, null, { timeout: 4000 });
   await page.waitForFunction(() => location.pathname === '/listing/p2');
-  assert.match(await page.getByTestId('buyer-bar').textContent(), /\$6\.00/);
-  assert.ok(Math.abs((await cards.nth(1).boundingBox()).y) < 1, "the next item at the top");
+  assert.ok(Math.abs((await cards.nth(1).boundingBox()).y) < 1, 'the next item at the top');
+  const bar2 = await cards.nth(1).getByTestId('buyer-bar').boundingBox();
+  assert.ok(bar2.y + bar2.height <= view.height - 60, 'with its buttons on screen, above the strip of the one after');
+  assert.equal(await page.getByText('Swipe up for similar items').count(), 0, 'the hint has done its job');
   await shoot('2-next-item');
   await page.evaluate(() => window.scrollBy(0, -300));
   await page.waitForFunction(() => window.scrollY < 2 && location.pathname === '/listing/p1', null, { timeout: 4000 });
-  passed('A swipe up brings the next item in whole (snapping); the address and the buyer’s bar follow the item on screen, and back');
+  passed('A swipe up brings the next item in whole (snapping), its buttons with it; the address follows the item on screen, and back');
 
-  // ── Details ──
-  await page.getByTestId('open-details').first().click();
-  const details = page.getByTestId('listing-details');
-  await details.waitFor();
-  assert.equal(await details.locator('.sellio-desc-heading').textContent(), 'Soft and light');
-  assert.equal(await details.locator('.sellio-desc strong').textContent(), 'this morning');
-  const fig = details.getByTestId('description-photo');
+  // ── A tap on the photo opens the whole listing ──
+  await cards.nth(0).getByRole('button', { name: /Open photo 1/ }).click();
+  const full = page.getByTestId('listing-full');
+  await full.waitFor();
+  assert.equal(await page.getByRole('dialog', { name: /Photos of/ }).count(), 0, 'the whole listing, not the photo viewer');
+  await full.getByRole('button', { name: 'Back' }).click();
+  await full.waitFor({ state: 'detached' });
+
+  // ── Details opens it too: everything about the item, its buttons at the bottom ──
+  await page.getByTestId('open-listing').first().click();
+  await full.waitFor();
+  assert.equal(await full.locator('h1').textContent(), 'Pandan chiffon cake');
+  assert.equal(await full.locator('.sellio-desc-heading').textContent(), 'Soft and light');
+  assert.equal(await full.locator('.sellio-desc strong').textContent(), 'this morning');
+  const fig = full.getByTestId('description-photo');
   const ratio = await fig.evaluate((el) => el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width);
   assert.ok(Math.abs(ratio - 0.6) < 0.02, `the photo at the seller’s 60% (${ratio})`);
-  await details.getByTestId('photo-label-dot').click();
-  assert.equal(await details.locator('.sellio-desc-bubble').textContent(), 'Real pandan');
-  const food = details.getByTestId('food-details-panel');
+  await full.getByTestId('photo-label-dot').click();
+  assert.equal(await full.locator('.sellio-desc-bubble').textContent(), 'Real pandan');
+  const food = full.getByTestId('food-details-panel');
   assert.match(await food.textContent(), /Food details.*No pork, no lard.*Not spicy.*Contains: Egg · Milk.*PortionServes 8/);
-  const barNow = await page.getByTestId('buyer-bar').boundingBox();
-  assert.ok((await details.boundingBox()).height <= barNow.y + 1, 'the buyer’s bar stays under Details');
-  await shoot('3-details');
-  await details.getByTestId('description-photo').locator('button').first().click({ position: { x: 5, y: 5 } });
+  const dealsAt = (await full.getByRole('heading', { name: 'Deal options' }).boundingBox()).y;
+  const descriptionAt = (await full.getByRole('heading', { name: 'Description' }).boundingBox()).y;
+  assert.ok(dealsAt < descriptionAt, 'how to get it comes before the description');
+  const fullBar = full.getByTestId('buyer-bar');
+  const fb = await fullBar.boundingBox();
+  assert.ok(Math.abs(fb.y + fb.height - view.height) <= 2, `its buttons at the bottom of the screen (${fb.y + fb.height})`);
+  assert.match(await fullBar.textContent(), /Like.*Chat.*Buy now.*\$28\.00/);
+  const header = full.locator('header');
+  assert.notEqual(await header.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)', 'over the photos: no bar behind the buttons');
+  await full.locator('[data-full-scroll]').evaluate((el) => { el.scrollTop = el.querySelector('[data-full-description]').offsetTop; });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="listing-full"] header')).backgroundColor === 'rgb(255, 255, 255)');
+  await shoot('3-full');
+  passed('Details or a photo opens the whole listing: deal options before the description with its photo and label, the food details, its buttons at the bottom, a white top bar once scrolled');
+
+  // ── Its photos open the viewer; Back closes it ──
+  await full.locator('[data-full-scroll]').evaluate((el) => { el.scrollTop = 0; });
+  await full.getByRole('button', { name: /Open photo 1/ }).click();
   await page.getByRole('dialog', { name: /Photos of/ }).waitFor();
   await page.getByRole('button', { name: 'Close photos' }).click();
-  await page.getByRole('button', { name: 'Close details' }).click();
-  await details.waitFor({ state: 'detached' });
-  passed('Details shows the heading, bold words and the photo at its size with its label, the food details; its photo opens; it closes');
+  await full.getByRole('button', { name: 'Back' }).click();
+  await full.waitFor({ state: 'detached' });
+  assert.equal(new URL(page.url()).pathname, '/listing/p1', 'back on the same item');
+  passed('In the whole listing the photos open the viewer; Back returns to the same item in the feed');
 
   assert.deepEqual(errors, [], 'no errors on the page');
   console.log(`\n${passes} passed`);

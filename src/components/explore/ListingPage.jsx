@@ -34,27 +34,29 @@ import { applyPageMeta, hasEdgeHead, SITE, snippet } from '@/lib/pageMeta';
 import LoadingShapes from '@/components/ui-custom/LoadingShapes';
 import { useAppText, N_ } from '@/lib/appText';
 
-// One Explore listing, and the items like it under it (Alvin, 29 Nov 2026): the item fills
-// nearly the whole screen, the next similar item shows under it, and swiping up brings it in
-// (explore_similar), on and on. The address follows the item on screen, so Back from a chat or
-// the shop comes back to it. Details (a tap) opens everything else: the description with its
-// photos and labels, food details, deal options, the shop and more from it.
-// Buyers: Like (the heart; its count shows to everyone), Chat, Add to cart and Buy now, for the
-// item on screen. The cart is that shop's own cart (shopCart.js); Buy now puts the item in it and
+// One Explore listing, and the items like it under it (Alvin, 29 Nov 2026): the item fills the
+// screen but for the top of the next similar item, and swiping up brings that one in
+// (explore_similar), on and on. Each item has its own Like, Chat, Add to cart and Buy now under
+// it, as Taobao has them. The address follows the item on screen, so Back from a chat or the shop
+// comes back to it. A tap on its photos or Details opens the whole listing: its photos, the
+// description with its photos and labels, food details, deal options, the shop and more from it,
+// with the same buttons at the bottom.
+// Buyers: Like (the heart; its count shows to everyone), Chat, Add to cart and Buy now, for that
+// item. The cart is that shop's own cart (shopCart.js); Buy now puts the item in it and
 // opens the shop's checkout. Both open a sheet first to choose how many (and the item's options:
 // sizes, add-ons), as on Shopee (Alvin, 23 Nov 2026).
 
 const LIKE_RED = '#e11d48';
 const SIMILAR_PAGE = 8;
-// The buyer's bar: 52px buttons and their 8px above and below.
-const BAR_SPACE = `calc(68px + ${BOTTOM_INSET})`;
-// An item's photos: square, but short enough on a short screen for its words (about 300px with
-// the bar) to fit, so the next item shows under it.
-const GALLERY_HEIGHT = `min(100vw, calc(100dvh - 360px - ${BOTTOM_INSET}), 42rem)`;
+// How much of the next item shows under the one on screen: the black band and the top of its
+// photo (Alvin, 29 Nov 2026: smaller, so the item on screen shows more). An item's photos take
+// what its words and buttons leave.
+const PEEK = 72;
+const CARD_MIN_HEIGHT = `calc(100dvh - ${PEEK}px)`;
 // Each item is a white card with rounded corners on a black page, a black band between one and
 // the next, as Shopee has it (Alvin, 29 Nov 2026: "the black background that visually helps users
 // to know it's a second item"). The first one starts at the top of the screen.
-const feedCard = (first) => `sellio-feed-card bg-white rounded-2xl overflow-hidden${first ? '' : ' mt-2.5'}`;
+const feedCard = (first) => `sellio-feed-card bg-white rounded-2xl overflow-hidden flex flex-col${first ? '' : ' mt-2.5'}`;
 
 // t, locale: the screen's own (lib/appText.js).
 function listedLabel(iso, t) {
@@ -158,7 +160,78 @@ function BarIconButton({ label, pressed, onClick, caption, captionColor = '#3341
   );
 }
 
-// "Added to cart · View cart" and the like, just above the bottom bar.
+// Like, Chat, Add to cart and Buy now for one item: under it in the feed, and at the bottom of
+// its whole listing. The seller sees Edit listing and View in shop on their own item.
+function ItemBar({ item, shop, like, isOwn, priceText, onLike, onChat, onAddToCart, onBuyNow }) {
+  const { t } = useAppText('explore');
+  if (item && isOwn) {
+    return (
+      <div className="px-4 py-2 flex gap-3">
+        <Link
+          to={`/explore/listings?edit=${encodeURIComponent(item.id)}`}
+          className="flex-1 h-[52px] rounded-xl border-2 text-[15px] font-semibold inline-flex items-center justify-center gap-2"
+          style={{ borderColor: BRAND_COLOR, color: BRAND_COLOR }}
+        >
+          <Pencil className="w-4 h-4" />{' '}{t('Edit listing')}
+        </Link>
+        <Link
+          to={storeUrl(shop.slug)}
+          className="flex-1 h-[52px] rounded-xl text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2"
+          style={{ background: BRAND_GRADIENT }}
+        >
+          <Store className="w-4 h-4" />{' '}{t('View in shop')}
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="px-3 py-2 flex items-center gap-1" data-testid="buyer-bar">
+      <BarIconButton
+        label={like.liked ? t('Unlike this listing') : t('Like this listing')}
+        pressed={like.liked}
+        onClick={onLike}
+        caption={like.liked ? t('Liked') : t('Like')}
+        captionColor={like.liked ? '#be123c' : '#334155'}
+        disabled={!item}
+      >
+        <Heart className="w-[23px] h-[23px]" fill={like.liked ? LIKE_RED : 'none'} color={like.liked ? LIKE_RED : '#334155'} aria-hidden="true" />
+      </BarIconButton>
+      <BarIconButton label={t('Chat with the seller')} onClick={onChat} caption={t('Chat')} disabled={!item}>
+        <MessageCircle className="w-[23px] h-[23px]" aria-hidden="true" />
+      </BarIconButton>
+      {item?.sold_out ? (
+        <span className="ml-1 flex-1 h-12 rounded-[14px] bg-slate-100 text-slate-500 text-[15px] font-semibold inline-flex items-center justify-center">
+          {t('Sold out')}
+        </span>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={onAddToCart}
+            disabled={!item}
+            aria-label={t('Add to cart')}
+            className="ml-1 w-[60px] h-12 flex-shrink-0 rounded-[14px] flex items-center justify-center active:scale-95 transition-transform disabled:opacity-40"
+            style={{ background: 'rgb(var(--color-primary, 59 130 246) / 0.14)', color: BRAND_COLOR }}
+          >
+            <CartPlusIcon className="w-6 h-6" style={{ width: 24, height: 24 }} />
+          </button>
+          <button
+            type="button"
+            onClick={onBuyNow}
+            disabled={!item}
+            className="ml-1 flex-1 min-w-0 h-12 rounded-[14px] text-white flex flex-col items-center justify-center leading-tight active:scale-[0.98] transition-transform disabled:opacity-60"
+            style={{ background: BRAND_GRADIENT }}
+          >
+            <span className="text-[15px] font-bold">{t('Buy now')}</span>
+            <span className="text-[11px] font-medium">{priceText}</span>
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+// "Added to cart · View cart" and the like, near the bottom of the screen.
 function useNotice() {
   const [notice, setNotice] = useState(null);
   const timer = useRef(0);
@@ -302,9 +375,11 @@ function dealLine(selling, t) {
   return parts.join(' · ');
 }
 
-// One item in the feed: its photos, shop, price, name, Details and how to get it. A similar item
-// not loaded yet shows what the similar list gave (photo, name, price).
-function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos, onOpenDetails, showSwipeHint, translate }) {
+// One item in the feed: its photos, shop, price, name, Details and how to get it, then its own
+// buttons (bar). Its photos or Details open the whole listing. A similar item not loaded yet shows
+// what the similar list gave (photo, name, price). swipeHint: on the next item's photo, under the
+// first one, until the person swipes.
+function ListingCard({ entry, preview, first, onTop, rating, like, onOpenListing, bar, swipeHint, translate }) {
   const { t } = useAppText('explore');
   const [shownPhoto, setShownPhoto] = useState(0);
   const data = entry?.status === 'ready' ? entry.data : null;
@@ -314,11 +389,12 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
   if (!item) {
     const name = preview?.product_name || '';
     return (
-      <article className={feedCard(first)} data-feed-card aria-busy="true">
-        <div className="bg-slate-100" style={{ height: GALLERY_HEIGHT, minHeight: 220 }}>
+      <article className={feedCard(first)} style={{ minHeight: CARD_MIN_HEIGHT }} data-feed-card aria-busy="true">
+        <div className="relative flex-1 bg-slate-100" style={{ minHeight: 200 }}>
           {preview?.image_url
-            ? <img src={preview.image_url} alt={name} loading="lazy" decoding="async" className="sellio-photo w-full h-full object-cover" />
-            : <div className="w-full h-full animate-pulse bg-slate-200" />}
+            ? <img src={preview.image_url} alt={name} loading="lazy" decoding="async" className="sellio-photo absolute inset-0 w-full h-full object-cover" />
+            : <div className="absolute inset-0 animate-pulse bg-slate-200" />}
+          {swipeHint}
         </div>
         <div className="px-4 pt-3 pb-4 space-y-2">
           {preview ? (
@@ -350,11 +426,14 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
   const credit = creditFor(item.image_credits, images[shownPhoto]);
 
   return (
-    <article className={feedCard(first)} data-feed-card data-testid="listing-card" aria-label={item.name}>
-      <div style={{ height: GALLERY_HEIGHT, minHeight: 220 }}>
-        <Gallery images={images} name={item.name} onOpen={(i) => onOpenPhotos(images, i, item.name)} credits={item.image_credits} onShown={setShownPhoto} shade={onTop} />
+    <article className={feedCard(first)} style={{ minHeight: CARD_MIN_HEIGHT }} data-feed-card data-testid="listing-card" aria-label={item.name}>
+      <div className="relative flex-1" style={{ minHeight: 200 }}>
+        <div className="absolute inset-0">
+          <Gallery images={images} name={item.name} onOpen={() => onOpenListing()} credits={item.image_credits} onShown={setShownPhoto} shade={onTop} />
+        </div>
+        {swipeHint}
       </div>
-      <div className="px-4 pt-3 pb-4">
+      <div className="px-4 pt-3 pb-2">
         {credit && <div className="-mt-1.5 mb-1.5"><PhotoCredit credit={credit} /></div>}
         {ownHidden && (
           <div className="mb-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex gap-2 text-[13px] text-amber-900">
@@ -392,9 +471,9 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
         <h1 className="mt-1.5 text-[17px] font-semibold text-slate-900 leading-snug break-words line-clamp-2">{name}</h1>
         <button
           type="button"
-          onClick={onOpenDetails}
+          onClick={onOpenListing}
           className="mt-2 w-full flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-left"
-          data-testid="open-details"
+          data-testid="open-listing"
         >
           <span className="text-sm font-semibold text-slate-900 flex-shrink-0">{t('Details')}</span>
           <span className="min-w-0 flex-1 truncate text-sm text-slate-500">
@@ -403,25 +482,32 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenPhotos,
           <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
         </button>
         {deal && <p className="mt-2 text-[13px] text-slate-500 truncate">{deal}</p>}
-        {showSwipeHint && (
-          <p className="mt-2 flex items-center justify-center gap-1 text-xs font-semibold text-slate-400" aria-hidden="true">
-            <ChevronUp className="w-4 h-4" />{t('Swipe up for similar items')}
-          </p>
-        )}
       </div>
+      {bar && <div className="border-t border-slate-100">{bar}</div>}
     </article>
   );
 }
 
-// Details: everything about the item on screen, over the feed (the buyer's bar stays under it).
-function ListingDetails({ data, rating, like, onClose, onOpenPhotos, translate }) {
+// The whole listing (a tap on an item's photos or Details in the feed): its photos, price and
+// name, the description with its photos and labels, food details, deal options, the shop and more
+// from it, with the item's buttons at the bottom (bar), as Taobao's item page (Alvin, 29 Nov 2026).
+// Back (or the phone's Back) returns to the feed, at the same item.
+function ListingFull({ data, rating, like, bar, cartItems, onClose, onShare, onCart, onOpenPhotos, translate }) {
   const { t, locale } = useAppText('explore');
   const [ratingOpen, setRatingOpen] = useState(false);
+  const [shownPhoto, setShownPhoto] = useState(0);
+  // Past the photos the top gets a white bar with the item's name, so the buttons never sit on words.
+  const [past, setPast] = useState(false);
   useBackToClose(true, onClose);
   const item = data.product;
   const shop = data.shop;
   const currency = shop.currency;
   const isOwn = !!data.viewer?.is_own;
+  const images = item.images || [];
+  const name = translate?.(item.name) || item.name;
+  const hasDiscount = item.compare_at_price != null && Number(item.compare_at_price) > Number(item.price);
+  const percentOff = hasDiscount ? Math.round((1 - Number(item.price) / Number(item.compare_at_price)) * 100) : 0;
+  const credit = creditFor(item.image_credits, images[shownPhoto]);
   const deals = dealOptions(data.selling, currency, t);
   // The description: its words and photos, or its plain words (each in the buyer's language once in).
   const plain = plainWords(item);
@@ -438,139 +524,173 @@ function ListingDetails({ data, rating, like, onClose, onOpenPhotos, translate }
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="listing-details-title"
-      className="fixed inset-x-0 top-0 z-[45] bg-white flex flex-col"
-      style={{ bottom: BAR_SPACE }}
+      aria-label={item.name}
+      className="fixed inset-0 z-[45] bg-white flex flex-col"
       data-pull-refresh-block
-      data-testid="listing-details"
+      data-testid="listing-full"
     >
-      <div className="flex-shrink-0 border-b border-slate-100" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-        <div className="max-w-2xl mx-auto h-14 px-4 flex items-center gap-3">
-          <h2 id="listing-details-title" className="flex-1 min-w-0 truncate text-[15px] font-bold text-slate-900">{t('Details')}</h2>
-          <button type="button" onClick={onClose} aria-label={t('Close details')} className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-        <div className="max-w-2xl mx-auto pb-6">
-          <section className="px-4 pt-4 pb-4 flex gap-3 items-center">
-            <ItemImage src={item.images?.[0]} name={item.name} className="w-14 h-14 text-xl flex-shrink-0" rounded="rounded-xl" />
-            <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2 break-words">{translate?.(item.name) || item.name}</p>
-              <p className="text-sm font-bold text-slate-900">{formatPrice(item.price, currency)}</p>
+      <div className="relative flex-1 min-h-0">
+        <div
+          className="absolute inset-0 overflow-y-auto overscroll-contain"
+          data-full-scroll
+          onScroll={(e) => { const now = e.currentTarget.scrollTop > e.currentTarget.clientWidth * 0.6; if (now !== past) setPast(now); }}
+        >
+          <div className="max-w-2xl mx-auto pb-6">
+            <div className="aspect-square max-h-[42rem]">
+              <Gallery images={images} name={item.name} onOpen={(i) => onOpenPhotos(images, i, item.name)} credits={item.image_credits} onShown={setShownPhoto} />
             </div>
-          </section>
-
-          {isOwn && (
-            <div className="mx-4 mb-4 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200" data-testid="seller-likes">
-              <span className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
-                <Heart className="w-4 h-4" fill={LIKE_RED} color={LIKE_RED} aria-hidden="true" />
-              </span>
-              <span className="text-[13px] text-slate-700 leading-snug">
-                {like.likes > 0
-                  ? t('{who} liked this listing', { who: <b className="text-slate-900">{like.likes === 1 ? t('1 person') : t('{count} people', { count: like.likes })}</b> })
-                  : t('No likes yet. Share it so more buyers see it.')}
-              </span>
-            </div>
-          )}
-
-          <div className="h-2 bg-slate-50" />
-          <section className="px-4 py-4">
-            <h2 className="text-[15px] font-bold text-slate-900">{t('Description')}</h2>
-            {doc ? (
-              <RichDescription
-                doc={doc}
-                translate={hasDoc(item) ? translate : undefined}
-                className="mt-2"
-                words={descriptionWords}
-                onOpenPhoto={(url, urls) => onOpenPhotos(urls, Math.max(0, urls.indexOf(url)), item.name)}
-              />
-            ) : (
-              <p className="mt-2 text-sm text-slate-500">{t('The seller hasn’t described it yet. Chat to ask.')}</p>
-            )}
-          </section>
-
-          {item.food_info && (
-            <>
-              <div className="h-2 bg-slate-50" />
-              <section className="px-4 py-4">
-                <FoodDetails info={item.food_info} word={word} translate={translate} />
-              </section>
-            </>
-          )}
-
-          {deals.length > 0 && (
-            <>
-              <div className="h-2 bg-slate-50" />
-              <section className="px-4 py-4">
-                <h2 className="text-[15px] font-bold text-slate-900">{t('Deal options')}</h2>
-                <ul className="mt-3 space-y-3">
-                  {deals.map(({ icon: Icon, title, detail }) => (
-                    <li key={title} className="flex gap-3">
-                      <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
-                        <Icon className="text-slate-600" style={{ width: 18, height: 18 }} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900">{title}</p>
-                        <p className="text-sm text-slate-500 break-words">{detail}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </>
-          )}
-
-          <div className="h-2 bg-slate-50" />
-          <section className="px-4 py-4">
-            <Link to={storeUrl(shop.slug)} className="flex items-center gap-3 group">
-              <ShopAvatar name={shop.name} logo={shop.logo_url} size={48} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-bold text-slate-900 truncate">{shop.name}</p>
-                <p className="text-xs text-slate-500 truncate">
-                  {t(shopKind(shop))} · {itemCount === 1 ? t('1 item') : t('{count} items', { count: itemCount })}
-                </p>
-                {sinceLabel(shop.since, t, locale) && <p className="text-xs text-slate-400 truncate">{sinceLabel(shop.since, t, locale)}</p>}
+            <section className="px-4 pt-3 pb-4">
+              {credit && <div className="-mt-1.5 mb-1.5"><PhotoCredit credit={credit} /></div>}
+              <div className="flex items-baseline flex-wrap gap-x-2 gap-y-1">
+                <span className="text-2xl font-bold text-slate-900">{formatPrice(item.price, currency)}</span>
+                {hasDiscount && (
+                  <>
+                    <span className="text-sm text-slate-400 line-through">{formatPrice(item.compare_at_price, currency)}</span>
+                    {percentOff > 0 && <span className="text-xs font-bold text-rose-600 bg-rose-50 rounded px-1.5 py-0.5">-{percentOff}%</span>}
+                  </>
+                )}
               </div>
-              <span className="h-9 px-3 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-1 group-hover:bg-slate-50">
-                <Store className="w-4 h-4" />{' '}{t('View shop')}
-              </span>
-            </Link>
-            {rating && (
-              <button
-                type="button"
-                onClick={() => setRatingOpen(true)}
-                className="mt-2 ml-[60px] inline-flex items-center gap-1 rounded-full px-2 py-1 -mx-2 hover:bg-slate-50"
-              >
-                <RatingPill summary={rating} size={13} variant="long" t={t} />
-                <span className="text-slate-400 text-sm" aria-hidden="true">›</span>
-              </button>
-            )}
-            <RatingSheet open={ratingOpen} onClose={() => setRatingOpen(false)} shopName={shop.name} summary={rating} shopId={shop.id} t={t} />
-          </section>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                {item.sold_out && <span className="font-semibold text-red-700 bg-red-50 rounded-full px-2.5 py-1">{t('Sold out')}</span>}
+                {rating && <RatingPill summary={rating} size={12} variant="bare" />}
+                {like.likes > 0 && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                    <Heart className="w-3.5 h-3.5" fill={LIKE_RED} color={LIKE_RED} aria-hidden="true" />
+                    {likesText(like.likes, t)}
+                  </span>
+                )}
+                <span className="text-slate-500">{listedLabel(item.listed_at, t)}</span>
+              </div>
+              <h1 className="mt-1.5 text-[17px] font-semibold text-slate-900 leading-snug break-words">{name}</h1>
+            </section>
 
-          {more.length > 0 && (
-            <>
-              <div className="h-2 bg-slate-50" />
-              <section className="py-4">
-                <div className="px-4 flex items-center justify-between">
-                  <h2 className="text-[15px] font-bold text-slate-900">{t('More from {name}', { name: shop.name })}</h2>
-                  <Link to={storeUrl(shop.slug)} className="text-sm font-semibold" style={{ color: BRAND_COLOR }}>{t('See all')}</Link>
+            {isOwn && (
+              <div className="mx-4 mb-4 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200" data-testid="seller-likes">
+                <span className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
+                  <Heart className="w-4 h-4" fill={LIKE_RED} color={LIKE_RED} aria-hidden="true" />
+                </span>
+                <span className="text-[13px] text-slate-700 leading-snug">
+                  {like.likes > 0
+                    ? t('{who} liked this listing', { who: <b className="text-slate-900">{like.likes === 1 ? t('1 person') : t('{count} people', { count: like.likes })}</b> })
+                    : t('No likes yet. Share it so more buyers see it.')}
+                </span>
+              </div>
+            )}
+
+            {deals.length > 0 && (
+              <>
+                <div className="h-2 bg-slate-50" />
+                <section className="px-4 py-4">
+                  <h2 className="text-[15px] font-bold text-slate-900">{t('Deal options')}</h2>
+                  <ul className="mt-3 space-y-3">
+                    {deals.map(({ icon: Icon, title, detail }) => (
+                      <li key={title} className="flex gap-3">
+                        <span className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
+                          <Icon className="text-slate-600" style={{ width: 18, height: 18 }} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-900">{title}</p>
+                          <p className="text-sm text-slate-500 break-words">{detail}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </>
+            )}
+
+            <div className="h-2 bg-slate-50" />
+            <section className="px-4 py-4" data-full-description>
+              <h2 className="text-[15px] font-bold text-slate-900">{t('Description')}</h2>
+              {doc ? (
+                <RichDescription
+                  doc={doc}
+                  translate={hasDoc(item) ? translate : undefined}
+                  className="mt-2"
+                  words={descriptionWords}
+                  onOpenPhoto={(url, urls) => onOpenPhotos(urls, Math.max(0, urls.indexOf(url)), item.name)}
+                />
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">{t('The seller hasn’t described it yet. Chat to ask.')}</p>
+              )}
+            </section>
+
+            {item.food_info && (
+              <>
+                <div className="h-2 bg-slate-50" />
+                <section className="px-4 py-4">
+                  <FoodDetails info={item.food_info} word={word} translate={translate} />
+                </section>
+              </>
+            )}
+
+            <div className="h-2 bg-slate-50" />
+            <section className="px-4 py-4">
+              <Link to={storeUrl(shop.slug)} className="flex items-center gap-3 group">
+                <ShopAvatar name={shop.name} logo={shop.logo_url} size={48} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-bold text-slate-900 truncate">{shop.name}</p>
+                  <p className="text-xs text-slate-500 truncate">
+                    {t(shopKind(shop))} · {itemCount === 1 ? t('1 item') : t('{count} items', { count: itemCount })}
+                  </p>
+                  {sinceLabel(shop.since, t, locale) && <p className="text-xs text-slate-400 truncate">{sinceLabel(shop.since, t, locale)}</p>}
                 </div>
-                <div className="mt-3 flex gap-3 overflow-x-auto px-4 pb-1" style={hideScrollbar}>
-                  {more.map((m) => (
-                    <Link key={m.id} to={listingUrl(m.id)} className="w-36 flex-shrink-0">
-                      <ItemImage src={m.image_url} name={m.name} className="w-36 h-36 text-3xl" rounded="rounded-xl" />
-                      <p className="mt-1.5 text-sm text-slate-800 line-clamp-2 leading-snug">{m.name}</p>
-                      <p className="text-sm font-bold text-slate-900">{formatPrice(m.price, currency)}</p>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            </>
-          )}
+                <span className="h-9 px-3 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-1 group-hover:bg-slate-50">
+                  <Store className="w-4 h-4" />{' '}{t('View shop')}
+                </span>
+              </Link>
+              {rating && (
+                <button
+                  type="button"
+                  onClick={() => setRatingOpen(true)}
+                  className="mt-2 ml-[60px] inline-flex items-center gap-1 rounded-full px-2 py-1 -mx-2 hover:bg-slate-50"
+                >
+                  <RatingPill summary={rating} size={13} variant="long" t={t} />
+                  <span className="text-slate-400 text-sm" aria-hidden="true">›</span>
+                </button>
+              )}
+              <RatingSheet open={ratingOpen} onClose={() => setRatingOpen(false)} shopName={shop.name} summary={rating} shopId={shop.id} t={t} />
+            </section>
+
+            {more.length > 0 && (
+              <>
+                <div className="h-2 bg-slate-50" />
+                <section className="py-4">
+                  <div className="px-4 flex items-center justify-between">
+                    <h2 className="text-[15px] font-bold text-slate-900">{t('More from {name}', { name: shop.name })}</h2>
+                    <Link to={storeUrl(shop.slug)} className="text-sm font-semibold" style={{ color: BRAND_COLOR }}>{t('See all')}</Link>
+                  </div>
+                  <div className="mt-3 flex gap-3 overflow-x-auto px-4 pb-1" style={hideScrollbar}>
+                    {more.map((m) => (
+                      <Link key={m.id} to={listingUrl(m.id)} className="w-36 flex-shrink-0">
+                        <ItemImage src={m.image_url} name={m.name} className="w-36 h-36 text-3xl" rounded="rounded-xl" />
+                        <p className="mt-1.5 text-sm text-slate-800 line-clamp-2 leading-snug">{m.name}</p>
+                        <p className="text-sm font-bold text-slate-900">{formatPrice(m.price, currency)}</p>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+          </div>
         </div>
+        <header
+          className={`absolute top-0 inset-x-0 z-10 transition-colors duration-200 ${past ? 'bg-white border-b border-slate-100' : 'pointer-events-none'}`}
+          style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        >
+          <div className="max-w-2xl mx-auto h-14 px-3 flex items-center gap-2 pointer-events-auto">
+            <RoundButton label={t('Back')} onClick={onClose} solid={past ? 0 : 1}><ArrowLeft className="w-5 h-5" /></RoundButton>
+            <span className={`flex-1 min-w-0 truncate text-[15px] font-semibold text-slate-900 transition-opacity duration-200 ${past ? 'opacity-100' : 'opacity-0'}`} aria-hidden={!past}>{name}</span>
+            <RoundButton label={t('Share')} onClick={onShare} solid={past ? 0 : 1}><Share2 className="w-5 h-5" /></RoundButton>
+            <RoundButton label={cartLabel(cartItems, t)} onClick={onCart} solid={past ? 0 : 1}>
+              <ShoppingCart className="w-5 h-5" />
+              <CartBadge count={cartItems} />
+            </RoundButton>
+          </div>
+        </header>
+      </div>
+      <div className="flex-shrink-0 bg-white border-t border-slate-200" style={{ paddingBottom: BOTTOM_INSET }}>
+        <div className="max-w-2xl mx-auto">{bar}</div>
       </div>
     </div>
   );
@@ -591,7 +711,7 @@ function ListingFeed({ productId }) {
   const [entries, setEntries] = useState({ [productId]: { status: 'loading' } });
   const [previews, setPreviews] = useState({}); // a similar item's card details, before it loads
   const [active, setActive] = useState(0);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false); // the whole listing of the item on screen
   const [photos, setPhotos] = useState(null); // { images, start, name } while the viewer is open
   const [swiped, setSwiped] = useState(false);
   const loading = useRef(new Set());
@@ -812,11 +932,12 @@ function ListingFeed({ productId }) {
   const cartItems = useCartCount();
   const closeShare = useCallback(() => setShareOpen(false), []);
   const closeOptions = useCallback(() => setOptionsMode(null), []);
-  const closeDetails = useCallback(() => setDetailsOpen(false), []);
+  const closeFull = useCallback(() => setFullOpen(false), []);
   const closePhotos = useCallback(() => setPhotos(null), []);
   const openPhotos = useCallback((images, start, name) => { if (images?.length) setPhotos({ images, start, name }); }, []);
 
   const back = () => goBack(navigate);
+  const toCard = (i) => window.scrollTo({ top: document.querySelectorAll('[data-feed-card]')[i]?.offsetTop || 0, behavior: 'smooth' });
 
   if (!first || first.status === 'loading') {
     return (
@@ -933,95 +1054,53 @@ function ListingFeed({ productId }) {
       </header>
 
       <div className="max-w-2xl mx-auto bg-black" data-testid="listing-feed">
-        {ids.map((id, i) => (
-          <ListingCard
-            key={id}
-            entry={entries[id]}
-            preview={previews[id]}
-            first={i === 0}
-            onTop={i === index}
-            rating={entries[id]?.data?.shop?.id ? shopRatings[entries[id].data.shop.id] || null : null}
-            like={likes[id] || { liked: false, likes: Number(entries[id]?.data?.product?.likes) || 0 }}
-            onOpenPhotos={openPhotos}
-            onOpenDetails={() => {
-              if (i === index) setDetailsOpen(true);
-              else window.scrollTo({ top: document.querySelectorAll('[data-feed-card]')[i]?.offsetTop || 0, behavior: 'smooth' });
-            }}
-            showSwipeHint={i === 0 && !swiped && ids.length > 1}
-            translate={i === index ? translate : undefined}
-          />
-        ))}
+        {ids.map((id, i) => {
+          const cardData = entries[id]?.status === 'ready' ? entries[id].data : null;
+          const cardItem = cardData?.product;
+          const cardLike = likes[id] || { liked: false, likes: Number(cardItem?.likes) || 0 };
+          // Its buttons act on the item on screen; on another one (part-way through a swipe) they
+          // bring that one in first.
+          const onThis = (action) => () => (i === index ? action() : toCard(i));
+          return (
+            <ListingCard
+              key={id}
+              entry={entries[id]}
+              preview={previews[id]}
+              first={i === 0}
+              onTop={i === index}
+              rating={cardData?.shop?.id ? shopRatings[cardData.shop.id] || null : null}
+              like={cardLike}
+              onOpenListing={onThis(() => setFullOpen(true))}
+              bar={cardItem ? (
+                <ItemBar
+                  item={cardItem}
+                  shop={cardData.shop}
+                  like={cardLike}
+                  isOwn={!!cardData.viewer?.is_own}
+                  priceText={formatPrice(cardItem.price, cardData.shop.currency)}
+                  onLike={onThis(toggleLike)}
+                  onChat={onThis(openChat)}
+                  onAddToCart={onThis(addToCart)}
+                  onBuyNow={onThis(buyNow)}
+                />
+              ) : null}
+              swipeHint={i === 1 && !swiped ? (
+                <p className="pointer-events-none absolute inset-x-0 top-3 flex justify-center" aria-hidden="true">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white">
+                    <ChevronUp className="w-4 h-4" />{t('Swipe up for similar items')}
+                  </span>
+                </p>
+              ) : null}
+              translate={i === index ? translate : undefined}
+            />
+          );
+        })}
         {/* Room under the last item, so it can come all the way up. */}
         {ids.length > 1 && <div aria-hidden="true" style={{ height: 'calc(100dvh - 300px)' }} />}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-slate-200" style={{ paddingBottom: BOTTOM_INSET }}>
-        {item && isOwn ? (
-          <div className="max-w-2xl mx-auto px-4 py-2 flex gap-3">
-            <Link
-              to={`/explore/listings?edit=${encodeURIComponent(item.id)}`}
-              className="flex-1 h-[52px] rounded-xl border-2 text-[15px] font-semibold inline-flex items-center justify-center gap-2"
-              style={{ borderColor: BRAND_COLOR, color: BRAND_COLOR }}
-            >
-              <Pencil className="w-4 h-4" />{' '}{t('Edit listing')}
-            </Link>
-            <Link
-              to={storeUrl(shop.slug)}
-              className="flex-1 h-[52px] rounded-xl text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2"
-              style={{ background: BRAND_GRADIENT }}
-            >
-              <Store className="w-4 h-4" />{' '}{t('View in shop')}
-            </Link>
-          </div>
-        ) : (
-          <div className="max-w-2xl mx-auto px-3 py-2 flex items-center gap-1" data-testid="buyer-bar">
-            <BarIconButton
-              label={like.liked ? t('Unlike this listing') : t('Like this listing')}
-              pressed={like.liked}
-              onClick={toggleLike}
-              caption={like.liked ? t('Liked') : t('Like')}
-              captionColor={like.liked ? '#be123c' : '#334155'}
-              disabled={!item}
-            >
-              <Heart className="w-[23px] h-[23px]" fill={like.liked ? LIKE_RED : 'none'} color={like.liked ? LIKE_RED : '#334155'} aria-hidden="true" />
-            </BarIconButton>
-            <BarIconButton label={t('Chat with the seller')} onClick={openChat} caption={t('Chat')} disabled={!item}>
-              <MessageCircle className="w-[23px] h-[23px]" aria-hidden="true" />
-            </BarIconButton>
-            {item?.sold_out ? (
-              <span className="ml-1 flex-1 h-12 rounded-[14px] bg-slate-100 text-slate-500 text-[15px] font-semibold inline-flex items-center justify-center">
-                {t('Sold out')}
-              </span>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={addToCart}
-                  disabled={!item}
-                  aria-label={t('Add to cart')}
-                  className="ml-1 w-[60px] h-12 flex-shrink-0 rounded-[14px] flex items-center justify-center active:scale-95 transition-transform disabled:opacity-40"
-                  style={{ background: 'rgb(var(--color-primary, 59 130 246) / 0.14)', color: BRAND_COLOR }}
-                >
-                  <CartPlusIcon className="w-6 h-6" style={{ width: 24, height: 24 }} />
-                </button>
-                <button
-                  type="button"
-                  onClick={buyNow}
-                  disabled={!item}
-                  className="ml-1 flex-1 min-w-0 h-12 rounded-[14px] text-white flex flex-col items-center justify-center leading-tight active:scale-[0.98] transition-transform disabled:opacity-60"
-                  style={{ background: BRAND_GRADIENT }}
-                >
-                  <span className="text-[15px] font-bold">{t('Buy now')}</span>
-                  <span className="text-[11px] font-medium">{priceText}</span>
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Just above the bottom bar. */}
-      <div className="fixed inset-x-0 z-50 pointer-events-none" style={{ bottom: `calc(80px + ${BOTTOM_INSET})` }} role="status" aria-live="polite">
+      {/* Over the top of the next item; on the whole listing, just above its buttons. */}
+      <div className="fixed inset-x-0 z-50 pointer-events-none" style={{ bottom: fullOpen ? `calc(80px + ${BOTTOM_INSET})` : `calc(14px + ${BOTTOM_INSET})` }} role="status" aria-live="polite">
         {notice && (
           <div className="max-w-2xl mx-auto px-4">
             <div className="pointer-events-auto rounded-xl bg-slate-900 text-white pl-3.5 pr-1.5 py-1.5 min-h-[44px] flex items-center gap-2 text-[13px] font-semibold leading-snug" style={{ boxShadow: '0 8px 24px rgba(15,23,42,0.28)' }}>
@@ -1041,14 +1120,30 @@ function ListingFeed({ productId }) {
         )}
       </div>
 
-      {detailsOpen && data && (
-        <ListingDetails
+      {fullOpen && data && (
+        <ListingFull
           data={data}
           rating={shop?.id ? shopRatings[shop.id] || null : null}
           like={like}
-          onClose={closeDetails}
+          cartItems={cartItems}
+          onClose={closeFull}
+          onShare={() => setShareOpen(true)}
+          onCart={() => navigate('/explore/cart')}
           onOpenPhotos={openPhotos}
           translate={translate}
+          bar={(
+            <ItemBar
+              item={item}
+              shop={shop}
+              like={like}
+              isOwn={isOwn}
+              priceText={priceText}
+              onLike={toggleLike}
+              onChat={openChat}
+              onAddToCart={addToCart}
+              onBuyNow={buyNow}
+            />
+          )}
         />
       )}
 

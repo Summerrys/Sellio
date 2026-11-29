@@ -301,7 +301,7 @@ try {
   await page.unmount();
   passed(`Explore: the feed, its chips, cards (time, hearts, prices), the header and tab bar in ${LANGUAGE_NAME}`);
 
-  // 4. A listing: the item nearly full screen, then its Details (29 Nov 2026)
+  // 4. A listing: the item nearly full screen with its own buttons, then the whole listing (29 Nov 2026)
   page = await mount(h(app.ListingPage), { at: '/listing/p-nasi', path: '/listing/:productId' });
   await settle(200);
   checkScreen(page.host, 'A listing', ['Warung Bu Sri', 'Toko', 'Rp25.000', '3 suka', 'Diunggah 5 menit lalu', 'Detail', 'Nasi goreng dengan telur.',
@@ -316,17 +316,17 @@ try {
     const card = visible(page.host);
     for (const t of ['Nasi Goreng Spesial', 'Nasi goreng dengan telur.']) assert.ok(card.includes(TRANSLATED[t][L]), `"${TRANSLATED[t][L]}" on the listing: ${card}`);
   }
-  await act(async () => { page.host.querySelector('[data-testid="open-details"]').click(); });
+  await act(async () => { page.host.querySelector('[data-testid="open-listing"]').click(); });
   await settle(80);
-  checkScreen(page.host, 'A listing’s details', ['Tutup detail', 'Deskripsi', 'Nasi goreng dengan telur.', 'Penjual rumahan · 4 item', 'Di Sellio sejak', 'Lihat toko', 'Opsi transaksi',
+  checkScreen(page.host, 'The whole listing', ['Kembali', 'Deskripsi', 'Nasi goreng dengan telur.', 'Penjual rumahan · 4 item', 'Di Sellio sejak', 'Lihat toko', 'Opsi transaksi',
     'Ambil sendiri', 'Kebayoran Baru', 'Ongkir Rp10.000 · gratis di atas Rp100.000', 'Pesan minimal 2 hari sebelumnya', 'Detail makanan', 'Mengandung:', 'Telur', 'Agak pedas',
     'Bersertifikat halal', 'Porsi', '1 piring']);
   if (L !== 'id') {
     const details = visible(page.host);
-    for (const t of Object.keys(TRANSLATED)) assert.ok(details.includes(TRANSLATED[t][L]), `"${TRANSLATED[t][L]}" in the details: ${details}`);
+    for (const t of Object.keys(TRANSLATED)) assert.ok(details.includes(TRANSLATED[t][L]), `"${TRANSLATED[t][L]}" in the whole listing: ${details}`);
   }
   await page.unmount();
-  passed(`A listing: likes, when it was listed, the shop, delivery and pre-order terms, its details and food details, the buyer’s bar in ${LANGUAGE_NAME}`
+  passed(`A listing: likes, when it was listed, the shop, delivery and pre-order terms, the whole listing and food details, the buyer’s buttons in ${LANGUAGE_NAME}`
     + (L === 'id' ? ' (an Indonesian shop’s own words as written)' : ' (the seller’s name, description and food details translated)'));
 
   // 5. The cart
