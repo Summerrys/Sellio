@@ -6,6 +6,7 @@ import { useChatUnread } from '@/lib/chat';
 import { useBusinessBar } from '@/components/navigation/MerchantTabBar';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import { useAppText } from '@/lib/appText';
+import { HEADER_ICON_BUTTON, HEADER_ICON_BADGE, HEADER_ICON_GROUP } from '@/components/ui-custom/headerIcons';
 
 // The notification bell on Explore's tabs, for anyone logged in: a shop's orders, chats
 // and ratings (the same bell as My shop), and a buyer's news about their purchases.
@@ -17,10 +18,10 @@ export default function ShopBell({ withChat = true }) {
   const business = useBusinessBar(hasShop);
   if (!appUser) return null;
   return (
-    <>
+    <div className={HEADER_ICON_GROUP}>
       {withChat && business && <ChatsButton />}
       <NotificationBell />
-    </>
+    </div>
   );
 }
 
@@ -33,11 +34,11 @@ function ChatsButton() {
       to="/explore/chats"
       aria-label={count ? t('Chats, {count} unread', { count }) : t('Chats')}
       title={t('Chats')}
-      className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md text-slate-700 hover:bg-slate-100"
+      className={HEADER_ICON_BUTTON}
     >
-      <MessageCircle className="w-5 h-5" />
+      <MessageCircle />
       {count > 0 && (
-        <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-[18px] text-center">
+        <span className={HEADER_ICON_BADGE}>
           {count > 99 ? '99+' : count}
         </span>
       )}

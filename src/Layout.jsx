@@ -39,6 +39,7 @@ import {
 import BottomTabBar from './components/navigation/BottomTabBar';
 import MerchantTabBar from './components/navigation/MerchantTabBar';
 import ChatHeaderButton from './components/chat/ChatHeaderButton';
+import { HEADER_ICON_GROUP } from './components/ui-custom/headerIcons';
 import { useChatUnread } from '@/lib/chat';
 import { getSupabase } from '@/lib/supabaseClient';
 import PricingModal from './components/subscription/PricingModal';
@@ -712,8 +713,10 @@ function AppLayout({ children, currentPageName }) {
                 {t('Take Orders')}
               </Link>
             )}
-            {displayUser && tenantId && hasPermission('orders.view') && <ChatHeaderButton tenantId={tenantId} />}
-            {displayUser && <NotificationBell />}
+            <div className={HEADER_ICON_GROUP}>
+              {displayUser && tenantId && hasPermission('orders.view') && <ChatHeaderButton tenantId={tenantId} />}
+              {displayUser && <NotificationBell />}
+            </div>
           </div>
         </header>
       )}
@@ -736,7 +739,7 @@ function AppLayout({ children, currentPageName }) {
             </button>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className={HEADER_ICON_GROUP}>
           {displayUser && tenantId && !freeShopNav && hasPermission('orders.view') && <ChatHeaderButton tenantId={tenantId} />}
           {displayUser && <NotificationBell />}
         </div>

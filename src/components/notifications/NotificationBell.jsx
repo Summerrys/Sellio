@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../../utils';
 import { handOverBackStep } from '@/lib/useBackToClose';
 import { useAppText } from '@/lib/appText';
+import { HEADER_ICON_BUTTON, HEADER_ICON_BADGE } from '@/components/ui-custom/headerIcons';
 
 const NOTIFICATION_ICONS = {
   new_order: ShoppingBag,
@@ -61,10 +62,10 @@ export default function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative min-h-[44px] min-w-[44px] text-slate-700" aria-label={unreadCount ? t('Notifications, {count} unread', { count: unreadCount }) : t('Notifications')}>
-          <Bell className="w-5 h-5" />
+        <Button variant="ghost" size="icon" className={HEADER_ICON_BUTTON} aria-label={unreadCount ? t('Notifications, {count} unread', { count: unreadCount }) : t('Notifications')}>
+          <Bell />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-xs rounded-full flex items-center justify-center">
+            <span className={HEADER_ICON_BADGE}>
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
