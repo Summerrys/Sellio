@@ -170,6 +170,10 @@ try {
     assert.ok(r.feed.top <= 470, `Fresh finds starts high on the screen (${r.feed.top}px)`);
   });
   await check('A card: logo, name, item count, Home seller or Shop, Visit on the right; three square photos with their prices under them; a See shop tile as tall as the photos in a gap', async () => {
+    // A loaded photo fades in (opacity over 300ms): give the first card's photos their time, so
+    // a photo caught part way through doesn't count as not shown.
+    await page.waitForFunction(() => [...(document.querySelector('[data-testid="shop-card"]')?.querySelectorAll('[data-testid="shop-pick"] img') || [])]
+      .every((img) => img.complete && getComputedStyle(img).opacity === '1'), null, { timeout: 5000 }).catch(() => {});
     const r = await page.evaluate(() => {
       const rect = (el) => { const b = el.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom), width: Math.round(b.width), height: Math.round(b.height) }; };
       return [...document.querySelectorAll('[data-testid="shop-card"]')].map((card) => ({

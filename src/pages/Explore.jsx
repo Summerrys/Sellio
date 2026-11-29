@@ -13,7 +13,7 @@ import CartLink from '@/components/explore/CartButton';
 import { useRatingSummaries } from '@/lib/ratings';
 import { RatingPill } from '@/components/ratings/RatingParts';
 import { useSell } from '@/lib/sell';
-import { listingUrl, ExploreDesktopTabs, timeAgo } from '@/components/explore/shared';
+import { listingUrl, ExploreDesktopTabs, HeaderActions, HeaderRow, timeAgo } from '@/components/explore/shared';
 import { applyPageMeta, hasEdgeHead, SITE } from '@/lib/pageMeta';
 import LoadingShapes from '@/components/ui-custom/LoadingShapes';
 import { onReconnect, useOnline } from '@/lib/network';
@@ -414,7 +414,8 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
           {...(searching ? { inert: '' } : {})}
           className={`overflow-hidden transition-[height,opacity] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] ${searching ? 'h-0 opacity-0' : 'h-12 opacity-100'}`}
         >
-          <div className="max-w-6xl mx-auto px-4 h-12 flex items-center gap-3">
+          {/* The same row as the tabs' headers (HeaderRow): the bell in one spot on every tab. */}
+          <HeaderRow>
             {/* In the app, Sellio's home is this page: the logo stays here instead of
                 reloading it and adding a second copy to Back. Websites keep the home link. */}
             {isNativeApp() ? (
@@ -437,7 +438,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
               {'\u200b'}<span className="inline-block whitespace-nowrap pr-3">{t('Explore')}</span>
             </span>
             <ExploreDesktopTabs />
-            <div data-testid="explore-top-actions" className="ml-auto flex items-center gap-2 flex-shrink-0 whitespace-nowrap">
+            <HeaderActions data-testid="explore-top-actions">
               {signedIn ? (
                 <>
                 <Link
@@ -464,8 +465,8 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
                   </Link>
                 </>
               )}
-            </div>
-          </div>
+            </HeaderActions>
+          </HeaderRow>
         </div>
         <div className="relative max-w-6xl mx-auto">
           {/* The cart sits beside the search (the row above has no room for it on phones);

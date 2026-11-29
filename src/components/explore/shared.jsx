@@ -123,18 +123,31 @@ export function ExploreDesktopTabs() {
   );
 }
 
+// The top row of Explore's header and of its tabs' headers (My listings, Chats, Me, and Cart,
+// My likes, Refer & earn): one height and spacing, so the buttons at its right end (the bell
+// last) sit in the same spot on every tab (Alvin, 30 Nov 2026: "The spot are not the same now";
+// they were 4px lower in the tabs' taller row). Each header keeps its own colour.
+export function HeaderRow({ children }) {
+  return <div data-testid="header-row" className="max-w-6xl mx-auto px-4 h-12 flex items-center gap-3">{children}</div>;
+}
+// The row's right end. It never shrinks or wraps; the title before it gives way instead.
+export function HeaderActions({ children, ...props }) {
+  return <div {...props} className="ml-auto flex items-center gap-2 flex-shrink-0 whitespace-nowrap">{children}</div>;
+}
+
 // A compact page header for Explore's tabs: clear of the phone's status bar.
 // shopMenu: the shop's side menu button before the title, for a free home shop's owner (Listings
 // and Chat: ShopMenuButton shows only where Layout offers the menu).
 export function ExploreTabHeader({ title, right = null, children = null, shopMenu = false }) {
   return (
     <header data-app-header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-      <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-3">
+      <HeaderRow>
         {shopMenu && <ShopMenuButton />}
-        <h1 className="text-lg font-bold text-slate-900">{title}</h1>
+        {/* On a narrow phone with large text the title shortens (…) rather than push the bell. */}
+        <h1 className="min-w-0 truncate text-lg font-bold text-slate-900">{title}</h1>
         <ExploreDesktopTabs />
-        <div className="ml-auto flex items-center gap-2">{right}</div>
-      </div>
+        <HeaderActions>{right}</HeaderActions>
+      </HeaderRow>
       {children}
     </header>
   );
