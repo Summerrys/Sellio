@@ -589,7 +589,7 @@ try {
   let homeCard = byTestId('invite-home-shop');
   assert.ok(homeCard, 'the free home shop card');
   assert.ok(homeCard.compareDocumentPosition(byTestId('invite-trial')) & win.Node.DOCUMENT_POSITION_FOLLOWING, 'before the business plans');
-  assert.equal(byTestId('invite-home-shop-start').getAttribute('href'), '/Join', 'signed out: the account first');
+  assert.equal(byTestId('invite-home-shop-start').getAttribute('href'), '/Join?ref=MEY234', 'signed out: the account first, with the code along (the phone may open it in the Sellio app)');
   assert.equal(text(byTestId('invite-disclosure')), 'Mei earns Sellio Coins if you join with this code. It costs you nothing.');
   assert.equal(referral.keptReferral()?.code, 'MEY234', 'kept for the new shop');
   await close();
@@ -600,7 +600,7 @@ try {
   homeCard = byTestId('invite-home-shop');
   const planButtons = allByTestId('invite-trial');
   assert.ok(planButtons.at(-1).compareDocumentPosition(homeCard) & win.Node.DOCUMENT_POSITION_FOLLOWING, "a business's invitation: after the plans");
-  assert.equal(byTestId('invite-home-shop-start').getAttribute('href'), '/Account', 'signed in: straight to opening the shop');
+  assert.equal(byTestId('invite-home-shop-start').getAttribute('href'), '/Account?ref=4PWJDZ', 'signed in: straight to opening the shop, code along');
   assert.equal(text(byTestId('invite-disclosure')), 'Ah Hock earns a commission from Sellio if you subscribe. Your price is the same.');
   await close();
   passed("the invite page: a free home shop for every code (first for a home seller's), and the coins line for a code that isn't a distributor's");
@@ -735,6 +735,35 @@ try {
   assert.match(text(byTestId('coins-arrived')), /\+150 coins\s*Your code earned you more coins\./, 'more than one: said plainly');
   await close();
   passed('coins that arrived since this device last looked play the celebration once; Collect lands them in Coins earned');
+
+  // "Did someone invite you?" (Alvin, 29 Nov 2026): before the first payment the owner adds the code
+  // of whoever invited them, with no trip to Stripe; the database's refusal shows in its own words.
+  reset();
+  owner({}, { subscription: { status: 'active', tier: 'growth' } });
+  close = await show(h(app.Refer), ['/refer']);
+  assert.equal(byTestId('refer-add-code'), null, 'a business that pays already: no field');
+  await close();
+  reset();
+  owner({}, { subscription: { status: 'trial', tier: 'growth' } });
+  answers.referral_attach = (args) => (args.p_code === 'JPZNUU' ? { data: { ok: true }, error: null }
+    : { data: null, error: { code: '22023', message: "That's this shop's own code." } });
+  close = await show(h(app.Refer), ['/refer']);
+  assert.match(text(byTestId('refer-add-code')), /Did someone invite you\?\s*Add their referral code before your first payment, and they get their reward\./);
+  const typeCode = async (value) => {
+    const field = byTestId('refer-add-code-input');
+    const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    await act(async () => { set.call(field, value); field.dispatchEvent(new window.Event('input', { bubbles: true })); });
+  };
+  await typeCode('4pwjdz');
+  await click(byTestId('refer-add-code-submit'));
+  assert.equal(text(byTestId('refer-add-code-error')), "That's this shop's own code.");
+  await typeCode('jpz-nuu');
+  await click(byTestId('refer-add-code-submit'));
+  assert.deepEqual(callsTo('referral_attach').at(-1)[1], { p_tenant_id: 'shop-1', p_code: 'JPZNUU' });
+  assert.deepEqual(globalThis.toasts.at(-1), ['success', 'Referral code JPZNUU added.']);
+  assert.equal(byTestId('refer-add-code-error'), null);
+  await close();
+  passed('a business on its trial adds the code of whoever invited it from Refer & earn; a paying one has no field; a refusal shows why');
 
   console.log(passes + ' referral-programme checks passed');
 } finally {

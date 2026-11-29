@@ -29,12 +29,12 @@ const TOP_BAR = 'linear-gradient(90deg, #fb923c 0%, #e0449a 50%, #8b2fc9 100%)';
 // earns its owner coins): a home seller's invitation shows it first, a business's after the plans.
 // Signed out, /Join makes the account first; signed in, /Account opens the shop. The code is kept
 // on this device, so the new shop takes it.
-function HomeShopCard({ t, signedIn }) {
+function HomeShopCard({ t, signedIn, code }) {
   return (
     <section className="mx-[18px] mt-[18px] p-4 rounded-[18px] border flex flex-col gap-2.5" style={{ background: '#fff7ed', borderColor: '#fed7aa' }} data-testid="invite-home-shop">
       <h2 className="text-[17px] leading-[22px] font-bold">{t('Selling from home?')}</h2>
       <p className="text-sm leading-[21px]" style={{ color: MUTED }}>{t('Open a home shop on Sellio for free: your own shop page, orders and chats with buyers. The code stays applied.')}</p>
-      <Link to={signedIn ? '/Account' : '/Join'} className="h-[46px] rounded-xl text-white text-[15px] font-bold inline-flex items-center justify-center" style={{ background: WARM }} data-testid="invite-home-shop-start">
+      <Link to={`${signedIn ? '/Account' : '/Join'}${code ? `?ref=${encodeURIComponent(code)}` : ''}`} className="h-[46px] rounded-xl text-white text-[15px] font-bold inline-flex items-center justify-center" style={{ background: WARM }} data-testid="invite-home-shop-start">
         {t('Open a free home shop')}
       </Link>
     </section>
@@ -104,9 +104,12 @@ export default function ReferralInvite() {
   if (info?.firstName && info?.shopName) who = t('{name} from {shop}', { name: info.firstName, shop: info.shopName });
   else who = info?.shopName || info?.firstName || '';
 
+  // Links on into Sellio carry the code (?ref=CODE, kept by App.jsx's ReferralCapture), so it
+  // isn't lost when the phone opens them in the Sellio app rather than this browser.
+  const refQuery = info?.code ? `?ref=${encodeURIComponent(info.code)}` : '';
   const homeSellerLink = appUser
     ? <Link to="/explore/me" className="font-bold text-purple-800">{t('Open Sellio')}</Link>
-    : <Link to="/Auth" onClick={() => rememberReturnPath('/explore/me')} className="font-bold text-purple-800">{t('Log in')}</Link>;
+    : <Link to={`/Auth${refQuery}`} onClick={() => rememberReturnPath('/explore/me')} className="font-bold text-purple-800">{t('Log in')}</Link>;
 
   return (
     <div className="min-h-screen bg-white" style={{ color: INK }} data-testid="referral-invite">
@@ -117,7 +120,7 @@ export default function ReferralInvite() {
           <div className="flex items-center gap-2">
             <AppLanguageSwitch />
             {!appUser && (
-              <Link to="/Auth" onClick={() => rememberReturnPath('/explore/me')} className="min-h-11 inline-flex items-center text-[15px] font-bold text-purple-800">{t('Log in')}</Link>
+              <Link to={`/Auth${refQuery}`} onClick={() => rememberReturnPath('/explore/me')} className="min-h-11 inline-flex items-center text-[15px] font-bold text-purple-800">{t('Log in')}</Link>
             )}
           </div>
         </header>
@@ -157,7 +160,7 @@ export default function ReferralInvite() {
                 <CircleCheck className="w-4 h-4" />{' '}{t('Referral code {code} applied', { code: info.code })}
               </p>
             </section>
-            {info.homeShop && <HomeShopCard t={t} signedIn={!!appUser} />}
+            {info.homeShop && <HomeShopCard t={t} signedIn={!!appUser} code={info.code} />}
 
             <section className="px-[18px] pt-[22px] pb-1.5 flex flex-col gap-2.5">
               <h1 className="text-[32px] leading-9 font-extrabold tracking-[-0.02em]">{t('Your business, beautifully online')}</h1>
@@ -232,7 +235,7 @@ export default function ReferralInvite() {
               })}
             </div>
 
-            {!info.homeShop && <HomeShopCard t={t} signedIn={!!appUser} />}
+            {!info.homeShop && <HomeShopCard t={t} signedIn={!!appUser} code={info.code} />}
 
             <section className="mx-[18px] mt-[18px] p-4 rounded-[18px] border flex flex-col gap-2.5" style={{ background: '#faf7fd', borderColor: '#ece2f6' }}>
               <h2 className="text-[17px] leading-[22px] font-bold">{t('Want help setting up?')}</h2>

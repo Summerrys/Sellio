@@ -18,6 +18,7 @@ import ShareSheet, { inviteMessage } from '@/components/refer/ShareSheet';
 import InfoSheet from '@/components/refer/InfoSheet';
 import CoinsArrived, { Coin, COINS_ARRIVED_CSS } from '@/components/refer/CoinsArrived';
 import { coinsArrived, markCoinsSeen } from '@/lib/coinsSeen';
+import { attachFreeReferral, attachReferral, referralCode as normalReferralCode, referralErrorMessage as referralRefusal } from '@/lib/referral';
 import { useAppText } from '@/lib/appText';
 
 // Refer & earn (/refer, from the Me tab's row).
@@ -144,6 +145,48 @@ function CoinsCard({ t, overview, worldOpen, arrival, landed, tileRef }) {
           })
           : t('You have {coins} coins to spend when Sellio World opens.', { coins: <b>{Number(overview.balance) || 0}</b> })}
       </p>
+    </Card>
+  );
+}
+
+// "Did someone invite you?" (Alvin, 29 Nov 2026): the owner adds the code of whoever invited them,
+// any time before the shop's first payment, without going through Stripe: a business on its
+// trial (referral_attach) or a free home shop (referral_attach_free). The database says when it
+// can't (paid already, its own code, settled already), in its own words.
+function AddCodeCard({ t, tenantId, homeShop }) {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const add = async (event) => {
+    event.preventDefault();
+    const code = normalReferralCode(typed);
+    if (!code) { setError(t("That referral code isn't valid.")); return; }
+    setBusy(true);
+    setError('');
+    try {
+      if (homeShop) await attachFreeReferral(tenantId, code, { typed: true });
+      else await attachReferral(tenantId, code);
+      setTyped('');
+      toast.success(t('Referral code {code} added.', { code }));
+    } catch (err) {
+      setError(referralRefusal(err, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="flex flex-col gap-2.5" testId="refer-add-code">
+      <h2 className="text-[17px] leading-6 font-extrabold text-slate-900">{t('Did someone invite you?')}</h2>
+      <p className="text-[14px] leading-5 text-slate-600">{t('Add their referral code before your first payment, and they get their reward.')}</p>
+      <form onSubmit={add} className="flex gap-2">
+        <label htmlFor="refer-add-code-input" className="sr-only">{t('Referral code')}</label>
+        <input id="refer-add-code-input" value={typed} onChange={(e) => { setTyped(e.target.value); setError(''); }} autoCapitalize="characters" autoComplete="off" spellCheck={false}
+          placeholder={t('Referral code')} className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-200 text-[15px] uppercase focus:outline-none focus:ring-2 focus:ring-purple-200" data-testid="refer-add-code-input" />
+        <button type="submit" disabled={busy || !typed.trim()} className="h-11 px-5 rounded-xl bg-slate-900 text-white text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-40" data-testid="refer-add-code-submit">
+          {busy && <Loader2 className="w-4 h-4 animate-spin" />}{t('Add')}
+        </button>
+      </form>
+      {error && <p className="text-[13px] leading-[18px] font-semibold text-red-600" role="alert" data-testid="refer-add-code-error">{error}</p>}
     </Card>
   );
 }
@@ -386,6 +429,8 @@ export default function Refer() {
             </section>
 
             <CoinsCard t={t} overview={overview} worldOpen={worldOpen} arrival={arrival} landed={phase === 'landed'} tileRef={tileRef} />
+
+            {(!business || subscription?.status === 'trial') && <AddCodeCard t={t} tenantId={tenantId} homeShop={!business} />}
 
             {distributor === 'join' && (
               <Pitch t={t} rates={rates} locale={locale} onInfo={openInfo}>

@@ -15,7 +15,7 @@ const Address$1 = "Alamat";
 const Closed$1 = "Tutup";
 const Back$2 = "Kembali";
 const Next$1 = "Seterusnya";
-const Add$1 = "Tambah";
+const Add$2 = "Tambah";
 const Dismiss = "Tutup";
 const Skip$1 = "Langkau";
 const Images = "Gambar";
@@ -356,7 +356,7 @@ const signup = {
   "eg., Blue Denim Jacket": "cth., Jaket Denim Biru",
   "eg., 60-min Facial Treatment": "cth., Rawatan Muka 60 minit",
   "Create Categories": "Cipta Kategori",
-  Add: Add$1,
+  Add: Add$2,
   "Add a category above first": "Tambah kategori di atas dahulu",
   "Item Details": "Butiran Item",
   "Product Images": "Gambar Produk",
@@ -776,7 +776,7 @@ const Category = "Kategori";
 const Template = "Templat";
 const Import = "Import";
 const Scan = "Imbas";
-const Add = "Tambah";
+const Add$1 = "Tambah";
 const Limit = "Had";
 const Delete$1 = "Padam";
 const Yes = "Ya";
@@ -1252,7 +1252,7 @@ const shop = {
   "{Product} limit reached ({maxProducts}) — upgrade to add more": "Had {Product} dicapai ({maxProducts}) — naik taraf untuk menambah lagi",
   Scan,
   "Add {product}": "Tambah {product}",
-  Add,
+  Add: Add$1,
   "Limit reached": "Had dicapai",
   "Add {Product}": "Tambah {Product}",
   "Limit Reached": "Had Dicapai",
@@ -2923,6 +2923,7 @@ const Design = "Reka bentuk";
 const NEW = "BAHARU";
 const Copy = "Salin";
 const Businesses = "Perniagaan";
+const Add = "Tambah";
 const Collect = "Ambil";
 const Recent = "Terbaharu";
 const Filters = "Penapis";
@@ -3574,6 +3575,13 @@ const explore = {
   Businesses,
   "Still to list or pay": "Belum menyenaraikan atau membayar",
   "Coins earned": "Syiling diraih",
+  "Something went wrong. Please try again.": "Sesuatu tidak kena. Sila cuba lagi.",
+  "That referral code isn't valid.": "Kod rujukan itu tidak sah.",
+  "Did someone invite you?": "Ada orang menjemput anda?",
+  "Add their referral code before your first payment, and they get their reward.": "Tambah kod rujukan mereka sebelum pembayaran pertama anda, dan mereka akan mendapat ganjaran.",
+  "Referral code": "Kod rujukan",
+  Add,
+  "Referral code {code} added.": "Kod rujukan {code} ditambah.",
   "+{coins} coins": "+{coins} syiling",
   "A home seller opened a free shop with your code and listed their first item.": "Seorang penjual dari rumah membuka kedai percuma dengan kod anda dan menyenaraikan produk pertamanya.",
   "A business signed up with your code and made its first payment.": "Sebuah perniagaan mendaftar dengan kod anda dan membuat pembayaran pertamanya.",

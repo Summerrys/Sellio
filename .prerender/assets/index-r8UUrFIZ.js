@@ -15,7 +15,7 @@ const Address$1 = "地址";
 const Closed$1 = "不营业";
 const Back$2 = "返回";
 const Next$1 = "下一步";
-const Add$1 = "添加";
+const Add$2 = "添加";
 const Dismiss = "忽略";
 const Skip$1 = "跳过";
 const Images = "图片";
@@ -356,7 +356,7 @@ const signup = {
   "eg., Blue Denim Jacket": "例如：蓝色牛仔外套",
   "eg., 60-min Facial Treatment": "例如：60 分钟面部护理",
   "Create Categories": "创建分类",
-  Add: Add$1,
+  Add: Add$2,
   "Add a category above first": "请先在上方添加分类",
   "Item Details": "商品详情",
   "Product Images": "商品图片",
@@ -776,7 +776,7 @@ const Category = "分类";
 const Template = "模板";
 const Import = "导入";
 const Scan = "扫描";
-const Add = "添加";
+const Add$1 = "添加";
 const Limit = "上限";
 const Delete$1 = "删除";
 const Yes = "是";
@@ -1252,7 +1252,7 @@ const shop = {
   "{Product} limit reached ({maxProducts}) — upgrade to add more": "已达{Product}上限（{maxProducts}）— 升级以添加更多",
   Scan,
   "Add {product}": "添加{product}",
-  Add,
+  Add: Add$1,
   "Limit reached": "已达上限",
   "Add {Product}": "添加{Product}",
   "Limit Reached": "已达上限",
@@ -2923,6 +2923,7 @@ const Design = "设计";
 const NEW = "新";
 const Copy = "复制";
 const Businesses = "商家";
+const Add = "添加";
 const Collect = "收下";
 const Recent = "最新";
 const Filters = "筛选";
@@ -3574,6 +3575,13 @@ const explore = {
   Businesses,
   "Still to list or pay": "尚未发布商品或付款",
   "Coins earned": "已赚金币",
+  "Something went wrong. Please try again.": "出了点问题，请重试。",
+  "That referral code isn't valid.": "该推荐码无效。",
+  "Did someone invite you?": "有人邀请您吗？",
+  "Add their referral code before your first payment, and they get their reward.": "请在首次付款前添加对方的推荐码，对方就能获得奖励。",
+  "Referral code": "推荐码",
+  Add,
+  "Referral code {code} added.": "已添加推荐码 {code}。",
   "+{coins} coins": "+{coins} 金币",
   "A home seller opened a free shop with your code and listed their first item.": "一位居家卖家用您的推荐码开设了免费店铺，并发布了第一件商品。",
   "A business signed up with your code and made its first payment.": "一家商家用您的推荐码注册，并完成了首次付款。",

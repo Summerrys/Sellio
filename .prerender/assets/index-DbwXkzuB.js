@@ -15,7 +15,7 @@ const Address$1 = "Alamat";
 const Closed$1 = "Tutup";
 const Back$2 = "Kembali";
 const Next$1 = "Berikutnya";
-const Add$1 = "Tambah";
+const Add$2 = "Tambah";
 const Dismiss = "Tutup";
 const Skip$1 = "Lewati";
 const Images = "Gambar";
@@ -356,7 +356,7 @@ const signup = {
   "eg., Blue Denim Jacket": "mis., Jaket Denim Biru",
   "eg., 60-min Facial Treatment": "mis., Perawatan Wajah 60 menit",
   "Create Categories": "Buat Kategori",
-  Add: Add$1,
+  Add: Add$2,
   "Add a category above first": "Tambahkan kategori di atas terlebih dahulu",
   "Item Details": "Detail Item",
   "Product Images": "Gambar Produk",
@@ -776,7 +776,7 @@ const Category = "Kategori";
 const Template = "Template";
 const Import = "Impor";
 const Scan = "Pindai";
-const Add = "Tambah";
+const Add$1 = "Tambah";
 const Limit = "Batas";
 const Delete$1 = "Hapus";
 const Yes = "Ya";
@@ -1252,7 +1252,7 @@ const shop = {
   "{Product} limit reached ({maxProducts}) — upgrade to add more": "Batas {Product} tercapai ({maxProducts}) — tingkatkan paket untuk menambah lagi",
   Scan,
   "Add {product}": "Tambah {product}",
-  Add,
+  Add: Add$1,
   "Limit reached": "Batas tercapai",
   "Add {Product}": "Tambah {Product}",
   "Limit Reached": "Batas Tercapai",
@@ -2923,6 +2923,7 @@ const Design = "Tampilan";
 const NEW = "BARU";
 const Copy = "Salin";
 const Businesses = "Usaha";
+const Add = "Tambah";
 const Collect = "Ambil";
 const Recent = "Terbaru";
 const Filters = "Filter";
@@ -3574,6 +3575,13 @@ const explore = {
   Businesses,
   "Still to list or pay": "Belum mengunggah atau membayar",
   "Coins earned": "Koin didapat",
+  "Something went wrong. Please try again.": "Terjadi kesalahan. Silakan coba lagi.",
+  "That referral code isn't valid.": "Kode referal itu tidak valid.",
+  "Did someone invite you?": "Ada yang mengundang Anda?",
+  "Add their referral code before your first payment, and they get their reward.": "Tambahkan kode referal mereka sebelum pembayaran pertama Anda, dan mereka mendapatkan hadiahnya.",
+  "Referral code": "Kode referal",
+  Add,
+  "Referral code {code} added.": "Kode referal {code} ditambahkan.",
   "+{coins} coins": "+{coins} koin",
   "A home seller opened a free shop with your code and listed their first item.": "Seorang penjual rumahan membuka toko gratis dengan kode Anda dan mengunggah produk pertamanya.",
   "A business signed up with your code and made its first payment.": "Sebuah usaha mendaftar dengan kode Anda dan melakukan pembayaran pertamanya.",
