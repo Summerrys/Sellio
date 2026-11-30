@@ -15,21 +15,29 @@ import { BRAND_COLOR } from './shared';
 // ("make it detect where the location is and immediately show that location items") Explore
 // shows where the visitor is: "Use my location", detected from their connection, every country
 // when that isn't one of Sellio's. The country shown has its code (SG, MY, ID) beside the pin.
+// On phones the pin has the top left of Explore, where the logo and "Explore" were (Alvin, 30 Nov
+// 2026: "remove the top logo of the Explore and the text and move the pin location to that spot";
+// he picked it as it was, the pin and SG): place="top". On computers, which keep the logo, it
+// stays beside the search bar: place="search".
 
 const countryLabel = (key) => SEARCH_COUNTRIES.find((c) => c.key === key)?.label || SEARCH_COUNTRIES[0].label;
 
-export function LocationPin({ country, onOpen }) {
+export function LocationPin({ country, onOpen, place = 'search' }) {
   const { t } = useAppText('explore');
   const code = countryNamed(country)?.code;
-  // A 44px tap area, overhanging the row's padding as the cart's does, so the row keeps its height.
+  const top = place === 'top';
+  // A 44px tap area. Beside the search it overhangs the row's padding, as the cart's does, so
+  // the row keeps its height.
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
       aria-label={t('Location: {place}', { place: t(countryLabel(country)) })}
-      data-testid="explore-location"
-      className="flex-shrink-0 h-11 min-w-[36px] -my-[3px] -ml-1.5 px-1 rounded-md inline-flex items-center justify-center gap-[2px] text-[13px] font-bold text-slate-800 hover:bg-white/60 active:opacity-70"
+      data-testid={top ? 'explore-location' : 'explore-location-wide'}
+      className={top
+        ? 'md:hidden flex-shrink-0 h-11 min-w-[44px] -ml-1.5 px-1.5 rounded-md inline-flex items-center gap-1 text-[15px] font-bold text-slate-800 hover:bg-white/60 active:opacity-70'
+        : 'hidden md:inline-flex flex-shrink-0 h-11 min-w-[36px] -my-[3px] -ml-1.5 px-1 rounded-md items-center justify-center gap-[2px] text-[13px] font-bold text-slate-800 hover:bg-white/60 active:opacity-70'}
     >
       <MapPin className="w-[22px] h-[22px]" style={{ color: BRAND_COLOR }} strokeWidth={2.3} aria-hidden="true" />
       {code && <span data-testid="explore-location-code">{code}</span>}

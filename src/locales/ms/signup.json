@@ -41,6 +41,7 @@
   "You're all set. Redirecting now...": "Semua sudah sedia. Mengubah hala sekarang...",
   "Account created!": "Akaun berjaya dicipta!",
   "Welcome back!": "Selamat kembali!",
+  "Welcome back, {name}!": "Selamat kembali, {name}!",
   "Phone number or password is incorrect.": "Nombor telefon atau kata laluan salah.",
   "Too many wrong passwords for this number. Try again in {wait}, or reset your password.": "Terlalu banyak kata laluan salah untuk nombor ini. Cuba lagi dalam {wait}, atau tetapkan semula kata laluan anda.",
   "Too many sign-in attempts from this network. Try again in {wait}.": "Terlalu banyak cubaan log masuk dari rangkaian ini. Cuba lagi dalam {wait}.",

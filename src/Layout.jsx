@@ -36,7 +36,7 @@ import {
   CircleUserRound,
   Star
 } from 'lucide-react';
-import BottomTabBar, { TAB_LOGO } from './components/navigation/BottomTabBar';
+import BottomTabBar from './components/navigation/BottomTabBar';
 import MerchantTabBar from './components/navigation/MerchantTabBar';
 import ChatHeaderButton from './components/chat/ChatHeaderButton';
 import { claimBusinessSetupOpen, needsBusinessSetup } from '@/lib/businessSetup';
@@ -396,7 +396,7 @@ function AppLayout({ children, currentPageName }) {
   // same four pages as Explore, so there is one of each. The Dashboard opens from
   // "My shop" (Explore's header and Me); Orders from the top of Listings; Settings from Me.
   // A business: Home · Products · Counter · Chat · Me (MerchantTabBar), also on Explore, with
-  // Orders on the tab at the right edge (OrdersTab). Home is the Sellio logo on both.
+  // Orders on the tab at the right edge (OrdersTab). Home is the house icon on both.
   // Either way the Dashboard keeps the menu button in the header, as the shop's home page.
   const freeShopNav = isShopTenant(tenant) && !hasPermission('orders.create');
   const shopTabPages = freeShopNav ? ['Dashboard', 'Listings', 'Chats', 'Me'] : ['Dashboard', ...BUSINESS_TAB_PAGES];
@@ -826,7 +826,7 @@ function AppLayout({ children, currentPageName }) {
           bottomInset={bottomSafeAreaInset}
           sell={{ to: '/explore/listings?new=1', onClick: (event) => { event.preventDefault(); openSell(); }, pulse: navPulse.products }}
           tabs={[
-            { page: 'Explore', to: '/explore', label: t('Home'), icon: House, logo: TAB_LOGO },
+            { page: 'Explore', to: '/explore', label: t('Home'), icon: House },
             { page: 'Listings', to: '/explore/listings', label: t('Listings'), icon: LayoutGrid, pulse: navPulse.products || navPulse.orders },
             { page: 'Chats', to: '/explore/chats', label: t('Chat'), icon: MessageCircle, badge: shopChatsWaiting },
             { page: 'Me', to: '/explore/me', label: t('Me'), icon: CircleUserRound, pulse: navPulse.settings },

@@ -120,9 +120,14 @@ try {
   assert.ok(!categories().className.includes('sticky') && !categories().className.includes('fixed'), 'and scroll away with it');
   passed('Top: the logo row and the search bar stay at the top; the categories under them are part of the page');
 
-  assert.ok(!ring.contains(pin), 'the pin is outside the search bar');
-  assert.equal(pin.nextElementSibling, ring, 'just left of it');
-  assert.ok(header.contains(pin));
+  // Since 30 Nov 2026 the pin is at the left of the top row on a phone, where the logo and
+  // "Explore" were; on a computer (which keeps the logo) it stays just left of the search bar.
+  // (Booleans: a failed assert.equal on an element prints the whole document.)
+  const widePin = container.querySelector('[data-testid="explore-location-wide"]');
+  assert.ok(topBar.contains(pin) && !ring.contains(pin), 'the pin is in the top row, outside the search bar');
+  assert.ok(/\bmd:hidden\b/.test(pin.className) && /\bhidden\b/.test(widePin.className) && /\bmd:inline-flex\b/.test(widePin.className), 'phones: the top one; computers: the one by the search');
+  assert.ok(widePin.nextElementSibling === ring, 'on a computer, just left of the search bar');
+  assert.ok([...topBar.querySelectorAll('a[aria-label="Sellio home"]')].every((a) => /\bhidden\b/.test(a.className) && /\bmd:flex\b/.test(a.className)), 'the logo only on a computer');
   assert.match(ring.style.background, /--color-primary-gradient/, 'the ring is the visitor\'s colour');
   assert.ok(ring.contains(searchButton) && searchButton === ring.firstElementChild.lastElementChild, 'the search button sits inside the ring, on its right');
   assert.match(searchButton.style.background, /--color-primary-gradient/, 'in the same colour');
@@ -130,7 +135,7 @@ try {
   assert.match(input.className, /h-full/);
   assert.match(input.className, /text-ellipsis/, 'a placeholder too long for a narrow bar ends with "…"');
   assert.match(ring.firstElementChild.className, /h-\[38px\]/);
-  passed('Search bar: a coloured ring with the search button inside it on the right; the location pin outside it on the left');
+  passed('Search bar: a coloured ring with the search button inside it on the right; the location pin at the top left (by the search on a computer)');
 
   const tabs = [...tablist().querySelectorAll('[role="tab"]')];
   assert.deepEqual(tabs.map((b) => b.textContent), ['All', 'Food & drinks', 'Goods', 'Home sellers', 'Merchants']);

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Phone, Lock, User, Mail, ChevronDown, Check, AlertCircle, ArrowRight, BadgeCheck, Clock } from 'lucide-react';
 import { getSupabase } from '../lib/supabaseClient';
 import { toast } from 'sonner';
+import { IslandMessage, ToastBadge, TOAST_TICK } from '@/components/ui-custom/ToastParts';
 import { createPageUrl } from '../utils';
 import { useAppUser } from '@/lib/AppUserContext';
 import AuthPricingModal from '@/components/auth/AuthPricingModal';
@@ -643,15 +644,7 @@ export default function Auth() {
 
   const showSuccess = (message) => {
     toast.custom(() => (
-      <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg shadow-lg">
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
-          <Check className="w-5 h-5 text-white" />
-        </div>
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-green-900">{message}</p>
-          <p className="text-xs text-green-700">{t('You\'re all set. Redirecting now...')}</p>
-        </div>
-      </div>
+      <IslandMessage icon={<ToastBadge kind="success">{TOAST_TICK}</ToastBadge>} title={message} note={t('You\'re all set. Redirecting now...')} />
     ));
   };
 

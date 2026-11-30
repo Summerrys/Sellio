@@ -5,18 +5,15 @@ import { cn } from '@/lib/utils';
 import { useAppText } from '@/lib/appText';
 
 // The phone bottom bar: Home · Listings · Sell · Chat · Me for Explore and a free shop,
-// Home · Products · Counter · Chat · Me for a business (see MerchantTabBar). Home is the Sellio
-// logo (LogoTab).
+// Home · Products · Counter · Chat · Me for a business (see MerchantTabBar). Home is the house
+// icon again (Alvin, 30 Nov 2026: "revert back to the Home icon"; one icon set for the whole app
+// comes later), and on Explore it turns into the rocket (RocketTab).
 // tabs: [{ key, label, icon, to, active, pulse, badge, onClick }] (four of them; the
 // middle button sits between the second and third). sell: { to, onClick, pulse } (onClick
 // opens the new-listing form), or center: { … } for another middle button.
 // hideFrom: 'lg' (the workspace) or 'md' (Explore).
 
-// The Sellio logo in place of the first tab's icon and label (Alvin, 30 Nov 2026: "the Sellio logo
-// without any circle or background"); its name is still read out.
-export const TAB_LOGO = '/branding/sellio-logo-sign.webp';
-
-// Scrolled down Explore, the logo turns into a rocket that takes the page back to the top, as
+// Scrolled down Explore, Home turns into a rocket that takes the page back to the top, as
 // Taobao's does (Alvin, 30 Nov 2026). The rocket is the shop's colour (its gradient, or its own
 // colour once a theme is chosen) cut to a rocket's shape.
 const ROCKET_SHAPE = `url("data:image/svg+xml,${encodeURIComponent(
@@ -38,37 +35,37 @@ function useScrolledDown(on) {
   return down;
 }
 
-// rocket: this tab's page is on screen (Explore), so scrolled down it offers the way back up.
-function LogoTab({ tab }) {
+// rocket: this tab's page is on screen (Explore), so scrolled down it offers the way back up:
+// the icon and its name give way to the rocket, which a tap sends off as the page goes up.
+function RocketTab({ tab }) {
   const { t } = useAppText();
+  const Icon = tab.icon;
   const down = useScrolledDown(!!tab.rocket);
   const [launched, setLaunched] = useState(false);
   useEffect(() => { if (!down) setLaunched(false); }, [down]);
   const rocket = down && !launched;
+  const fade = 'transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none';
   return (
     <Link
       to={tab.to}
       onClick={(event) => { if (down) setLaunched(true); tab.onClick?.(event); }}
       aria-current={tab.active ? 'page' : undefined}
       aria-label={down ? t('Back to top') : tab.label}
-      data-testid="tab-logo"
+      data-testid="tab-home"
       data-rocket={rocket ? '' : undefined}
-      className="relative flex-1 flex items-center justify-center min-h-[60px] active:scale-95 transition-transform"
+      className={cn(
+        'relative flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-xs font-medium transition-colors min-h-[60px]',
+        tab.active ? 'text-[rgb(var(--color-primary))]' : 'text-slate-600',
+      )}
     >
-      <span className="relative w-10 h-10 flex items-center justify-center">
-        <img
-          src={tab.logo}
-          alt=""
-          draggable="false"
-          className={cn('absolute h-10 w-auto object-contain transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none', down ? 'opacity-0 scale-50' : 'opacity-100 scale-100')}
-        />
-        <span
-          aria-hidden="true"
-          className={cn('absolute w-9 h-9 transition-[opacity,transform] ease-out motion-reduce:transition-none',
-            launched ? 'duration-300 opacity-0 -translate-y-6' : rocket ? 'duration-300 opacity-100 translate-y-0' : 'duration-200 opacity-0 translate-y-3')}
-          style={{ background: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))', WebkitMaskImage: ROCKET_SHAPE, maskImage: ROCKET_SHAPE, WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center' }}
-        />
-      </span>
+      <Icon className={cn('w-[22px] h-[22px]', fade, down ? 'opacity-0 scale-50' : 'opacity-100 scale-100')} aria-hidden="true" />
+      <span className={cn(fade, down ? 'opacity-0' : 'opacity-100')}>{tab.label}</span>
+      <span
+        aria-hidden="true"
+        className={cn('absolute left-1/2 top-1/2 -ml-[15px] -mt-[15px] w-[30px] h-[30px] transition-[opacity,transform] ease-out motion-reduce:transition-none',
+          launched ? 'duration-300 opacity-0 -translate-y-6' : rocket ? 'duration-300 opacity-100 translate-y-0' : 'duration-200 opacity-0 translate-y-3')}
+        style={{ background: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))', WebkitMaskImage: ROCKET_SHAPE, maskImage: ROCKET_SHAPE, WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center' }}
+      />
     </Link>
   );
 }
@@ -77,7 +74,7 @@ function Tab({ tab }) {
   const { t } = useAppText();
   const Icon = tab.icon;
   const badge = Number(tab.badge) > 0 ? (tab.badge > 99 ? '99+' : String(tab.badge)) : null;
-  if (tab.logo) return <LogoTab tab={tab} />;
+  if ('rocket' in tab) return <RocketTab tab={tab} />;
   return (
     <Link
       to={tab.to}

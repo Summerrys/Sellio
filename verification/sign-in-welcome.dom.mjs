@@ -1,6 +1,8 @@
 // "Welcome back!" after signing in: the sign-in page leaves the message (src/lib/signInWelcome.js)
 // and the page the sign-in opens shows it once on screen, after the app's launch splash
-// (src/components/auth/SignInWelcome.jsx). The sign-in pages' own part is checked in
+// (src/components/auth/SignInWelcome.jsx): an Island toast with their first name ("Welcome back,
+// Nurul!", 30 Nov 2026), or the plain message when the account hasn't loaded within two seconds.
+// The sign-in pages' own part is checked in
 // phone-signin.dom.mjs and google-signin.dom.mjs.
 // Run: node verification/sign-in-welcome.dom.mjs /tmp/sellio-verification
 import assert from 'node:assert/strict';
@@ -63,8 +65,13 @@ const passed = (name) => { passes++; console.log('PASS ' + name); };
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'sellio-sign-in-welcome-'));
 const mock = { name: 'sign-in-welcome-fixtures', setup(builder) {
   builder.onResolve({ filter: /^sonner$/ }, () => ({ path: 'toast', namespace: 'mock' }));
-  builder.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ loader: 'js',
-    contents: 'export const toast = { custom: (render, options) => { globalThis.toasts.push({ render, options }); }, error() {}, success() {} };' }));
+  builder.onResolve({ filter: /(^|\/)AppUserContext$/ }, () => ({ path: 'account', namespace: 'mock' }));
+  builder.onResolve({ filter: /(^|\/)profile\/ProfilePhoto$/ }, () => ({ path: 'photo', namespace: 'mock' }));
+  builder.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'js', resolveDir: process.cwd(), contents: {
+    toast: 'export const toast = { custom: (render, options) => { globalThis.toasts.push({ render, options }); }, error() {}, success() {} };',
+    account: 'export const useAppUser = () => (globalThis.account ? { appUser: globalThis.account } : null);',
+    photo: "import React from 'react'; export function ProfileAvatar({ initial }) { return React.createElement('span', null, initial); }",
+  }[args.path] }));
 } };
 const outfile = path.join(tmp, 'welcome.mjs');
 await build({ entryPoints: ['src/components/auth/SignInWelcome.jsx'], outfile, bundle: true, packages: 'external', format: 'esm',
@@ -90,7 +97,8 @@ const cardText = async (shown) => {
   await act(async () => root.unmount());
   return text;
 };
-const reset = () => { win.sessionStorage.clear(); globalThis.toasts = []; };
+const NURUL = { full_name: 'Nurul Huda', email: 'nurul@example.com' };
+const reset = (account = NURUL) => { win.sessionStorage.clear(); globalThis.toasts = []; globalThis.account = account; };
 
 try {
   reset();
@@ -106,7 +114,7 @@ try {
   await wait(250);
   assert.equal(globalThis.toasts.length, 1, 'shown once the page is up');
   const text = await cardText(globalThis.toasts[0]);
-  assert.match(text, /Welcome back!/);
+  assert.match(text, /Welcome back, Nurul!/, 'with their first name');
   assert.match(text, /You’re all set\.|You're all set\./);
   assert.doesNotMatch(text, /Redirecting/, 'this page is where they were going');
   assert.equal(win.sessionStorage.getItem(KEY), null, 'used up');
@@ -117,7 +125,20 @@ try {
   await wait(250);
   assert.equal(globalThis.toasts.length, 1, 'not again on the next page load');
   await page.close();
-  passed('The page a sign-in opens shows Welcome back! once (on a website: straight away)');
+  passed('The page a sign-in opens shows "Welcome back, Nurul!" once (on a website: straight away)');
+
+  reset(null);
+  noteSignInWelcome('Welcome back!');
+  page = await mount();
+  await wait(1000);
+  assert.equal(globalThis.toasts.length, 0, 'it gives the account a moment to load');
+  await wait(1300);
+  assert.equal(globalThis.toasts.length, 1, 'then shows it anyway');
+  const plain = await cardText(globalThis.toasts[0]);
+  assert.match(plain, /Welcome back!/);
+  assert.doesNotMatch(plain, /Welcome back, /);
+  await page.close();
+  passed('Without the account (not loaded within two seconds): the plain "Welcome back!"');
 
   reset();
   noteSignInWelcome('Welcome back!');

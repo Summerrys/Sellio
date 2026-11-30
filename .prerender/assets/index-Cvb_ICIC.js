@@ -95,6 +95,7 @@ const signup = {
   "You're all set. Redirecting now...": "Semua sudah siap. Mengalihkan sekarang...",
   "Account created!": "Akun berhasil dibuat!",
   "Welcome back!": "Selamat datang kembali!",
+  "Welcome back, {name}!": "Selamat datang kembali, {name}!",
   "Phone number or password is incorrect.": "Nomor ponsel atau kata sandi salah.",
   "Too many wrong passwords for this number. Try again in {wait}, or reset your password.": "Terlalu banyak kata sandi salah untuk nomor ini. Coba lagi dalam {wait}, atau reset kata sandi Anda.",
   "Too many sign-in attempts from this network. Try again in {wait}.": "Terlalu banyak percobaan masuk dari jaringan ini. Coba lagi dalam {wait}.",

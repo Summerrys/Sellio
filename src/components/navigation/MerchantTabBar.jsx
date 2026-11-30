@@ -5,19 +5,19 @@ import { useTenant } from '@/components/tenant/TenantContext';
 import { itemWords } from '@/lib/planFeatures';
 import { isShopTenant } from '@/lib/shopSelling';
 import { useChatUnread } from '@/lib/chat';
-import BottomTabBar, { TAB_LOGO } from './BottomTabBar';
+import BottomTabBar from './BottomTabBar';
 import OrdersTab from './OrdersTab';
 import { useAppText } from '@/lib/appText';
 
 // A business's phone bottom bar, the same on its workspace pages and on Explore:
-// Home (the Sellio logo: Explore) · Products · Counter · Chat · Me — laid out as a home seller's
+// Home (Explore) · Products · Counter · Chat · Me — laid out as a home seller's
 // Home · Listings · Sell · Chat · Me, so moving up from a free shop changes nothing (Alvin,
 // 30 Nov 2026). Orders is the tab on the right edge of the screen (OrdersTab). Everyone on the
 // team sees all five; the Counter page tells staff without Counter access that they don't have
 // it (as other pages do). The Dashboard opens from "My shop" (Explore's header and Me), Settings
 // from Me. An owner's Chat is Explore's (as a buyer and as the shop); a staff login's, the shop's.
 //   active: 'home' | 'Products' | 'Counter' | 'chats' | 'me' (or null)
-//   rocket: Explore is on screen (its logo turns into a rocket back to the top, scrolled down)
+//   rocket: Explore is on screen (Home turns into a rocket back to the top, scrolled down)
 //   onTab(key, isActive): runs on every tab (the workspace keeps each tab's scroll)
 //   homeClick / meClick: Explore's own Home and Me steps (Back returns to Home)
 //   staff / onStaffMe: a staff login has no Explore, so its Home is the Dashboard and its
@@ -66,7 +66,7 @@ export default function MerchantTabBar({ active = null, onTab, homeClick, meClic
         tabs={[
           { ...(staff
             ? tab('home', t('Home'), House, createPageUrl('Dashboard'))
-            : tab('home', t('Home'), House, '/explore', { click: homeClick })), logo: TAB_LOGO, rocket: rocket && !staff },
+            : tab('home', t('Home'), House, '/explore', { click: homeClick })), rocket: rocket && !staff },
           tab('Products', itemWords(tenant?.seller_type, t).Products, ShoppingBag, createPageUrl('Products'), { pulse: tourActive && !tour.products }),
           { ...tab('chats', t('Chat'), MessageCircle, staff ? createPageUrl('Chats') : '/explore/chats', { click: chatClick }), badge: chatCount },
           staff

@@ -1,13 +1,14 @@
 // A business's navigation on a phone (Alvin, 30 Nov 2026), real Chromium as a 360 px phone with the
 // app's built styles, the real Layout around the shop's pages and the real Explore pages, with a
 // café's stand-in data (Kopi Corner, a business):
-//  - the bottom bar is a home seller's: the Sellio logo (Home) · Products · Counter · Chat · Me,
+//  - the bottom bar is a home seller's: Home · Products · Counter · Chat · Me (Home the house icon
+//    again, 30 Nov 2026, not the Sellio logo),
 //    Chat with its unread count; no chat button at the top any more;
 //  - the shop's own header (Products, Orders) is Explore's 48px row: the bell on one spot everywhere;
 //  - Orders is a tab on the right edge with the count of new orders: on Explore, Products, Chat and
 //    Me, not on Orders; dragged it stays between the header and the bottom bar, the phone remembers
 //    where, a tap opens Orders, and it steps aside while products are being selected;
-//  - scrolled down Explore, the logo turns into a rocket; a tap takes the page back to the top.
+//  - scrolled down Explore, Home turns into a rocket; a tap takes the page back to the top.
 // Screenshots go to SHOTS (a folder), when it is set; SCENES=a,b (scene names) renders only those.
 // Run: npm run build (for the styles), then
 //      node verification/merchant-nav.browser.mjs /tmp/sellio-verification
@@ -238,7 +239,7 @@ const measure = () => {
     bell: box(shown('button[aria-label^="Notifications"]')),
     chatIcon: box(shown('a[aria-label^="Chats"][title]')),
     tabs: bar ? [...bar.querySelectorAll('a')].map((a) => a.textContent.trim() || a.getAttribute('aria-label')) : null,
-    logo: box(shown('[data-testid="tab-logo"] img')),
+    home: { icon: !!shown('[data-testid="tab-home"] svg'), logo: !!shown('nav img') },
     header: box(shown('[data-app-header], [data-testid="explore-header"]')),
     barTop: bar ? Math.round(bar.getBoundingClientRect().top) : null,
     fab: box(shown('[data-testid="orders-tab"]')),
@@ -280,10 +281,10 @@ try {
   const at = (key) => seen[`${prefix}-${key}`];
   const MAIN = ['explore', 'products', 'orders', 'chats', 'me'];
 
-  await check('The bottom bar: the Sellio logo (Home) · Products · Counter · Chat with its count · Me, on every page', async () => {
+  await check('The bottom bar: Home (the house icon) · Products · Counter · Chat with its count · Me, on every page', async () => {
     for (const key of MAIN) {
       assert.deepEqual(at(key).tabs, ['Home', 'Products', 'Counter', '2Chat', 'Me'], key);
-      assert.ok(at(key).logo && at(key).logo.height === 40, `${key}: the logo in the first tab`);
+      assert.deepEqual(at(key).home, { icon: true, logo: false }, `${key}: the house icon in the first tab, no logo`);
     }
   });
   await check('No chat button at the top; the bell on one spot on Explore, Products, Orders, Chat and Me', async () => {
@@ -359,11 +360,11 @@ try {
     await page.waitForTimeout(200);
     assert.notEqual(await page.$eval('[data-testid="orders-tab"]', (el) => getComputedStyle(el).display), 'none', 'back after');
   });
-  await check('Scrolled down Explore the logo turns into a rocket; a tap takes the page to the top and the logo comes back', async () => {
+  await check('Scrolled down Explore Home turns into a rocket; a tap takes the page to the top and Home comes back', async () => {
     await page.goto(`${base}/explore`);
     await page.waitForSelector('[data-testid="item-card"]');
-    const logo = '[data-testid="tab-logo"]';
-    assert.equal(await page.$eval(logo, (el) => el.hasAttribute('data-rocket')), false, 'the logo at the top');
+    const logo = '[data-testid="tab-home"]';
+    assert.equal(await page.$eval(logo, (el) => el.hasAttribute('data-rocket')), false, 'Home at the top');
     await page.evaluate(() => window.scrollTo(0, 1500));
     await page.waitForFunction((s) => document.querySelector(s).hasAttribute('data-rocket'), logo);
     assert.equal(await page.$eval(logo, (el) => el.getAttribute('aria-label')), 'Back to top');
@@ -372,12 +373,12 @@ try {
     await page.waitForFunction((s) => !document.querySelector(s).hasAttribute('data-rocket') && document.querySelector(s).getAttribute('aria-label') === 'Home', logo);
     assert.equal(new URL(page.url()).pathname, '/explore', 'still on Explore');
   });
-  await check('Off Explore the first tab stays the logo, scrolled or not (no rocket on Products)', async () => {
+  await check('Off Explore the first tab stays Home, scrolled or not (no rocket on Products)', async () => {
     await page.goto(`${base}/Products`);
     await page.waitForSelector('[data-reorder-id]');
     await page.evaluate(() => window.scrollTo(0, 2000));
     await page.waitForTimeout(400);
-    assert.equal(await page.$eval('[data-testid="tab-logo"]', (el) => el.hasAttribute('data-rocket')), false);
+    assert.equal(await page.$eval('[data-testid="tab-home"]', (el) => el.hasAttribute('data-rocket')), false);
   });
   console.log(`\n${passed} checks passed`);
   }

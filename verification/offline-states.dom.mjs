@@ -280,7 +280,7 @@ try {
     globalThis.appUserFixture = { id: 'user-1', email: 'owner@kopi.example' };
     const appSource = await readFile('src/App.jsx', 'utf8');
     assert.match(appSource, /<QueryClientProvider client=\{queryClientInstance\}>\s*\{\/\*[^*]*\*\/\}\s*<OfflineKeeper \/>\s*<AppRefreshProvider>/, 'above the pages');
-    assert.match(appSource, /<SonnerToaster \/>\s*\{\/\*[^*]*\*\/\}\s*<ConnectionStatus \/>/, 'the pill on every page');
+    assert.match(appSource, /<IslandToaster \/>\s*\{\/\*[^*]*\*\/\}\s*<ConnectionStatus \/>/, 'the pill on every page, after the toasts');
     passed('Opening offline, the app’s records are there for the first render; signing out removes them');
   }
 

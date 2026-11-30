@@ -3,8 +3,9 @@
 // phone's text at 100%, 115% and 130% — Android's font size setting, tried two ways: the text alone
 // made larger, and everything sized in rem made larger with it. On the Oppo Find N5's cover screen
 // "My shop" wrapped onto two lines (Alvin, 26 Nov 2026). The row stays inside the phone wherever it
-// can fit at all, and the grey "Explore" word shows when the row has room for it and steps aside
-// when it hasn't.
+// can fit at all. Since 30 Nov 2026 the row starts with the location pin (Alvin: "remove the top
+// logo of the Explore and the text and move the pin location to that spot"): it stays whole, at
+// the row's left, beside the buttons.
 // Run: npm run build (for the styles), then
 //      node verification/explore-header.browser.mjs /tmp/sellio-verification
 // EXPLORE_FILE=<path> runs it on another copy of src/pages/Explore.jsx (the version before the fix
@@ -93,16 +94,15 @@ const measure = () => {
   };
   const actions = document.querySelector('[data-testid="explore-top-actions"]') || document.querySelector('header .ml-auto');
   const row = actions.parentElement;
-  const word = [...row.children].find((el) => el.textContent.includes('Explore'));
-  const label = word.querySelector('span') || word;
-  const w = word.getBoundingClientRect();
-  const l = label.getBoundingClientRect();
+  const pin = row.querySelector('[data-testid="explore-location"]');
+  const p = pin.getBoundingClientRect();
   return {
     buttons: [...actions.querySelectorAll('a')].map((a) => ({ text: a.textContent.trim(), lines: lines(a) })),
     rowOverflow: Math.max(0, Math.round(row.scrollWidth - row.clientWidth)),
     rightEdge: Math.round(actions.getBoundingClientRect().right),
     width: window.innerWidth,
-    wordShown: l.width > 0 && l.top >= w.top - 0.5 && l.bottom <= w.bottom + 0.5 && l.right <= w.right + 0.5,
+    pin: { left: Math.round(p.left), right: Math.round(p.right), width: Math.round(p.width), lines: lines(pin) },
+    actionsLeft: Math.round(actions.getBoundingClientRect().left),
   };
 };
 
@@ -115,7 +115,7 @@ try {
     await page.addScriptTag({ content: script });
     for (const who of ['business', 'buyer', 'guest']) {
       await page.evaluate((w) => window.__show(w), who);
-      await page.waitForSelector('header a');
+      await page.waitForSelector('[data-testid="explore-location"]');
       for (const mode of ['text', 'rem']) {
         for (const scale of [1, 1.15, 1.3]) {
           await page.evaluate((text) => { document.getElementById('scale').textContent = text; }, scaleCss(mode, scale));
@@ -132,7 +132,7 @@ try {
 
 if (process.env.VERBOSE) {
   console.table(results.map((r) => ({ who: r.who, width: r.width, mode: r.mode, scale: r.scale,
-    lines: r.buttons.map((b) => `${b.text}:${b.lines}`).join(' '), rowOverflow: r.rowOverflow, rightEdge: r.rightEdge, wordShown: r.wordShown })));
+    lines: r.buttons.map((b) => `${b.text}:${b.lines}`).join(' '), rowOverflow: r.rowOverflow, rightEdge: r.rightEdge, pin: `${r.pin.left}-${r.pin.right}` })));
 }
 
 let passed = 0;
@@ -150,13 +150,9 @@ check('The row stays inside the phone (no sideways overflow, the bell on screen)
   assert.deepEqual(over.map((r) => `${r.who} ${r.width}px ${r.mode} ${r.scale}: overflow ${r.rowOverflow}, right edge ${r.rightEdge}`), []);
 });
 
-check('The grey "Explore" shows when there is room (412 px, normal text) and steps aside when there is not', () => {
-  for (const who of ['business', 'buyer', 'guest']) {
-    const roomy = results.find((r) => r.who === who && r.width === 412 && r.mode === 'text' && r.scale === 1);
-    assert.equal(roomy.wordShown, true, `${who} at 412 px should show "Explore"`);
-  }
-  const tight = results.find((r) => r.who === 'business' && r.width === 320 && r.mode === 'text' && r.scale === 1.3);
-  assert.equal(tight.wordShown, false, 'a business at 320 px with 130% text has no room for "Explore"');
+check('The location pin starts the row, whole, on one line, clear of the buttons (wherever the row fits)', () => {
+  const off = results.filter((r) => fits(r) && !(r.pin.width >= 36 && r.pin.left >= 0 && r.pin.left <= 16 && r.pin.right <= r.actionsLeft && r.pin.lines <= 1));
+  assert.deepEqual(off.map((r) => `${r.who} ${r.width}px ${r.mode} ${r.scale}: pin ${r.pin.left}-${r.pin.right} (${r.pin.lines} lines), buttons from ${r.actionsLeft}`), []);
 });
 
 console.log(`\n${passed} checks passed (${results.length} layouts measured)`);

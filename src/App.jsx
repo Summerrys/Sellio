@@ -1,4 +1,4 @@
-import { Toaster as SonnerToaster } from 'sonner';
+import IslandToaster from '@/components/ui-custom/IslandToaster';
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { pagesConfig } from './pages.config'
@@ -235,7 +235,8 @@ function App() {
             </Routes>
           </Suspense>
         </Router>
-        <SonnerToaster />
+        {/* Every toast: the Island, at the top of the screen (components/ui-custom/IslandToaster.jsx). */}
+        <IslandToaster />
         {/* "You're offline. Reconnecting…" above the bottom bar, on every page. */}
         <ConnectionStatus />
         {/* "Camera is off for Sellio" and the like: why, and Open Settings (src/lib/permissionHelp.js). */}

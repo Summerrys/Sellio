@@ -41,6 +41,7 @@
   "You're all set. Redirecting now...": "一切就绪，正在跳转...",
   "Account created!": "账号已创建！",
   "Welcome back!": "欢迎回来！",
+  "Welcome back, {name}!": "欢迎回来，{name}！",
   "Phone number or password is incorrect.": "手机号码或密码不正确。",
   "Too many wrong passwords for this number. Try again in {wait}, or reset your password.": "这个号码的密码输错太多次。请在 {wait}后重试，或重设密码。",
   "Too many sign-in attempts from this network. Try again in {wait}.": "此网络的登录尝试次数过多。请在 {wait}后重试。",

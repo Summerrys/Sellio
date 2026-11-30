@@ -416,27 +416,20 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
         >
           {/* The same row as the tabs' headers (HeaderRow): the bell in one spot on every tab. */}
           <HeaderRow>
-            {/* In the app, Sellio's home is this page: the logo stays here instead of
-                reloading it and adding a second copy to Back. Websites keep the home link. */}
+            {/* Phones: the location, where the logo and "Explore" were (components/explore/ExploreLocation.jsx).
+                Computers, with no bottom bar, keep the logo: in the app, Sellio's home is this page
+                (the logo stays here instead of reloading it and adding a second copy to Back);
+                websites keep the home link. */}
+            <LocationPin place="top" country={country} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
             {isNativeApp() ? (
-              <Link to="/explore" replace aria-label={t('Sellio home')} className="flex items-center gap-2 flex-shrink-0">
+              <Link to="/explore" replace aria-label={t('Sellio home')} className="hidden md:flex items-center gap-2 flex-shrink-0">
                 <img src={LOGO_URL} alt="Sellio" className="h-9 w-auto object-contain" />
               </Link>
             ) : (
-              <a href="/" aria-label={t('Sellio home')} className="flex items-center gap-2 flex-shrink-0">
+              <a href="/" aria-label={t('Sellio home')} className="hidden md:flex items-center gap-2 flex-shrink-0">
                 <img src={LOGO_URL} alt="Sellio" className="h-9 w-auto object-contain" />
               </a>
             )}
-            {/* The grey "Explore" shows only when the row has room for all of it. On a narrow
-                phone or with the phone's text made larger it steps aside, so the buttons on the
-                right never squeeze ("My shop" wrapped onto two lines on the Oppo Find N5's cover
-                screen, Nov 2026). The zero-width space before it is where the line may break:
-                a word that doesn't fit drops to a second line, which this one-line box hides.
-                The gap after it is the word's own padding (pr-3, with -mr-3 taking back the
-                row's gap), so a hidden word leaves no gap behind and the buttons get the room. */}
-            <span data-testid="explore-word" className="flex-1 min-w-0 -mr-3 h-[1.5em] leading-[1.5em] overflow-hidden text-sm font-semibold text-slate-500 md:hidden">
-              {'\u200b'}<span className="inline-block whitespace-nowrap pr-3">{t('Explore')}</span>
-            </span>
             <ExploreDesktopTabs />
             <HeaderActions data-testid="explore-top-actions">
               {signedIn ? (
@@ -473,8 +466,9 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
               its 44px tap area overhangs the row's padding, so the row keeps its height.
               While searching, Cancel takes its place. */}
           <div className={`px-3 sm:px-4 flex items-center gap-1.5 ${searching ? 'pt-2 pb-1' : 'pt-0.5 pb-0.5'}`}>
+            {/* Computers: the pin beside the search (phones have it at the top left). */}
             {!searching && (
-              <LocationPin country={country} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
+              <LocationPin place="search" country={country} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
             )}
             {/* The ring is the search's colour; the search button sits inside it, on the right. */}
             <div
