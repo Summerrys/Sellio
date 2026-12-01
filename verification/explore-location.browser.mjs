@@ -169,10 +169,10 @@ try {
   where = { country: 'TH', delay: 0, status: 200 };
   await open();
   await page.waitForTimeout(600);
-  await check('Somewhere Sellio isn\'t (Thailand): every country, no code by the pin, "Not found" in the sheet', async () => {
+  await check('Somewhere Sellio isn\'t (Thailand): every country, "All" by the pin, "Not found" in the sheet', async () => {
     const feed = await feedCalls();
     assert.deepEqual(feed.at(-1), ['explore_feed', null]);
-    assert.equal(await code(), null);
+    assert.equal(await code(), 'All');
     assert.deepEqual(await kept(), [null, null]);
     const options = await sheet();
     assert.deepEqual(options[0], ['auto', 'true', 'Not found']);
@@ -217,13 +217,17 @@ try {
   where = { country: 'MY', delay: 6000, status: 200 };
   const started = Date.now();
   await slow.goto(`${base}/explore`);
+  await slow.waitForSelector('[data-testid="explore-location"]', { timeout: 10000 });
+  // (Booleans: a failed assert.equal on an element handle prints the whole of Playwright.)
+  const codeWhileFinding = !!(await slow.$('[data-testid="explore-location-code"]'));
   await slow.waitForSelector('[data-testid="item-card"]', { timeout: 10000 });
   const waited = Date.now() - started;
-  await check('First visit with no answer within 3 seconds: every country, after waiting no longer than that', async () => {
+  await check('First visit with no answer within 3 seconds: nothing by the pin while it waits, then every country ("All"), after waiting no longer than that', async () => {
     assert.ok(waited >= 2500 && waited < 5500, `waited ${waited}ms`);
     const feed = await slow.evaluate(() => window.__calls.filter(([n]) => n === 'explore_feed' || n === 'explore_search').map(([n, a]) => [n, a.p_country ?? null]));
     assert.deepEqual(feed, [['explore_feed', null]]);
-    assert.equal(await slow.$('[data-testid="explore-location-code"]'), null);
+    assert.ok(!codeWhileFinding, 'nothing beside the pin while it is still finding where (not "All", then a code)');
+    assert.equal(await slow.$eval('[data-testid="explore-location-code"]', (el) => el.textContent), 'All', 'then every country: "All"');
   });
   await fresh.close();
 } finally {

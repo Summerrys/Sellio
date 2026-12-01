@@ -247,7 +247,7 @@ try {
   await check('The pin opens the countries at once, "Use my location" ticked to start with (nothing found here: every country)', async () => {
     const options = await page.$$eval('[data-testid="explore-location-sheet"] [role="radio"]', (els) => els.map((el) => [el.textContent.trim(), el.getAttribute('aria-checked')]));
     assert.deepEqual(options, [['Use my locationNot found', 'true'], ['All countries', 'false'], ['SGSingapore', 'false'], ['MYMalaysia', 'false'], ['IDIndonesia', 'false']]);
-    assert.equal(await page.$('[data-testid="explore-location-code"]'), null, 'no code beside the pin for every country');
+    assert.equal(await text('[data-testid="explore-location-code"]'), 'All', '"All" beside the pin for every country');
   });
   const before = { search: (await calls('explore_search')).length, shops: (await calls('explore_shops')).length };
   await page.tap('[data-testid="explore-location-sheet"] [data-option="Malaysia"]');
@@ -290,8 +290,8 @@ try {
   await page.waitForSelector('[data-testid="explore-location-sheet"]');
   await page.tap('[data-testid="explore-location-sheet"] [data-option="all"]');
   await page.waitForTimeout(700);
-  await check('Every country again: no code by the pin, the feed and shops as before (no country sent)', async () => {
-    assert.equal(await page.$('[data-testid="explore-location-code"]'), null);
+  await check('Every country again: "All" by the pin, the feed and shops as before (no country sent)', async () => {
+    assert.equal(await text('[data-testid="explore-location-code"]'), 'All');
     assert.deepEqual((await calls('explore_feed')).at(-1), { p_search: null, p_kind: null, p_limit: 24, p_offset: 0 });
     assert.deepEqual((await calls('explore_shops')).at(-1), { p_limit: 20 });
     assert.equal(await page.evaluate(() => localStorage.getItem('sellio:explore:country')), 'all', 'every country, kept as picked');

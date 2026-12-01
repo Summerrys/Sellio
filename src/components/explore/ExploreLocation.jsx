@@ -14,7 +14,9 @@ import { BRAND_COLOR } from './shared';
 // and searches start there (lib/exploreSearch.js keeps the pick on the device). By default
 // ("make it detect where the location is and immediately show that location items") Explore
 // shows where the visitor is: "Use my location", detected from their connection, every country
-// when that isn't one of Sellio's. The country shown has its code (SG, MY, ID) beside the pin.
+// when that isn't one of Sellio's. The country shown has its code (SG, MY, ID) beside the pin,
+// and every country "All" (Alvin, 1 Dec 2026: it showed the pin alone); nothing while it's
+// still finding where the visitor is, so it doesn't flick from All to SG.
 // On phones the pin has the top left of Explore, where the logo and "Explore" were (Alvin, 30 Nov
 // 2026: "remove the top logo of the Explore and the text and move the pin location to that spot";
 // he picked it as it was, the pin and SG): place="top". On computers, which keep the logo, it
@@ -22,9 +24,11 @@ import { BRAND_COLOR } from './shared';
 
 const countryLabel = (key) => SEARCH_COUNTRIES.find((c) => c.key === key)?.label || SEARCH_COUNTRIES[0].label;
 
-export function LocationPin({ country, onOpen, place = 'search' }) {
+// country: the one Explore shows (null: every country); pending: still finding where the
+// visitor is.
+export function LocationPin({ country, pending = false, onOpen, place = 'search' }) {
   const { t } = useAppText('explore');
-  const code = countryNamed(country)?.code;
+  const code = countryNamed(country)?.code || (pending ? null : t('All'));
   const top = place === 'top';
   // A 44px tap area. Beside the search it overhangs the row's padding, as the cart's does, so
   // the row keeps its height.
@@ -36,11 +40,13 @@ export function LocationPin({ country, onOpen, place = 'search' }) {
       aria-label={t('Location: {place}', { place: t(countryLabel(country)) })}
       data-testid={top ? 'explore-location' : 'explore-location-wide'}
       className={top
-        ? 'md:hidden flex-shrink-0 h-11 min-w-[44px] -ml-1.5 px-1.5 rounded-md inline-flex items-center gap-1 text-[15px] font-bold text-slate-800 hover:bg-white/60 active:opacity-70'
+        ? 'md:hidden h-11 min-w-[44px] -ml-1.5 px-1.5 rounded-md inline-flex items-center gap-1 text-[15px] font-bold text-slate-800 hover:bg-white/60 active:opacity-70'
         : 'hidden md:inline-flex flex-shrink-0 h-11 min-w-[36px] -my-[3px] -ml-1.5 px-1 rounded-md items-center justify-center gap-[2px] text-[13px] font-bold text-slate-800 hover:bg-white/60 active:opacity-70'}
     >
-      <MapPin className="w-[22px] h-[22px]" style={{ color: BRAND_COLOR }} strokeWidth={2.3} aria-hidden="true" />
-      {code && <span data-testid="explore-location-code">{code}</span>}
+      <MapPin className="w-[22px] h-[22px] flex-shrink-0" style={{ color: BRAND_COLOR }} strokeWidth={2.3} aria-hidden="true" />
+      {/* At the top it gives way before the row's buttons do ("Semua" beside "Kedai saya" on a
+          narrow phone with large text): shortened with "…", the pin itself always whole */}
+      {code && <span data-testid="explore-location-code" className="min-w-0 truncate">{code}</span>}
     </button>
   );
 }

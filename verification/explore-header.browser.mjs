@@ -5,7 +5,10 @@
 // "My shop" wrapped onto two lines (Alvin, 26 Nov 2026). The row stays inside the phone wherever it
 // can fit at all. Since 30 Nov 2026 the row starts with the location pin (Alvin: "remove the top
 // logo of the Explore and the text and move the pin location to that spot"): it stays whole, at
-// the row's left, beside the buttons.
+// the row's left, beside the buttons. Since 1 Dec 2026 every country shows "All" beside it
+// (Alvin): "Semua" in Malay and Indonesian, beside the longer buttons there, so the row is tried
+// in each (a phone in Malay or Indonesian gets them by itself), and the pin's word gives way
+// (shortened with "…") rather than the row running off the phone.
 // Run: npm run build (for the styles), then
 //      node verification/explore-header.browser.mjs /tmp/sellio-verification
 // EXPLORE_FILE=<path> runs it on another copy of src/pages/Explore.jsx (the version before the fix
@@ -108,8 +111,8 @@ const measure = () => {
 
 const results = [];
 try {
-  for (const width of [320, 340, 360, 380, 412]) {
-    const context = await browser.newContext({ viewport: { width, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  for (const locale of ['en-SG', 'ms-MY', 'id-ID']) for (const width of [320, 340, 360, 380, 412]) {
+    const context = await browser.newContext({ viewport: { width, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale });
     const page = await context.newPage();
     await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style><style id="scale"></style></head><body><div id="root"></div></body></html>`);
     await page.addScriptTag({ content: script });
@@ -120,7 +123,7 @@ try {
         for (const scale of [1, 1.15, 1.3]) {
           await page.evaluate((text) => { document.getElementById('scale').textContent = text; }, scaleCss(mode, scale));
           await page.waitForTimeout(30);
-          results.push({ who, width, mode, scale, ...(await page.evaluate(measure)) });
+          results.push({ who: `${who} (${locale.slice(0, 2)})`, width, mode, scale, ...(await page.evaluate(measure)) });
         }
       }
     }

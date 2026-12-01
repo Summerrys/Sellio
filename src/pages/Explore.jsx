@@ -321,6 +321,8 @@ const GRADIENT_TEXT = { background: BRAND_GRADIENT, WebkitBackgroundClip: 'text'
 
 function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, hasShop, searching, onSearchStart, onSearchCancel, filters, onFilters, search, country, countryChoice, detected, onCountry, recent = [] }) {
   const { t } = useAppText('explore');
+  // Still finding where the visitor is: nothing beside the pin yet (not "All", then "SG")
+  const countryPending = countryChoice === 'auto' && detected === undefined;
   // Suggestions while typing (ExploreSuggestions), under the search box while it has the focus.
   // A pick, Enter or Escape closes the list until something else is typed.
   const navigate = useNavigate();
@@ -420,7 +422,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
                 Computers, with no bottom bar, keep the logo: in the app, Sellio's home is this page
                 (the logo stays here instead of reloading it and adding a second copy to Back);
                 websites keep the home link. */}
-            <LocationPin place="top" country={country} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
+            <LocationPin place="top" country={country} pending={countryPending} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
             {isNativeApp() ? (
               <Link to="/explore" replace aria-label={t('Sellio home')} className="hidden md:flex items-center gap-2 flex-shrink-0">
                 <img src={LOGO_URL} alt="Sellio" className="h-9 w-auto object-contain" />
@@ -468,7 +470,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
           <div className={`px-3 sm:px-4 flex items-center gap-1.5 ${searching ? 'pt-2 pb-1' : 'pt-0.5 pb-0.5'}`}>
             {/* Computers: the pin beside the search (phones have it at the top left). */}
             {!searching && (
-              <LocationPin place="search" country={country} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
+              <LocationPin place="search" country={country} pending={countryPending} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
             )}
             {/* The ring is the search's colour; the search button sits inside it, on the right. */}
             <div
