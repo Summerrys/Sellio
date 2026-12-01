@@ -132,6 +132,7 @@ try {
         "export { default as TenantContext } from '@/components/tenant/TenantContext';",
         "export { BUSINESS_PLANS } from '@/lib/plans';",
         "export { resetAppTextForTests } from '@/lib/appText';",
+        "export { forgetKeptAnswers } from '@/lib/keptAnswers';",
       ].join('\n'),
     },
     outfile: path.join(tmp, 'referral.mjs'), bundle: true, packages: 'external', format: 'esm', platform: 'node', jsx: 'automatic',
@@ -151,6 +152,10 @@ try {
     return async () => { await act(async () => root.unmount()); host.remove(); document.body.innerHTML = ''; };
   }
   const reset = () => { calls.length = 0; answers = { referral_overview: () => ({ data: OVERVIEW, error: null }) }; globalThis.toasts = []; clipboard.length = 0; tabs.length = 0; referral.forgetReferral();
+    // Each check is a fresh open of the app on a phone of its own: what Me and Refer & earn kept
+    // (lib/keptAnswers.js, and its copies on the phone) and the once-per-open admin check start over.
+    app.forgetKeptAnswers();
+    for (const k of Object.keys(localStorage)) if (k.startsWith('sellio_offline:')) localStorage.removeItem(k);
     // Each check starts as a device's first look at the shop's coins (lib/coinsSeen.js).
     for (const k of Object.keys(localStorage)) if (k.startsWith('sellio:coins-seen:')) localStorage.removeItem(k); };
   const owner = (tenant = {}, extra = {}) => {

@@ -1,5 +1,6 @@
 import { getSupabase } from '@/lib/supabaseClient';
 import { N_ } from '@/lib/appText';
+import { dropKept } from '@/lib/keptAnswers';
 
 // "My purchases": the signed-in buyer's orders from every shop (Supabase: my_purchases,
 // my_purchase_summary, cancel_my_order, claim_my_orders). An order is theirs when it
@@ -41,7 +42,11 @@ export const DATABASE_SAYS = [
 
 export async function cancelMyOrder(orderId) {
   try {
-    return await rpc('cancel_my_order', { p_order_id: orderId });
+    const answer = await rpc('cancel_my_order', { p_order_id: orderId });
+    // My purchases' lists kept from last time (lib/keptAnswers.js) are out of date now.
+    dropKept('purchases:ongoing');
+    dropKept('purchases:past');
+    return answer;
   } catch (e) {
     throw new PurchaseError(e?.message || N_('Couldn’t cancel the order. Please try again.'), e?.hint);
   }

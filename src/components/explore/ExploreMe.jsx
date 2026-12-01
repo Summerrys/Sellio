@@ -5,10 +5,12 @@ import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useTenant } from '@/components/tenant/TenantContext';
 import { rememberReturnPath } from '@/lib/authNavigation';
-import { amIModerator, moderationQueue, ratingReviewQueue, ratingText, shopRatingOverview } from '@/lib/ratings';
+import { moderationQueue, ratingReviewQueue, ratingText, shopRatingOverview } from '@/lib/ratings';
 import { itemWords } from '@/lib/planFeatures';
 import { purchaseSummary } from '@/lib/purchases';
-import { amISellioAdmin, feedbackSummary } from '@/lib/appFeedback';
+import { feedbackSummary } from '@/lib/appFeedback';
+import { useKept } from '@/lib/keptAnswers';
+import { useModerator, useSellioAdmin } from '@/lib/myRoles';
 import { referralOverview } from '@/lib/referral';
 import AccountProfileModal from '@/components/profile/AccountProfileModal';
 import PricingModal from '@/components/subscription/PricingModal';
@@ -75,85 +77,76 @@ export default function ExploreMe() {
   // The saved sign-in can still name a shop this login no longer has (closed or removed, or
   // its access ended); the memberships just read say so.
   const hasShop = !!appUser?.tenant_id && !noStore;
+  // Me's answers below are kept (lib/keptAnswers.js): Me shows the last ones at once, whole, and
+  // loads fresh ones behind them (Alvin, 2 Dec 2026: Me looked as if it was loading every time it
+  // opened, its rows coming in one by one and pushing the page down). On the phone too, so they're
+  // there when the app opens again. A fresh one that fails leaves the last one on screen.
+  const owner = appUser?.id || null;
   // The shop's ratings (its staff who see orders): "4.8 from 12 buyers".
   const canSeeRatings = hasShop && !!tenant?.id && hasPermission('orders.view');
-  const [ratings, setRatings] = useState(null); // the overview, or 'failed'
+  const [ratings, keepRatings] = useKept(owner, canSeeRatings ? `me:ratings:${tenant.id}` : null, { phone: true });
+  const [ratingsFailed, setRatingsFailed] = useState(false);
   useEffect(() => {
     if (!canSeeRatings) return undefined;
     let cancelled = false;
-    shopRatingOverview(tenant.id).then((o) => { if (!cancelled) setRatings(o || {}); })
-      .catch(() => { if (!cancelled) setRatings('failed'); });
+    shopRatingOverview(tenant.id).then((o) => { keepRatings(o || {}); if (!cancelled) setRatingsFailed(false); })
+      .catch(() => { if (!cancelled) setRatingsFailed(true); });
     return () => { cancelled = true; };
-  }, [canSeeRatings, tenant?.id]);
+  }, [canSeeRatings, tenant?.id, keepRatings]);
   let ratingLine = null;
-  if (ratings === 'failed') ratingLine = t('See what buyers think');
-  else if (ratings) {
+  if (ratings) {
     const count = Number(ratings.rating_count) || 0;
     const vars = { rating: ratingText(ratings.rating), count, week: ratings.last_7_days };
     if (!count) ratingLine = t('No ratings yet');
     else if (count === 1) ratingLine = ratings.last_7_days ? t('{rating} from 1 buyer · {week} this week', vars) : t('{rating} from 1 buyer', vars);
     else ratingLine = ratings.last_7_days ? t('{rating} from {count} buyers · {week} this week', vars) : t('{rating} from {count} buyers', vars);
-  }
+  } else if (ratingsFailed) ratingLine = t('See what buyers think');
 
   // My purchases: "2 on the way".
-  const [onTheWay, setOnTheWay] = useState(null);
+  const [onTheWay, keepOnTheWay] = useKept(owner, appUser ? 'me:purchases' : null, { phone: true });
   useEffect(() => {
-    if (!appUser) return undefined;
-    let cancelled = false;
-    purchaseSummary().then((s) => { if (!cancelled) setOnTheWay(Number(s?.ongoing) || 0); })
-      .catch(() => { if (!cancelled) setOnTheWay(0); });
-    return () => { cancelled = true; };
-  }, [appUser]);
+    if (!appUser) return;
+    purchaseSummary().then((s) => keepOnTheWay(Number(s?.ongoing) || 0)).catch(() => { /* the last count stands */ });
+  }, [appUser, keepOnTheWay]);
   const purchasesLine = onTheWay ? t('{count} on the way', { count: onTheWay }) : null;
 
-  // Sellio's moderators: ratings on hold and reported comments waiting for them.
-  const [toCheck, setToCheck] = useState(null); // { held, reported } for a moderator
+  // Sellio's moderators: ratings on hold and reported comments waiting for them. The row shows
+  // as soon as Sellio says they're one (lib/myRoles.js); the counts follow.
+  const moderator = useModerator(appUser) === true;
+  const [toCheck, keepToCheck] = useKept(owner, moderator ? 'me:to-check' : null, { phone: true }); // { held, reported }
   useEffect(() => {
-    if (!appUser) return undefined;
-    let cancelled = false;
-    amIModerator().then(async (yes) => {
-      if (!yes || cancelled) return;
-      const count = (load) => load(0, 100).then((list) => list.length).catch(() => null);
-      const [held, reported] = await Promise.all([count(ratingReviewQueue), count(moderationQueue)]);
-      if (!cancelled) setToCheck({ held, reported });
+    if (!moderator) return;
+    const count = (load) => load(0, 100).then((list) => list.length).catch(() => null);
+    Promise.all([count(ratingReviewQueue), count(moderationQueue)]).then(([held, reported]) => {
+      keepToCheck((last) => ({ held: held ?? last?.held ?? null, reported: reported ?? last?.reported ?? null }));
     });
-    return () => { cancelled = true; };
-  }, [appUser]);
+  }, [moderator, keepToCheck]);
   // Sellio's admins: how people rate the Sellio app (Admin → Feedback), and 1–3★ ones not done yet.
-  const [appFeedback, setAppFeedback] = useState(null); // { lowOpen } for an admin
-  const [sellioAdmin, setSellioAdmin] = useState(false);
+  const sellioAdmin = useSellioAdmin(appUser) === true;
+  const [lowOpen, keepLowOpen] = useKept(owner, sellioAdmin ? 'me:feedback-low' : null, { phone: true });
   useEffect(() => {
-    if (!appUser) return undefined;
-    let cancelled = false;
-    amISellioAdmin().then(async (yes) => {
-      if (!yes || cancelled) return;
-      setSellioAdmin(true);
-      const lowOpen = await feedbackSummary().then((s) => Number(s?.low_open) || 0).catch(() => null);
-      if (!cancelled) setAppFeedback({ lowOpen });
-    });
-    return () => { cancelled = true; };
-  }, [appUser]);
-  const feedbackLine = !appFeedback ? null
-    : appFeedback.lowOpen === 1 ? t('1 low rating to look at')
-      : appFeedback.lowOpen > 1 ? t('{count} low ratings to look at', { count: appFeedback.lowOpen })
+    if (!sellioAdmin) return;
+    feedbackSummary().then((s) => keepLowOpen(Number(s?.low_open) || 0)).catch(() => { /* the last count stands */ });
+  }, [sellioAdmin, keepLowOpen]);
+  const feedbackLine = !sellioAdmin ? null
+    : lowOpen === 1 ? t('1 low rating to look at')
+      : lowOpen > 1 ? t('{count} low ratings to look at', { count: lowOpen })
         : t('How people rate the Sellio app');
   // Refer & earn (/refer): every shop's owner, free home shops too (Alvin, 24 Nov 2026). The shop
   // card's stub shows the shop's code (referral_overview makes it the first time), NEW until
   // someone joins.
   const canRefer = hasShop && !!isOwner && !!tenant?.id;
-  const [referral, setReferral] = useState(null); // referral_overview's answer
+  const [referral, keepReferral] = useKept(owner, canRefer ? `me:referral:${tenant.id}` : null, { phone: true }); // referral_overview's answer
   useEffect(() => {
-    if (!canRefer) { setReferral(null); return undefined; }
-    let cancelled = false;
-    referralOverview(tenant.id).then((answer) => { if (!cancelled) setReferral(answer || null); })
-      .catch(() => { if (!cancelled) setReferral(null); });
-    return () => { cancelled = true; };
-  }, [canRefer, tenant?.id]);
-  const showRefer = !!referral?.code;
-  const referralNew = !!referral && !(Number(referral.invited?.waiting) + Number(referral.invited?.sellers) + Number(referral.invited?.businesses) > 0);
+    if (!canRefer) return;
+    referralOverview(tenant.id).then((answer) => keepReferral(answer || null)).catch(() => { /* the last one stands */ });
+  }, [canRefer, tenant?.id, keepReferral]);
+  const showRefer = canRefer && !!referral?.code;
+  const referralNew = showRefer && !(Number(referral.invited?.waiting) + Number(referral.invited?.sellers) + Number(referral.invited?.businesses) > 0);
   let moderation = null;
-  if (toCheck) {
-    const { held, reported } = toCheck;
+  if (moderator) {
+    const held = toCheck?.held ?? null;
+    const reported = toCheck?.reported ?? null;
     const parts = [
       held ? t('{count} on hold', { count: held }) : '',
       reported ? (reported === 1 ? t('1 reported comment') : t('{count} reported comments', { count: reported })) : '',
@@ -244,7 +237,7 @@ export default function ExploreMe() {
               )}
               {feedbackLine && (
                 <div className="border-t border-slate-100">
-                  <Row to="/admin/feedback" icon={MessageSquareHeart} label={t('App feedback')} detail={feedbackLine} pulse={appFeedback.lowOpen > 0} />
+                  <Row to="/admin/feedback" icon={MessageSquareHeart} label={t('App feedback')} detail={feedbackLine} pulse={lowOpen > 0} />
                 </div>
               )}
               {sellioAdmin && (

@@ -4,7 +4,9 @@ import { Check, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { showError } from '@/lib/plainError';
 import { useAppUser } from '@/lib/AppUserContext';
-import { HOLD_REASONS, REPORT_REASONS, amIModerator, moderateComment, moderationQueue, ratingReviewQueue, reviewRating } from '@/lib/ratings';
+import { HOLD_REASONS, REPORT_REASONS, moderateComment, moderationQueue, ratingReviewQueue, reviewRating } from '@/lib/ratings';
+import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
+import { useModeratorPage } from '@/lib/myRoles';
 import { Stars } from '@/components/ratings/RatingParts';
 import ExploreTabBar, { TAB_BAR_SPACE } from './ExploreTabBar';
 import { formatPrice, storeUrl, timeAgo } from './shared';
@@ -198,11 +200,20 @@ function Empty({ title, children, testId }) {
   );
 }
 
+// What the page showed last time (lib/keptAnswers.js): opened again, it shows that at once and
+// loads fresh lists behind it (Alvin, 2 Dec 2026). Kept while the app is open, not on the phone.
+const KEPT = 'moderation';
+
 export default function ExploreModeration() {
   const { appUser } = useAppUser() || {};
-  const [state, setState] = useState('loading'); // loading | ready | error | denied
-  const [held, setHeld] = useState([]);
-  const [items, setItems] = useState([]);
+  const owner = appUser?.id || null;
+  // Sellio's moderators only (the database checks again on every call). The page checks each time
+  // it opens; the last answer counts meanwhile (lib/myRoles.js), so the lists load straight away.
+  const moderator = useModeratorPage(appUser);
+  const [first] = useState(() => (moderator === true ? keptAnswer(owner, KEPT) : undefined)); // { held, items }
+  const [state, setState] = useState(first ? 'ready' : 'loading'); // loading | ready | error | denied
+  const [held, setHeld] = useState(first?.held ?? []);
+  const [items, setItems] = useState(first?.items ?? []);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -212,19 +223,29 @@ export default function ExploreModeration() {
   }, []);
 
   useEffect(() => {
-    if (!appUser) { setState('denied'); return undefined; }
+    if (moderator === null) { setState('loading'); return undefined; }
+    if (!moderator) { setState('denied'); return undefined; }
     let cancelled = false;
-    (async () => {
-      if (!(await amIModerator())) { if (!cancelled) setState('denied'); return; }
-      try {
-        const [onHold, reported] = await Promise.all([ratingReviewQueue(0, 100), moderationQueue(0, 100)]);
-        if (!cancelled) { setHeld(onHold); setItems(reported); setState('ready'); }
-      } catch {
-        if (!cancelled) setState('error');
-      }
-    })();
+    Promise.all([ratingReviewQueue(0, 100), moderationQueue(0, 100)]).then(([onHold, reported]) => {
+      keepAnswer(owner, KEPT, { held: onHold, items: reported });
+      // Me's "1 on hold · 2 reported comments" follows.
+      keepAnswer(owner, 'me:to-check', { held: onHold.length, reported: reported.length }, { phone: true });
+      if (!cancelled) { setHeld(onHold); setItems(reported); setState('ready'); }
+    }, () => {
+      // Fresh lists that fail leave the last ones on screen.
+      if (!cancelled) setState((now) => (now === 'ready' ? now : 'error'));
+    });
     return () => { cancelled = true; };
-  }, [appUser, reloadKey]);
+  }, [moderator, reloadKey, owner]);
+
+  // One dealt with: gone from the list on screen, the kept one and Me's count.
+  const dealtWith = (list, id) => {
+    const drop = (rows) => rows.filter((x) => x.rating_id !== id);
+    if (list === 'held') setHeld(drop); else setItems(drop);
+    keepAnswer(owner, KEPT, (last) => (last ? { ...last, [list]: drop(last[list] || []) } : last));
+    const count = list === 'held' ? 'held' : 'reported';
+    keepAnswer(owner, 'me:to-check', (last) => (last?.[count] > 0 ? { ...last, [count]: last[count] - 1 } : last), { phone: true });
+  };
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -256,7 +277,7 @@ export default function ExploreModeration() {
             {held.length === 0 ? (
               <Empty title="No ratings on hold" testId="held-empty">Ratings that look suspicious show up here.</Empty>
             ) : held.map((item) => (
-              <HeldRating key={item.rating_id} item={item} onDone={(id) => setHeld((prev) => prev.filter((x) => x.rating_id !== id))} />
+              <HeldRating key={item.rating_id} item={item} onDone={(id) => dealtWith('held', id)} />
             ))}
 
             <div className="pt-3">
@@ -269,7 +290,7 @@ export default function ExploreModeration() {
             {items.length === 0 ? (
               <Empty title="Nothing to review" testId="moderation-empty">Reported comments show up here.</Empty>
             ) : items.map((item) => (
-              <ReportedComment key={item.rating_id} item={item} onDone={(id) => setItems((prev) => prev.filter((x) => x.rating_id !== id))} />
+              <ReportedComment key={item.rating_id} item={item} onDone={(id) => dealtWith('items', id)} />
             ))}
           </>
         )}

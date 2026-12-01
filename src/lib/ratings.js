@@ -172,14 +172,16 @@ export async function reportComment(ratingId, reason, details) {
 }
 
 // ── Sellio's moderators ──
-export async function amIModerator() {
+// orNull: null when it couldn't be checked (offline, a failed call), for a caller that keeps the
+// last answer (lib/myRoles.js); false otherwise.
+export async function amIModerator({ orNull = false } = {}) {
   try {
     const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('am_i_moderator');
     if (error) throw error;
     return data === true;
   } catch {
-    return false;
+    return orNull ? null : false;
   }
 }
 

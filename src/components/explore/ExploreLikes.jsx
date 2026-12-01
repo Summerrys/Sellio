@@ -4,7 +4,8 @@ import { Heart, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppUser } from '@/lib/AppUserContext';
 import { rememberReturnPath } from '@/lib/authNavigation';
-import { likeErrorMessage, myLikedListings, needsSignIn, setListingLike } from '@/lib/likes';
+import { MY_LIKES_KEPT, likeErrorMessage, myLikedListings, needsSignIn, setListingLike } from '@/lib/likes';
+import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
 import ExploreTabBar, { TAB_BAR_SPACE } from './ExploreTabBar';
 import { BRAND_GRADIENT, ExploreTabHeader, ItemImage, formatPrice, listingUrl } from './shared';
 import { useAppText } from '@/lib/appText';
@@ -62,9 +63,14 @@ function LikedCard({ row, onUnlike }) {
 export default function ExploreLikes() {
   const { t, textKey } = useAppText('explore');
   const { appUser } = useAppUser() || {};
-  const [rows, setRows] = useState([]);
-  const [state, setState] = useState('loading'); // loading | ready | error | signin
-  const [hasMore, setHasMore] = useState(false);
+  // What the page showed last time (lib/keptAnswers.js): opened again, it shows that at once and
+  // loads a fresh list behind it (Alvin, 2 Dec 2026). Kept while the app is open; a like or unlike
+  // made anywhere else drops it (lib/likes.js), so the list on screen is never one out of date.
+  const owner = appUser?.id || null;
+  const [first] = useState(() => (appUser ? keptAnswer(owner, MY_LIKES_KEPT) : undefined)); // { rows, hasMore }
+  const [rows, setRows] = useState(first?.rows ?? []);
+  const [state, setState] = useState(first ? 'ready' : 'loading'); // loading | ready | error | signin
+  const [hasMore, setHasMore] = useState(!!first?.hasMore);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -80,20 +86,23 @@ export default function ExploreLikes() {
     setState((s) => (s === 'ready' ? s : 'loading'));
     myLikedListings(0, PAGE)
       .then((list) => {
+        const view = { rows: list || [], hasMore: (list || []).length === PAGE };
+        keepAnswer(owner, MY_LIKES_KEPT, view);
         if (cancelled) return;
-        setRows(list || []);
-        setHasMore((list || []).length === PAGE);
+        setRows(view.rows);
+        setHasMore(view.hasMore);
         setState('ready');
       })
       .catch((e) => {
         if (cancelled) return;
         console.warn('Likes failed to load:', e?.message || e);
-        // Signed out, or the sign-in has run out: ask to log in again.
+        // Signed out, or the sign-in has run out: ask to log in again. Otherwise a list already
+        // on screen stays.
         const signedOut = e?.code === '42501' || needsSignIn(e) || /^PGRST30/.test(String(e?.code || ''));
-        setState(signedOut ? 'signin' : 'error');
+        setState((s) => (signedOut ? 'signin' : s === 'ready' ? s : 'error'));
       });
     return () => { cancelled = true; };
-  }, [appUser, reloadKey]);
+  }, [appUser, reloadKey, owner]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -117,9 +126,11 @@ export default function ExploreLikes() {
   };
 
   const unlike = async (row) => {
+    const left = rows.filter((r) => r.product_id !== row.product_id);
     setRows((prev) => prev.filter((r) => r.product_id !== row.product_id));
     try {
       await setListingLike(row.product_id, false);
+      keepAnswer(owner, MY_LIKES_KEPT, { rows: left.slice(0, PAGE), hasMore: hasMore || left.length > PAGE });
       toast(t('Removed from My likes'), { action: { label: t('Undo'), onClick: () => relike(row) } });
     } catch (e) {
       reload();

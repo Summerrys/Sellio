@@ -9,6 +9,7 @@ import { exploreItem } from '@/lib/chat';
 import { buyerStatusLabel, formatShopDate, shopMethod } from '@/lib/shopSelling';
 import { myOrderRatings, removeMyComment } from '@/lib/ratings';
 import { cancelMyOrder, claimDeviceOrders, fetchPurchase, fetchPurchases } from '@/lib/purchases';
+import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
 import { mapLinkProps } from '@/lib/nativeApp';
 import { fetchMyHandover, handoverMethod } from '@/lib/handover';
 import { fetchMyPackingPhoto, photoLinks } from '@/lib/packingPhoto';
@@ -194,10 +195,15 @@ export default function ExplorePurchases() {
   const { t, textKey } = useAppText('explore');
   const navigate = useNavigate();
   const { appUser } = useAppUser() || {};
+  // What each list showed last time (lib/keptAnswers.js): opened again, it shows that at once and
+  // loads a fresh one behind it (Alvin, 2 Dec 2026). Kept while the app is open, not on the phone.
+  const owner = appUser?.id || null;
+  const keptFor = (which) => (appUser ? keptAnswer(owner, `purchases:${which}`) : undefined); // { rows, hasMore }
+  const [first] = useState(() => keptFor('ongoing'));
   const [box, setBox] = useState('ongoing');
-  const [rows, setRows] = useState([]);
-  const [state, setState] = useState('loading'); // loading | ready | error | signin
-  const [hasMore, setHasMore] = useState(false);
+  const [rows, setRows] = useState(first?.rows ?? []);
+  const [state, setState] = useState(first ? 'ready' : 'loading'); // loading | ready | error | signin
+  const [hasMore, setHasMore] = useState(!!first?.hasMore);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [claimable, setClaimable] = useState(0);
@@ -215,6 +221,7 @@ export default function ExplorePurchases() {
     setState((s) => (s === 'ready' ? s : 'loading'));
     fetchPurchases(box, 0, PAGE)
       .then((list) => {
+        keepAnswer(owner, `purchases:${box}`, { rows: list, hasMore: list.length === PAGE });
         if (cancelled) return;
         setRows(list);
         setHasMore(list.length === PAGE);
@@ -223,10 +230,11 @@ export default function ExplorePurchases() {
       .catch((e) => {
         if (cancelled) return;
         console.warn('Purchases failed to load:', e?.message || e);
-        setState(e?.code === '42501' ? 'signin' : 'error');
+        // A list already on screen (this one's, from last time) stays.
+        setState((s) => (e?.code === '42501' ? 'signin' : s === 'ready' ? s : 'error'));
       });
     return () => { cancelled = true; };
-  }, [appUser, box, reloadKey]);
+  }, [appUser, box, reloadKey, owner]);
 
   // Orders placed on this phone before logging in.
   useEffect(() => {
@@ -262,7 +270,14 @@ export default function ExplorePurchases() {
     setClaiming(false);
   };
 
-  const pick = (next) => { if (next !== box) { setBox(next); setRows([]); setState('loading'); } };
+  const pick = (next) => {
+    if (next === box) return;
+    const last = keptFor(next);
+    setBox(next);
+    setRows(last?.rows ?? []);
+    setHasMore(!!last?.hasMore);
+    setState(last ? 'ready' : 'loading');
+  };
 
   return (
     <div className="min-h-screen bg-slate-50" data-testid="purchases-page">

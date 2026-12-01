@@ -4,6 +4,10 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { englishText, N_ } from '@/lib/appText';
+import { dropKept } from '@/lib/keptAnswers';
+
+// My likes' list as it was last shown (components/explore/ExploreLikes.jsx; lib/keptAnswers.js).
+export const MY_LIKES_KEPT = 'likes';
 
 async function call(name, args) {
   const supabase = await getSupabase();
@@ -47,6 +51,8 @@ export function useKnownLike(productId) {
 export async function setListingLike(productId, liked) {
   const result = await call('set_listing_like', { p_product_id: productId, p_liked: !!liked });
   noteLikes(productId, { liked: !!result?.liked, likes: Number(result?.likes) || 0 });
+  // My likes' list kept from last time (lib/keptAnswers.js) is out of date now.
+  dropKept(MY_LIKES_KEPT);
   return result;
 }
 

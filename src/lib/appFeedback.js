@@ -169,11 +169,13 @@ async function rpc(name, args) {
   return data;
 }
 
-export async function amISellioAdmin() {
+// orNull: null when it couldn't be checked (offline, a failed call), for a caller that keeps the
+// last answer (lib/myRoles.js); false otherwise.
+export async function amISellioAdmin({ orNull = false } = {}) {
   try {
     return (await rpc('am_i_sellio_admin')) === true;
   } catch {
-    return false;
+    return orNull ? null : false;
   }
 }
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Loader2, Mail, MessageCircle, Phone, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { showError } from '@/lib/plainError';
@@ -6,7 +6,9 @@ import { useAppUser } from '@/lib/AppUserContext';
 import { useAppRefreshHandler } from '@/lib/AppRefreshContext';
 import { outsideLinkProps } from '@/lib/nativeApp';
 import { whatsappLink } from '@/lib/shopSelling';
-import { FEEDBACK_TOPICS, amISellioAdmin, feedbackList, feedbackSummary, markFeedback, noteTestPhone } from '@/lib/appFeedback';
+import { FEEDBACK_TOPICS, feedbackList, feedbackSummary, markFeedback, noteTestPhone } from '@/lib/appFeedback';
+import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
+import { useSellioAdminPage } from '@/lib/myRoles';
 import ExploreTabBar, { TAB_BAR_SPACE } from '@/components/explore/ExploreTabBar';
 import { AppRatingSheet, STAR_GOLD, THEME, THEME_TINT } from './AppRatingPrompt';
 import { timeAgo } from '@/components/explore/shared';
@@ -177,14 +179,26 @@ function FeedbackCard({ item, onMarked }) {
   );
 }
 
+// What the page showed last time, for each list (lib/keptAnswers.js): opened again, it shows that
+// at once and loads a fresh one behind it (Alvin, 2 Dec 2026: Me's pages looked as if they were
+// loading every time). Kept while the app is open, not on the phone.
+const viewKey = (filter, includeTest) => `admin:feedback:${filter}:${includeTest ? 'tests' : 'real'}`;
+
 export default function AppFeedbackInbox() {
   const { appUser } = useAppUser() || {};
-  const [state, setState] = useState('loading'); // loading | ready | error | denied
-  const [summary, setSummary] = useState(null);
+  const owner = appUser?.id || null;
+  const account = String(appUser?.email || '').trim().toLowerCase(); // for Preview the question
+  // Sellio's admins only (the database checks again on every call). The page checks each time it
+  // opens; the last answer counts meanwhile (lib/myRoles.js), so the list loads straight away.
+  const admin = useSellioAdminPage(appUser);
+  const [first] = useState(() => (admin === true ? keptAnswer(owner, viewKey('all', false)) : undefined));
+  const shown = useRef(first ? viewKey('all', false) : null); // which list is on screen
+  const [state, setState] = useState(first ? 'ready' : 'loading'); // loading | ready | error | denied
+  const [summary, setSummary] = useState(first?.summary ?? null);
   const [filter, setFilter] = useState('all');
   const [includeTest, setIncludeTest] = useState(false);
-  const [items, setItems] = useState([]);
-  const [more, setMore] = useState(false);
+  const [items, setItems] = useState(first?.items ?? []);
+  const [more, setMore] = useState(!!first?.more);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [previewing, setPreviewing] = useState(false);
@@ -195,39 +209,44 @@ export default function AppFeedbackInbox() {
     return () => { document.title = previous; };
   }, []);
 
-  // Sellio's admins only (the database checks again on every call). This phone's answers become tests.
-  const account = String(appUser?.email || '').trim().toLowerCase();
-  const [admin, setAdmin] = useState(null); // null while checking
-  useEffect(() => {
-    if (!account) { setAdmin(false); return undefined; }
-    let cancelled = false;
-    setAdmin(null);
-    amISellioAdmin().then((yes) => {
-      if (cancelled) return;
-      setAdmin(yes);
-      if (yes) noteTestPhone();
-    });
-    return () => { cancelled = true; };
-  }, [account]);
+  // This phone's answers become tests.
+  useEffect(() => { if (admin) noteTestPhone(); }, [admin]);
+
+  // Me's "2 low ratings to look at" follows what this page sees.
+  const tellMe = useCallback((answer) => {
+    if (answer) keepAnswer(owner, 'me:feedback-low', Number(answer.low_open) || 0, { phone: true });
+  }, [owner]);
+
+  const show = useCallback((key, view) => {
+    shown.current = key;
+    setSummary(view.summary);
+    setItems(view.items);
+    setMore(view.more);
+    setState('ready');
+  }, []);
 
   useEffect(() => {
     if (admin === null) { setState('loading'); return undefined; }
     if (!admin) { setState('denied'); return undefined; }
+    const key = viewKey(filter, includeTest);
+    const last = keptAnswer(owner, key);
+    if (last && shown.current !== key) show(key, last); // that list as it was last time, at once
     let cancelled = false;
     (async () => {
       try {
         const [nextSummary, list] = await Promise.all([feedbackSummary({ includeTest }), feedbackList({ filter, includeTest, limit: PAGE })]);
         if (cancelled) return;
-        setSummary(nextSummary);
-        setItems(list);
-        setMore(list.length === PAGE);
-        setState('ready');
+        const view = { summary: nextSummary, items: list, more: list.length === PAGE };
+        show(key, view);
+        keepAnswer(owner, key, view);
+        if (!includeTest) tellMe(nextSummary);
       } catch {
-        if (!cancelled) setState('error');
+        // A fresh list that fails leaves this list's last one on screen.
+        if (!cancelled && shown.current !== key) setState('error');
       }
     })();
     return () => { cancelled = true; };
-  }, [admin, filter, includeTest, reloadKey]);
+  }, [admin, filter, includeTest, reloadKey, owner, show, tellMe]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   useAppRefreshHandler(reload);
@@ -247,10 +266,13 @@ export default function AppFeedbackInbox() {
   };
 
   const onMarked = (id, status) => {
-    setItems((now) => (filter === 'open' && status === 'done'
-      ? now.filter((i) => i.id !== id)
-      : now.map((i) => (i.id === id ? { ...i, status } : i))));
-    feedbackSummary({ includeTest }).then(setSummary).catch(() => {});
+    const change = (list) => (filter === 'open' && status === 'done'
+      ? list.filter((i) => i.id !== id)
+      : list.map((i) => (i.id === id ? { ...i, status } : i)));
+    setItems(change);
+    // The kept list too, so it isn't back the way it was next time.
+    keepAnswer(owner, viewKey(filter, includeTest), (last) => (last ? { ...last, items: change(last.items) } : last));
+    feedbackSummary({ includeTest }).then((next) => { setSummary(next); if (!includeTest) tellMe(next); }).catch(() => {});
   };
 
   const byStars = summary?.by_stars || {};

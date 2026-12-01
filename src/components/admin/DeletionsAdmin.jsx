@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, RefreshCw, Store, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppUser } from '@/lib/AppUserContext';
-import { amISellioAdmin } from '@/lib/appFeedback';
+import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
+import { useSellioAdminPage } from '@/lib/myRoles';
 import { ACTION_ERRORS, daysUntil, deletionAction, deletionRequests } from '@/lib/adminDeletions';
 import ExploreTabBar, { TAB_BAR_SPACE } from '@/components/explore/ExploreTabBar';
 
@@ -160,12 +161,19 @@ function DoneCard({ item, busy, onAct }) {
   );
 }
 
+// What the page showed last time (lib/keptAnswers.js): opened again, it shows that at once and
+// loads a fresh list behind it (Alvin, 2 Dec 2026). Kept while the app is open, not on the phone.
+const KEPT = 'admin:deletions';
+
 export default function DeletionsAdmin() {
   const { appUser } = useAppUser() || {};
-  const account = String(appUser?.email || '').trim().toLowerCase();
-  const [admin, setAdmin] = useState(null); // null while checking
-  const [state, setState] = useState('loading'); // loading | denied | error | ready
-  const [items, setItems] = useState([]);
+  const owner = appUser?.id || null;
+  // Sellio's admins only (the database checks again on every call). The page checks each time it
+  // opens; the last answer counts meanwhile (lib/myRoles.js), so the list loads straight away.
+  const admin = useSellioAdminPage(appUser);
+  const [first] = useState(() => (admin === true ? keptAnswer(owner, KEPT) : undefined));
+  const [state, setState] = useState(first ? 'ready' : 'loading'); // loading | denied | error | ready
+  const [items, setItems] = useState(first ?? []);
   const [busyId, setBusyId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -176,21 +184,19 @@ export default function DeletionsAdmin() {
   }, []);
 
   useEffect(() => {
-    if (!account) { setAdmin(false); return undefined; }
-    let cancelled = false;
-    setAdmin(null);
-    amISellioAdmin().then((yes) => { if (!cancelled) setAdmin(yes); });
-    return () => { cancelled = true; };
-  }, [account]);
-
-  useEffect(() => {
     if (admin === null) { setState('loading'); return undefined; }
     if (!admin) { setState('denied'); return undefined; }
     let cancelled = false;
-    setState('loading');
-    deletionRequests().then((list) => { if (!cancelled) { setItems(list); setState('ready'); } }, () => { if (!cancelled) setState('error'); });
+    setState((now) => (now === 'ready' ? now : 'loading'));
+    deletionRequests().then((list) => {
+      keepAnswer(owner, KEPT, list);
+      if (!cancelled) { setItems(list); setState('ready'); }
+    }, () => {
+      // A fresh list that fails leaves the last one on screen.
+      if (!cancelled) setState((now) => (now === 'ready' ? now : 'error'));
+    });
     return () => { cancelled = true; };
-  }, [admin, reloadKey]);
+  }, [admin, reloadKey, owner]);
 
   const act = useCallback(async (action, item, extra, done) => {
     if (busyId) return;
@@ -207,13 +213,15 @@ export default function DeletionsAdmin() {
       } else {
         toast.error(ACTION_ERRORS[answer?.code] || ACTION_ERRORS.unavailable);
       }
-      setItems(await deletionRequests());
+      const list = await deletionRequests();
+      setItems(list);
+      keepAnswer(owner, KEPT, list);
     } catch {
       toast.error(ACTION_ERRORS.unavailable);
     } finally {
       setBusyId(null);
     }
-  }, [busyId]);
+  }, [busyId, owner]);
 
   const waiting = items.filter((i) => WAITING.has(i.status));
   const done = items.filter((i) => !WAITING.has(i.status));

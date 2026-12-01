@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Coins, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppUser } from '@/lib/AppUserContext';
-import { amISellioAdmin } from '@/lib/appFeedback';
+import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
+import { useSellioAdminPage } from '@/lib/myRoles';
 import { coinsAdminOverview, coinsAdminSave } from '@/lib/referral';
 import { Switch } from '@/components/ui/switch';
 import ExploreTabBar, { TAB_BAR_SPACE } from '@/components/explore/ExploreTabBar';
@@ -47,16 +48,30 @@ function Field({ id, value, onChange, invalid, width = 'w-24' }) {
   );
 }
 
+// The fields' text for an answer.
+const rulesFrom = (answer) => Object.fromEntries(RULES.map((r) => [r.key, String(answer?.settings?.[r.key] ?? '')]));
+const itemsFrom = (answer) => Object.fromEntries((answer?.items || []).map((i) => [i.id, { price: String(i.price), active: !!i.active }]));
+// What the page showed last time (lib/keptAnswers.js): opened again, it shows that at once and
+// loads fresh numbers behind it (Alvin, 2 Dec 2026). Kept while the app is open.
+const KEPT = 'admin:coins';
+
 export default function CoinsAdmin() {
   const { appUser } = useAppUser() || {};
-  const account = String(appUser?.email || '').trim().toLowerCase();
-  const [admin, setAdmin] = useState(null); // null while checking
-  const [state, setState] = useState('loading'); // loading | denied | error | ready
-  const [data, setData] = useState(null); // coins_admin_overview's answer
-  const [rules, setRules] = useState({}); // key → text in the field
-  const [items, setItems] = useState({}); // id → { price: text, active }
+  const owner = appUser?.id || null;
+  // Sellio's admins only (the database checks again on every call). The page checks each time it
+  // opens; the last answer counts meanwhile (lib/myRoles.js), so the numbers load straight away.
+  const admin = useSellioAdminPage(appUser);
+  const [first] = useState(() => (admin === true ? keptAnswer(owner, KEPT) : undefined));
+  const [state, setState] = useState(first ? 'ready' : 'loading'); // loading | denied | error | ready
+  const [data, setData] = useState(first ?? null); // coins_admin_overview's answer
+  const [rules, setRules] = useState(() => rulesFrom(first)); // key → text in the field
+  const [items, setItems] = useState(() => itemsFrom(first)); // id → { price: text, active }
   const [saving, setSaving] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // A field changed since the numbers on screen came: fresh numbers don't overwrite it.
+  const edited = useRef(false);
+  const editRules = (change) => { edited.current = true; setRules(change); };
+  const editItems = (change) => { edited.current = true; setItems(change); };
 
   useEffect(() => {
     const previous = document.title;
@@ -64,28 +79,29 @@ export default function CoinsAdmin() {
     return () => { document.title = previous; };
   }, []);
 
-  useEffect(() => {
-    if (!account) { setAdmin(false); return undefined; }
-    let cancelled = false;
-    setAdmin(null);
-    amISellioAdmin().then((yes) => { if (!cancelled) setAdmin(yes); });
-    return () => { cancelled = true; };
-  }, [account]);
-
   const show = useCallback((answer) => {
+    edited.current = false;
     setData(answer);
-    setRules(Object.fromEntries(RULES.map((r) => [r.key, String(answer?.settings?.[r.key] ?? '')])));
-    setItems(Object.fromEntries((answer?.items || []).map((i) => [i.id, { price: String(i.price), active: !!i.active }])));
+    setRules(rulesFrom(answer));
+    setItems(itemsFrom(answer));
   }, []);
 
   useEffect(() => {
     if (admin === null) { setState('loading'); return undefined; }
     if (!admin) { setState('denied'); return undefined; }
     let cancelled = false;
-    setState('loading');
-    coinsAdminOverview().then((answer) => { if (!cancelled) { show(answer); setState('ready'); } }, () => { if (!cancelled) setState('error'); });
+    setState((now) => (now === 'ready' ? now : 'loading'));
+    coinsAdminOverview().then((answer) => {
+      keepAnswer(owner, KEPT, answer);
+      if (cancelled) return;
+      if (!edited.current) show(answer);
+      setState('ready');
+    }, () => {
+      // Fresh numbers that fail leave the last ones on screen.
+      if (!cancelled) setState((now) => (now === 'ready' ? now : 'error'));
+    });
     return () => { cancelled = true; };
-  }, [admin, reloadKey, show]);
+  }, [admin, reloadKey, show, owner]);
 
   // What changed, and whether every field holds a value the database takes.
   const { settings, changedItems, invalid } = useMemo(() => {
@@ -115,7 +131,9 @@ export default function CoinsAdmin() {
     if (saving || !changes || invalid.size) return;
     setSaving(true);
     try {
-      show(await coinsAdminSave(settings, changedItems));
+      const answer = await coinsAdminSave(settings, changedItems);
+      show(answer);
+      keepAnswer(owner, KEPT, answer);
       toast.success(changes === 1 ? 'Saved 1 change.' : `Saved ${changes} changes.`);
     } catch (error) {
       toast.error(error?.message || 'Couldn’t save. Check your connection and try again.');
@@ -169,7 +187,7 @@ export default function CoinsAdmin() {
                     {invalid.has(r.key) && <span className="block mt-1 text-[13px] font-semibold text-red-600">A whole number from {r.min} to {r.max}.</span>}
                   </label>
                   <span className="flex flex-col items-end gap-1 flex-shrink-0">
-                    <Field id={`rule-${r.key}`} value={rules[r.key] ?? ''} invalid={invalid.has(r.key)} onChange={(v) => setRules((s) => ({ ...s, [r.key]: v }))} />
+                    <Field id={`rule-${r.key}`} value={rules[r.key] ?? ''} invalid={invalid.has(r.key)} onChange={(v) => editRules((s) => ({ ...s, [r.key]: v }))} />
                     <span className="text-[11px] text-slate-400">{r.unit}</span>
                   </span>
                 </div>
@@ -195,9 +213,9 @@ export default function CoinsAdmin() {
                           <span className="flex items-center gap-1.5">
                             <Coins className="w-4 h-4 text-amber-500" aria-hidden="true" />
                             <Field id={`price-${item.id}`} width="w-20" value={edit.price} invalid={invalid.has(item.id)}
-                              onChange={(v) => setItems((s) => ({ ...s, [item.id]: { ...edit, price: v } }))} />
+                              onChange={(v) => editItems((s) => ({ ...s, [item.id]: { ...edit, price: v } }))} />
                           </span>
-                          <Switch checked={edit.active} onCheckedChange={(on) => setItems((s) => ({ ...s, [item.id]: { ...edit, active: on } }))}
+                          <Switch checked={edit.active} onCheckedChange={(on) => editItems((s) => ({ ...s, [item.id]: { ...edit, active: on } }))}
                             aria-label={`${item.name} on sale`} data-testid={`coins-item-${item.code}-active`} />
                         </>
                       )}

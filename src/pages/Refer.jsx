@@ -6,6 +6,7 @@ import { useAppUser } from '@/lib/AppUserContext';
 import { useTenant } from '@/components/tenant/TenantContext';
 import { rememberReturnPath } from '@/lib/authNavigation';
 import { amISellioAdmin } from '@/lib/appFeedback';
+import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
 import { useWorldAccess } from '@/lib/worldAccess';
 import {
   DISTRIBUTOR_TERMS_PATH, joinReferral, ratePercent, referralDashboard, referralErrorMessage, referralOverview, setReferralWhatsapp, whatsAppLink,
@@ -201,10 +202,22 @@ export default function Refer() {
   const tenantId = tenant?.id;
   const worldOpen = useWorldAccess() === 'yes';
 
-  const [overview, setOverview] = useState(null); // referral_overview: the shop's code and coins
-  const [data, setData] = useState(null); // referral_dashboard: becoming a distributor (business shops)
-  const [state, setState] = useState('loading'); // loading | ready | error
-  const [admin, setAdmin] = useState(false);
+  // What the page showed last time (lib/keptAnswers.js): opened again, it shows that at once and
+  // loads fresh numbers behind it (Alvin, 2 Dec 2026). The shop's code and coins are the ones Me's
+  // card keeps (on the phone too); a business's distributor part is kept while the app is open.
+  const userId = appUser?.id || null;
+  const overviewKey = owner && tenantId ? `me:referral:${tenantId}` : null;
+  const dashboardKey = business && tenantId ? `refer:dashboard:${tenantId}` : null;
+  const [first] = useState(() => {
+    const shopCode = keptAnswer(userId, overviewKey, { phone: true });
+    const answer = dashboardKey ? keptAnswer(userId, dashboardKey) : null;
+    return shopCode?.code && (!dashboardKey || answer) ? { shopCode, answer } : undefined;
+  });
+  const [overview, setOverview] = useState(first?.shopCode ?? null); // referral_overview: the shop's code and coins
+  const [data, setData] = useState(first?.answer ?? null); // referral_dashboard: becoming a distributor (business shops)
+  const [state, setState] = useState(first ? 'ready' : 'loading'); // loading | ready | error
+  const [fresh, setFresh] = useState(false); // this visit's answers have come
+  const [admin, setAdmin] = useState(() => keptAnswer(userId, 'role:admin', { phone: true }) === true);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState('');
   const [infoOpen, setInfoOpen] = useState(false);
@@ -226,11 +239,16 @@ export default function Refer() {
       setOverview(shopCode || null);
       setData(answer || null);
       setState('ready');
+      setFresh(true);
     } catch {
       if (!quiet) setState('error');
     }
   }, [owner, business, tenantId]);
-  useEffect(() => { load(); }, [load]);
+  // Opened with last time's answers on screen: those stay if fresh ones fail.
+  useEffect(() => { load({ quiet: !!first }); }, [load, first]);
+  // What's on screen once fresh answers came (and after a change made here) is kept for next time.
+  useEffect(() => { if (fresh && overview) keepAnswer(userId, overviewKey, overview, { phone: true }); }, [fresh, overview, userId, overviewKey]);
+  useEffect(() => { if (fresh && data) keepAnswer(userId, dashboardKey, data); }, [fresh, data, userId, dashboardKey]);
 
   // Coins that arrived since this device last looked: the celebration (components/refer/CoinsArrived).
   const [arrival, setArrival] = useState(null);
@@ -241,10 +259,11 @@ export default function Refer() {
   const flyRef = useRef(null);
   const earned = overview ? Number(overview.invited?.coins) || 0 : null;
   useEffect(() => {
-    if (state !== 'ready' || earned === null || !tenantId || arrival) return;
+    // Fresh numbers only: last time's (shown while they load) could say less than has arrived.
+    if (state !== 'ready' || !fresh || earned === null || !tenantId || arrival) return;
     const found = coinsArrived(tenantId, earned, overview?.coins || {});
     if (found) { setArrival(found); setPhase(null); }
-  }, [state, earned, tenantId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state, fresh, earned, tenantId]); // eslint-disable-line react-hooks/exhaustive-deps
   const land = useCallback(() => {
     setFlight(null);
     setPhase('landed');
