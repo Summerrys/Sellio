@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { House, LayoutGrid, MessageCircle, CircleUserRound } from 'lucide-react';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useChatUnread } from '@/lib/chat';
@@ -24,6 +24,12 @@ export function markExploreHome() {
   homeIndex = window.history.state?.idx ?? null;
 }
 
+// Each tab's own page, and where in history it was last shown. Tapping a tab on one of its other
+// pages (My likes, My purchases, Refer & earn… under Me) goes back to the tab's page (Alvin,
+// 2 Dec 2026: Me on My likes did nothing); tapping it on its own page goes back to the top.
+const TAB_PAGES = { home: '/explore', listings: '/explore/listings', chats: '/explore/chats', me: '/explore/me' };
+const tabIndex = {};
+
 export default function ExploreTabBar({ active }) {
   const { t } = useAppText('explore');
   const navigate = useNavigate();
@@ -34,10 +40,31 @@ export default function ExploreTabBar({ active }) {
   const unread = useChatUnread(!!appUser && !business);
   const chatCount = (Number(unread.buying) || 0) + (Number(unread.selling) || 0);
   const { openSell } = useSell();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const idx = window.history.state?.idx ?? null;
+    if (idx == null) return;
+    // A tab's page at this place in history or after it is gone (replaced, or ahead and about
+    // to be dropped), unless this is it
+    for (const key of Object.keys(tabIndex)) {
+      if (pathname !== TAB_PAGES[key] && idx <= tabIndex[key]) delete tabIndex[key];
+    }
+    if (active && pathname === TAB_PAGES[active]) tabIndex[active] = idx;
+  }, [active, pathname]);
 
   const open = (key, to) => (event) => {
     event.preventDefault();
-    if (key === active) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (key === active) {
+      if (pathname === to) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      // On another of the tab's pages: back to the tab's page where it was in history (so the
+      // phone's Back from it still goes Home), or in this page's place if it isn't there
+      const idx = window.history.state?.idx ?? 0;
+      const at = tabIndex[key];
+      if (at != null && at < idx) navigate(at - idx);
+      else navigate(to, { replace: true });
+      return;
+    }
     const idx = window.history.state?.idx ?? 0;
     if (key === 'home') {
       if (homeIndex != null && idx === homeIndex + 1) navigate(-1);
