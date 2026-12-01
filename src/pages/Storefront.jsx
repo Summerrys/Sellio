@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Clock, Eye, ShoppingCart } from 'lucide-react';
+import { Clock, Eye, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { forgetCheckout, submitCheckout } from '@/lib/mobileCheckout';
 import { isOffline, useOnline } from '@/lib/network';
@@ -1116,16 +1116,25 @@ function StorefrontInner() {
                       {item.variant && <p style={{ fontSize: 11, color: '#94a3b8', margin: '0 0 4px' }}>{item.variant}</p>}
                       <p style={{ fontWeight: 700, fontSize: 13, color: primaryColor, margin: 0 }}>{money(item.price * item.quantity)}</p>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                                      <button onClick={() => updateQuantity(item.key, item.quantity - 1)} style={{ width: 28, height: 28, background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 300, lineHeight: 1 }}>−</button>
-                                      <span style={{ width: 26, height: 26, borderRadius: '50%', background: `${primaryColor}22`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: primaryColor }}>{item.quantity}</span>
-                                      {(() => {
-                                        const full = item.quantity >= lineMost(item);
-                                        return (
-                                          <button onClick={() => updateQuantity(item.key, item.quantity + 1)} disabled={full} aria-label={t('oneMore')} data-testid="store-cart-more" style={{ width: 28, height: 28, background: 'none', border: 'none', cursor: full ? 'default' : 'pointer', fontSize: 18, color: full ? '#cbd5e1' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 300, lineHeight: 1 }}>+</button>
-                                        );
-                                      })()}
-                                    </div>
+                    {/* The stepper as on Explore's Cart and the item's own screen (Alvin, 2 Dec 2026: "I
+                        want to have the delete icon when item is only 1"): at 1 the left button is a
+                        bin that takes the item out; above 1 it's a minus. */}
+                    {(() => {
+                      const full = item.quantity >= lineMost(item);
+                      const last = item.quantity <= 1;
+                      const button = { width: 40, height: 36, border: 'none', background: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+                      return (
+                        <div role="group" aria-label={item.name} data-testid="store-cart-stepper" style={{ display: 'flex', alignItems: 'center', height: 36, borderRadius: 999, border: '1px solid #e2e8f0', flexShrink: 0 }}>
+                          <button type="button" onClick={() => updateQuantity(item.key, item.quantity - 1)} aria-label={last ? t('remove') : t('oneLess')} data-testid="store-cart-less" style={{ ...button, cursor: 'pointer', color: '#334155' }}>
+                            {last ? <Trash2 size={16} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}
+                          </button>
+                          <span data-testid="store-cart-count" style={{ minWidth: 20, textAlign: 'center', fontSize: 14, fontWeight: 600, color: '#0f172a' }}>{item.quantity}</span>
+                          <button type="button" onClick={() => updateQuantity(item.key, item.quantity + 1)} disabled={full} aria-label={t('oneMore')} data-testid="store-cart-more" style={{ ...button, cursor: full ? 'default' : 'pointer', color: full ? '#cbd5e1' : '#334155' }}>
+                            <Plus size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 ))}
                 <div style={{ borderTop: '0.5px solid #e5e7eb', paddingTop: 12, marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>

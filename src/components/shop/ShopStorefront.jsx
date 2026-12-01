@@ -6,6 +6,7 @@ import {
 import { mapLinkProps, outsideLinkProps } from '@/lib/nativeApp';
 import { formatMoney } from '@/lib/money';
 import HandoverPass from '@/components/handover/HandoverPass';
+import { FieldError, fieldProps, focusFirst } from '@/components/ui-custom/FieldError';
 
 // Free-shop parts of the store page: checkout (how to get the order, name, mobile,
 // address, date), the details shown after ordering, and the buyer's order history.
@@ -21,6 +22,12 @@ const saveBuyer = (details) => {
 
 const labelStyle = { fontSize: 12, color: '#64748b', display: 'block', marginBottom: 4 };
 const inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 15, outline: 'none', boxSizing: 'border-box', background: 'white' };
+// A field with a problem: red, as on the sign-in pages (components/ui-custom/FieldError.jsx).
+const fieldStyle = (error, extra) => (error
+  ? { ...inputStyle, ...extra, border: '1px solid #f87171', background: 'rgba(254, 242, 242, 0.4)' }
+  : { ...inputStyle, ...extra });
+// The fields in the order they're on screen: the first with a problem gets the focus.
+const FIELDS = ['name', 'phone', 'address', 'date'];
 // The shop's own money (lib/money.js): S$9.00, RM9.00, Rp38.000.
 const money = (currency, n) => formatMoney(Number(n || 0), currency);
 // A mobile number as people write it locally in the shop's country.
@@ -35,7 +42,11 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
   const [address, setAddress] = useState(saved.address || '');
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
+  // What's wrong, field by field (Alvin, 2 Dec 2026: "The validation should be on the textbox
+  // itself"): each field says it under itself, red, like the sign-in pages (UX state 9), not one
+  // line above Place order. Changing a field takes its message away.
+  const [errors, setErrors] = useState({});
+  const fix = (field) => setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
   const T = (k) => shopT(lang, k);
 
   useEffect(() => { if (!methods.includes(method)) setMethod(methods[0]); }, [methods, method]);
@@ -47,12 +58,19 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
   const c = selling?.collection || {};
 
   const submit = () => {
-    setError('');
-    if (!name.trim()) { setError(T('nameNeeded')); return; }
+    // Every field at once, so one tap shows all there is to fix.
+    const found = {};
+    if (!name.trim()) found.name = T('nameNeeded');
     const normalised = normaliseBuyerPhone(phone);
-    if (!normalised) { setError(T('phoneNeeded')); return; }
-    if (method === 'delivery' && address.trim().length < 5) { setError(T('addressNeeded')); return; }
-    if (pre && !date) { setError(T('dateNeeded')); return; }
+    if (!normalised) found.phone = T('phoneNeeded');
+    if (method === 'delivery' && address.trim().length < 5) found.address = T('addressNeeded');
+    if (pre && !date) found.date = T('dateNeeded');
+    if (Object.keys(found).length) {
+      setErrors(found);
+      focusFirst(found, FIELDS, (field) => `shop-${field}`);
+      return;
+    }
+    setErrors({});
     saveBuyer({ name: name.trim(), phone, address: method === 'delivery' ? address : saved.address || '', method });
     onSubmit({ method, name: name.trim(), phone: normalised, address: method === 'delivery' ? address.trim() : null, date: pre ? date : null, notes: notes.trim() || null });
   };
@@ -104,23 +122,31 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
       <div style={{ display: 'grid', gap: 10, marginBottom: 12 }}>
         <div>
           <label style={labelStyle} htmlFor="shop-name">{T('yourName')}</label>
-          <input id="shop-name" style={inputStyle} value={name} maxLength={60} autoComplete="name" disabled={isSubmitting} onChange={e => setName(e.target.value)} />
+          <input id="shop-name" style={fieldStyle(errors.name)} value={name} maxLength={60} autoComplete="name" disabled={isSubmitting}
+            onChange={e => { setName(e.target.value); fix('name'); }} {...fieldProps('shop-name', errors.name)} />
+          <FieldError id="shop-name-error">{errors.name}</FieldError>
         </div>
         <div>
           <label style={labelStyle} htmlFor="shop-phone">{T('yourMobile')}</label>
-          <input id="shop-phone" style={inputStyle} value={phone} inputMode="tel" autoComplete="tel" placeholder={PHONE_EXAMPLE[currency] || ''} disabled={isSubmitting} onChange={e => setPhone(e.target.value)} />
+          <input id="shop-phone" style={fieldStyle(errors.phone)} value={phone} inputMode="tel" autoComplete="tel" placeholder={PHONE_EXAMPLE[currency] || ''} disabled={isSubmitting}
+            onChange={e => { setPhone(e.target.value); fix('phone'); }} {...fieldProps('shop-phone', errors.phone)} />
+          <FieldError id="shop-phone-error">{errors.phone}</FieldError>
           <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0' }}>{T('mobileHint')}</p>
         </div>
         {method === 'delivery' && (
           <div>
             <label style={labelStyle} htmlFor="shop-address">{T('deliveryAddress')}</label>
-            <textarea id="shop-address" style={{ ...inputStyle, resize: 'none' }} rows={2} maxLength={300} autoComplete="street-address" value={address} disabled={isSubmitting} onChange={e => setAddress(e.target.value)} />
+            <textarea id="shop-address" style={fieldStyle(errors.address, { resize: 'none' })} rows={2} maxLength={300} autoComplete="street-address" value={address} disabled={isSubmitting}
+              onChange={e => { setAddress(e.target.value); fix('address'); }} {...fieldProps('shop-address', errors.address)} />
+            <FieldError id="shop-address-error">{errors.address}</FieldError>
           </div>
         )}
         {pre && (
           <div>
             <label style={labelStyle} htmlFor="shop-date">{T('pickDate')}</label>
-            <input id="shop-date" type="date" style={inputStyle} min={pre.earliest} max={pre.latest} value={date} disabled={isSubmitting} onChange={e => setDate(e.target.value)} />
+            <input id="shop-date" type="date" style={fieldStyle(errors.date)} min={pre.earliest} max={pre.latest} value={date} disabled={isSubmitting}
+              onChange={e => { setDate(e.target.value); fix('date'); }} {...fieldProps('shop-date', errors.date)} />
+            <FieldError id="shop-date-error">{errors.date}</FieldError>
             <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0' }}>{T('pickDateHint')} {formatShopDate(pre.earliest)}</p>
           </div>
         )}
@@ -142,8 +168,6 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
           <span>{T('total')}</span><span style={{ color: primaryColor }} data-testid="shop-total">{money(currency, total)}</span>
         </div>
       </div>
-
-      {error && <p role="alert" style={{ color: '#dc2626', fontSize: 13, margin: '0 0 10px' }}>{error}</p>}
 
       {!isStoreOpen ? (
         <div style={{ width: '100%', padding: 14, background: '#f1f5f9', color: '#94a3b8', borderRadius: 12, fontSize: 15, fontWeight: 600, textAlign: 'center' }}>

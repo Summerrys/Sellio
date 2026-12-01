@@ -425,8 +425,8 @@ try {
     await click(buttonMatching(/^3 ?S\$18\.00$/));
     await wait(10);
     assert.ok(byTest('store-cart-more').disabled, 'the cart’s + is off at the stock');
-    await click(buttonMatching(/^−$/));
-    await click(buttonMatching(/^−$/));
+    await click(buttonMatching(/^One less$/));
+    await click(buttonMatching(/^One less$/));
     assert.deepEqual(cartOf('sf_cart_ann-bakes'), [['cookies', 1]]);
     await click(buttonMatching(/^✕$/));
     // More asked than is left (1 in the cart, 3 asked): as many as fit, and told so.
@@ -441,7 +441,7 @@ try {
     // The cart's + works below the stock and stops at it.
     await click(buttonMatching(/^3 ?S\$18\.00$/));
     await wait(10);
-    await click(buttonMatching(/^−$/));
+    await click(buttonMatching(/^One less$/));
     assert.ok(!byTest('store-cart-more').disabled);
     await click(byTest('store-cart-more'));
     await click(byTest('store-cart-more'));
