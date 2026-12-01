@@ -42,7 +42,7 @@ const Install$1 = "安装";
 const Listings$2 = "商品";
 const Finish = "完成";
 const Neighbourhood$1 = "社区";
-const Copied$1 = "已复制";
+const Copied$2 = "已复制";
 const Retail$2 = "零售";
 const Service$1 = "服务";
 const Singapore$1 = "新加坡";
@@ -566,7 +566,7 @@ const signup = {
   "Saving…": "正在保存…",
   "Your store page": "您的店铺页面",
   "Copy link": "复制链接",
-  Copied: Copied$1,
+  Copied: Copied$2,
   "Could not copy. Press and hold the link to copy it.": "无法复制。请长按链接进行复制。",
   "QR code for your store page": "您的店铺页面二维码",
   "Getting your QR code ready…": "正在准备二维码…",
@@ -932,7 +932,7 @@ const Language = "语言";
 const Balanced = "均衡";
 const Recommended = "推荐";
 const Large = "大";
-const Copied = "已复制";
+const Copied$1 = "已复制";
 const OK = "好的";
 const Camera = "相机";
 const Location = "位置信息";
@@ -2595,7 +2595,7 @@ const shop = {
   "Order from my shop here {link}": "在这里向我的店铺下单 {link}",
   "{shopName}: order from my shop here {link}": "{shopName}：在这里向我的店铺下单 {link}",
   "Your store page": "您的店铺页面",
-  Copied,
+  Copied: Copied$1,
   "QR code for your store page": "您的店铺页面二维码",
   "Save QR code": "保存二维码",
   "Couldn’t get the QR code ready to save. Take a screenshot of it instead.": "二维码未能准备好保存，请改为截图。",
@@ -3029,6 +3029,7 @@ const Vegetarian = "素食";
 const Vegan = "纯素";
 const Details = "详情";
 const Spicy = "中辣";
+const Copied = "已复制";
 const explore = {
   All,
   "Food & drinks": "餐饮",
@@ -3773,7 +3774,13 @@ const explore = {
   "Very spicy": "特辣",
   "Open description photo {number}": "打开描述照片 {number}",
   "Swipe up for similar items": "向上滑动查看类似商品",
-  "The seller hasn’t described it yet. Chat to ask.": "卖家还没有写描述，可以聊天询问。"
+  "The seller hasn’t described it yet. Chat to ask.": "卖家还没有写描述，可以聊天询问。",
+  "Your shop": "您的店铺",
+  Copied,
+  "Couldn’t copy": "复制失败",
+  "Couldn’t copy the link": "无法复制链接",
+  "Your code": "您的推荐码",
+  "Invite another seller": "邀请其他卖家"
 };
 const GROUPS = { signup, shop, explore };
 export {

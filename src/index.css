@@ -124,6 +124,12 @@ html { color-scheme: only light; }
 :root {
   --color-primary: 59 130 246;
   --color-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #9333ea 100%);
+  /* Words on that colour, the see-through layer under small words on it, the colour as words on
+     white, and as words on --color-on-primary (themeUtils.jsx works these out for a shop's colour) */
+  --color-on-primary: 255 255 255;
+  --color-primary-veil: 2 6 23 / 0.18;
+  --color-primary-ink: 47 104 197;
+  --color-primary-reverse: 47 104 197;
 }
 
 /* Product and shop photos fade in once fully loaded instead of painting in from the top
@@ -441,4 +447,138 @@ button.account-choice, a.account-choice { cursor: pointer; }
   .sellio-toast-spinner { animation-duration: 3.2s; }
   [data-sonner-toaster] [data-sonner-toast].sellio-toast:not([data-mounted='true']),
   [data-sonner-toaster] [data-sonner-toast].sellio-toast[data-removed='true'][data-front='true'][data-swipe-out='false'] { --y: translateY(0); }
+}
+
+/* ── Me's shop card (components/explore/ShopPass.jsx): a pass for the shop, and for its owner a stub
+   below the perforation with the referral code. The notches are cut from shapes behind the words
+   (.sellio-pass-face, .sellio-pass-stub-face), so the mask never crops a word or a focus ring; the
+   pass's drop shadow follows the notched outline. ─────────────────────────────────────────────── */
+.sellio-pass { margin-top: 16px; filter: drop-shadow(0 14px 18px rgb(15 23 42 / 0.12)) drop-shadow(0 2px 3px rgb(15 23 42 / 0.06)); }
+.sellio-pass-body, .sellio-pass-stub { position: relative; isolation: isolate; --notch: 12px; }
+.sellio-pass-body { padding: 16px 16px 20px; color: rgb(var(--color-on-primary, 255 255 255)); }
+.sellio-pass-face {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: 24px 24px 0 0;
+  /* The shop's colour with depth: a soft light top right, a soft shade bottom left */
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgb(255 255 255 / 0.3), transparent 55%),
+    radial-gradient(95% 95% at 0% 100%, rgb(2 6 23 / 0.2), transparent 62%),
+    var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%));
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+}
+/* Staff: no stub, so the pass is whole */
+.sellio-pass-body[data-whole] { padding-bottom: 16px; }
+.sellio-pass-body[data-whole] .sellio-pass-face { border-radius: 24px; -webkit-mask: none; mask: none; }
+/* A band of light crosses the pass once as Me opens (none with less motion asked for) */
+.sellio-pass-shine {
+  position: absolute; inset: -20% -60%; pointer-events: none; transform: translateX(-60%);
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.22) 46%, rgb(255 255 255 / 0.4) 50%, rgb(255 255 255 / 0.22) 54%, transparent 60%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sellio-pass-shine { animation: sellio-pass-shine 2.6s cubic-bezier(0.4, 0, 0.2, 1) 0.8s both; }
+}
+@keyframes sellio-pass-shine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+.sellio-pass-logo { width: 46px; height: 46px; border-radius: 15px; object-fit: cover; flex: none; box-shadow: 0 0 0 2px rgb(var(--color-on-primary, 255 255 255) / 0.35), 0 6px 14px -6px rgb(2 6 23 / 0.45); }
+.sellio-pass-letter { display: grid; place-items: center; font-size: 20px; font-weight: 800; background: rgb(var(--color-primary-veil, 2 6 23 / 0.18)); }
+.sellio-pass-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.sellio-pass-name { font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sellio-pass-chip {
+  margin-top: 14px; height: 40px; padding: 0 12px; border-radius: 13px; display: flex; align-items: center; gap: 8px; min-width: 0;
+  font-size: 13.5px; font-weight: 600; background: rgb(var(--color-primary-veil, 2 6 23 / 0.18));
+  box-shadow: inset 0 0 0 1px rgb(var(--color-on-primary, 255 255 255) / 0.18);
+}
+.sellio-pass-actions { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sellio-pass-button {
+  height: 42px; min-width: 0; padding: 0 10px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 14px; font-weight: 700; transition: scale 150ms ease-out, box-shadow 150ms ease-out;
+}
+.sellio-pass-button:active { scale: 0.97; }
+.sellio-pass-button:focus-visible { outline: 2px solid rgb(var(--color-on-primary, 255 255 255)); outline-offset: 2px; }
+.sellio-pass-copy { color: inherit; background: rgb(var(--color-primary-veil, 2 6 23 / 0.18)); box-shadow: inset 0 0 0 1px rgb(var(--color-on-primary, 255 255 255) / 0.22); }
+/* The words' colour as the button, and the shop's colour as its words */
+.sellio-pass-share { color: rgb(var(--color-primary-reverse, 47 104 197)); background: rgb(var(--color-on-primary, 255 255 255)); box-shadow: 0 6px 14px -8px rgb(2 6 23 / 0.5); }
+@media (hover: hover) {
+  .sellio-pass-copy:hover { box-shadow: inset 0 0 0 1px rgb(var(--color-on-primary, 255 255 255) / 0.45); }
+  .sellio-pass-share:hover { box-shadow: 0 8px 18px -8px rgb(2 6 23 / 0.65); }
+  .sellio-pass-stub:hover .sellio-pass-gift { background: rgb(var(--color-primary, 59 130 246) / 0.18); }
+}
+/* The stub: white, notched at the top corners, the perforation along its top */
+.sellio-pass-stub {
+  display: flex; align-items: center; gap: 12px; padding: 18px 16px 16px; border-radius: 0 0 24px 24px; color: #0f172a;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.sellio-pass-stub:focus-visible { outline: 2px solid rgb(var(--color-primary-ink, 47 104 197)); outline-offset: 3px; }
+.sellio-pass-stub-face {
+  position: absolute; inset: 0; z-index: -1; background: #fff; border-radius: 0 0 24px 24px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.sellio-pass-stub-face::before {
+  content: ""; position: absolute; top: 0; left: calc(var(--notch) + 6px); right: calc(var(--notch) + 6px); height: 2px;
+  background: repeating-linear-gradient(90deg, rgb(var(--color-primary, 59 130 246) / 0.35) 0 6px, transparent 6px 12px);
+}
+/* A shop without a page address yet: the stub on its own, whole */
+.sellio-pass-alone, .sellio-pass-alone .sellio-pass-stub-face { border-radius: 24px; }
+.sellio-pass-alone { padding-top: 16px; }
+.sellio-pass-alone .sellio-pass-stub-face { -webkit-mask: none; mask: none; }
+.sellio-pass-alone .sellio-pass-stub-face::before { display: none; }
+.sellio-pass-gift {
+  position: relative; width: 40px; height: 40px; border-radius: 13px; flex: none; display: grid; place-items: center;
+  color: rgb(var(--color-primary-ink, 47 104 197)); background: rgb(var(--color-primary, 59 130 246) / 0.12); transition: background-color 150ms ease-out;
+}
+/* NEW on the gift's corner, so "Refer & earn" keeps its line beside the big code */
+.sellio-pass-new {
+  position: absolute; top: -7px; right: -12px; height: 17px; padding: 0 6px; border-radius: 999px; display: inline-flex; align-items: center;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; color: rgb(var(--color-on-primary, 255 255 255));
+  background: var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%)); box-shadow: 0 0 0 2px #fff;
+}
+.sellio-pass-stub-title { display: block; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.sellio-pass-stub-line { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: #64748b; }
+/* The code, big, like a ticket's number, behind its own perforation */
+.sellio-pass-code {
+  flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+  padding-left: 12px; border-left: 2px dashed rgb(var(--color-primary, 59 130 246) / 0.28);
+}
+.sellio-pass-code-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #64748b; }
+.sellio-pass-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 22px; line-height: 1.05; font-weight: 800;
+  letter-spacing: 0.08em; white-space: nowrap; color: rgb(var(--color-primary-ink, 47 104 197));
+}
+/* A narrow phone (under 360 px): the code a little smaller, so "Refer & earn" keeps its line */
+@media (max-width: 359px) {
+  .sellio-pass-stub { gap: 10px; padding-inline: 14px; }
+  .sellio-pass-code { padding-left: 10px; }
+  .sellio-pass-code-value { font-size: 19px; letter-spacing: 0.06em; }
+  .sellio-pass-new { right: -9px; }
+}
+/* A code that can't be shared just now (as on Refer & earn) */
+.sellio-pass-code[data-paused] .sellio-pass-code-value { opacity: 0.6; }
+/* Tearing the stub off: it follows the finger, turning on its far top corner and dipping; past 60%
+   it drops away, and a fresh one slides back in. With less motion asked for it stays still. */
+.sellio-pass-stub[data-side='right'] { transform-origin: 100% 0; }
+.sellio-pass-stub[data-side='left'] { transform-origin: 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .sellio-pass-stub { transition: transform 520ms ease-out; }
+  .sellio-pass-stub[data-tear='pull'] { transition: none; transform: translateY(calc(var(--tear, 0) * 8px)) rotate(calc(var(--tear-side, 1) * var(--tear, 0) * 7deg)); }
+  .sellio-pass-stub[data-tear='torn'] {
+    transform: translateY(70px) rotate(calc(var(--tear-side, 1) * 16deg)); opacity: 0;
+    transition: transform 420ms cubic-bezier(0.4, 0, 0.8, 0.4), opacity 380ms ease-in;
+  }
+  .sellio-pass-stub[data-tear='back'] { transition: none; animation: sellio-stub-back 520ms ease-out both; }
+}
+@keyframes sellio-stub-back { from { transform: translateY(26px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* The spring where the phone knows linear() (iOS 17.2 and later); ease-out before that */
+@supports (transition-timing-function: linear(0, 1)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sellio-pass-stub { transition-timing-function: var(--sellio-spring); }
+    .sellio-pass-stub[data-tear='back'] { animation-timing-function: var(--sellio-spring); }
+  }
 }

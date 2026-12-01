@@ -742,5 +742,11 @@
   "Very spicy": "Sangat pedas",
   "Open description photo {number}": "Buka foto penerangan {number}",
   "Swipe up for similar items": "Leret ke atas untuk item serupa",
-  "The seller hasn’t described it yet. Chat to ask.": "Penjual belum menerangkannya lagi. Sembang untuk bertanya."
+  "The seller hasn’t described it yet. Chat to ask.": "Penjual belum menerangkannya lagi. Sembang untuk bertanya.",
+  "Your shop": "Kedai anda",
+  "Copied": "Disalin",
+  "Couldn’t copy": "Tidak dapat disalin",
+  "Couldn’t copy the link": "Pautan tidak dapat disalin",
+  "Your code": "Kod anda",
+  "Invite another seller": "Jemput penjual lain"
 }

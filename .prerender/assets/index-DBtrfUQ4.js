@@ -42,7 +42,7 @@ const Install$1 = "Pasang";
 const Listings$2 = "Produk";
 const Finish = "Selesai";
 const Neighbourhood$1 = "Kawasan";
-const Copied$1 = "Tersalin";
+const Copied$2 = "Tersalin";
 const Retail$2 = "Ritel";
 const Service$1 = "Jasa";
 const Singapore$1 = "Singapura";
@@ -566,7 +566,7 @@ const signup = {
   "Saving…": "Menyimpan…",
   "Your store page": "Halaman toko Anda",
   "Copy link": "Salin tautan",
-  Copied: Copied$1,
+  Copied: Copied$2,
   "Could not copy. Press and hold the link to copy it.": "Tidak bisa menyalin. Tekan lama tautannya untuk menyalin.",
   "QR code for your store page": "Kode QR untuk halaman toko Anda",
   "Getting your QR code ready…": "Menyiapkan kode QR Anda…",
@@ -932,7 +932,7 @@ const Language = "Bahasa";
 const Balanced = "Seimbang";
 const Recommended = "Disarankan";
 const Large = "Besar";
-const Copied = "Tersalin";
+const Copied$1 = "Tersalin";
 const OK = "OK";
 const Camera = "Kamera";
 const Location = "Lokasi";
@@ -2595,7 +2595,7 @@ const shop = {
   "Order from my shop here {link}": "Pesan dari toko saya di sini {link}",
   "{shopName}: order from my shop here {link}": "{shopName}: pesan dari toko saya di sini {link}",
   "Your store page": "Halaman toko Anda",
-  Copied,
+  Copied: Copied$1,
   "QR code for your store page": "Kode QR untuk halaman toko Anda",
   "Save QR code": "Simpan kode QR",
   "Couldn’t get the QR code ready to save. Take a screenshot of it instead.": "Kode QR tidak bisa disiapkan untuk disimpan. Ambil tangkapan layar saja.",
@@ -3029,6 +3029,7 @@ const Vegetarian = "Vegetarian";
 const Vegan = "Vegan";
 const Details = "Detail";
 const Spicy = "Pedas";
+const Copied = "Tersalin";
 const explore = {
   All,
   "Food & drinks": "Makanan & minuman",
@@ -3773,7 +3774,13 @@ const explore = {
   "Very spicy": "Sangat pedas",
   "Open description photo {number}": "Buka foto deskripsi {number}",
   "Swipe up for similar items": "Geser ke atas untuk produk serupa",
-  "The seller hasn’t described it yet. Chat to ask.": "Penjual belum menulis deskripsi. Chat untuk bertanya."
+  "The seller hasn’t described it yet. Chat to ask.": "Penjual belum menulis deskripsi. Chat untuk bertanya.",
+  "Your shop": "Toko Anda",
+  Copied,
+  "Couldn’t copy": "Gagal menyalin",
+  "Couldn’t copy the link": "Tautan gagal disalin",
+  "Your code": "Kode Anda",
+  "Invite another seller": "Undang penjual lain"
 };
 const GROUPS = { signup, shop, explore };
 export {

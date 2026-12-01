@@ -742,5 +742,11 @@
   "Very spicy": "特辣",
   "Open description photo {number}": "打开描述照片 {number}",
   "Swipe up for similar items": "向上滑动查看类似商品",
-  "The seller hasn’t described it yet. Chat to ask.": "卖家还没有写描述，可以聊天询问。"
+  "The seller hasn’t described it yet. Chat to ask.": "卖家还没有写描述，可以聊天询问。",
+  "Your shop": "您的店铺",
+  "Copied": "已复制",
+  "Couldn’t copy": "复制失败",
+  "Couldn’t copy the link": "无法复制链接",
+  "Your code": "您的推荐码",
+  "Invite another seller": "邀请其他卖家"
 }

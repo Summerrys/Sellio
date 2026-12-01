@@ -42,7 +42,7 @@ const Install$1 = "Pasang";
 const Listings$2 = "Produk";
 const Finish = "Selesai";
 const Neighbourhood$1 = "Kawasan";
-const Copied$1 = "Disalin";
+const Copied$2 = "Disalin";
 const Retail$2 = "Runcit";
 const Service$1 = "Perkhidmatan";
 const Singapore$1 = "Singapura";
@@ -566,7 +566,7 @@ const signup = {
   "Saving…": "Menyimpan…",
   "Your store page": "Halaman kedai anda",
   "Copy link": "Salin pautan",
-  Copied: Copied$1,
+  Copied: Copied$2,
   "Could not copy. Press and hold the link to copy it.": "Tidak dapat menyalin. Tekan lama pautan untuk menyalinnya.",
   "QR code for your store page": "Kod QR untuk halaman kedai anda",
   "Getting your QR code ready…": "Menyediakan kod QR anda…",
@@ -932,7 +932,7 @@ const Language = "Bahasa";
 const Balanced = "Seimbang";
 const Recommended = "Disyorkan";
 const Large = "Besar";
-const Copied = "Disalin";
+const Copied$1 = "Disalin";
 const OK = "OK";
 const Camera = "Kamera";
 const Location = "Lokasi";
@@ -2595,7 +2595,7 @@ const shop = {
   "Order from my shop here {link}": "Buat pesanan dari kedai saya di sini {link}",
   "{shopName}: order from my shop here {link}": "{shopName}: buat pesanan dari kedai saya di sini {link}",
   "Your store page": "Halaman kedai anda",
-  Copied,
+  Copied: Copied$1,
   "QR code for your store page": "Kod QR untuk halaman kedai anda",
   "Save QR code": "Simpan kod QR",
   "Couldn’t get the QR code ready to save. Take a screenshot of it instead.": "Kod QR tidak dapat disediakan untuk disimpan. Ambil tangkapan skrin sahaja.",
@@ -3029,6 +3029,7 @@ const Vegetarian = "Vegetarian";
 const Vegan = "Vegan";
 const Details = "Butiran";
 const Spicy = "Pedas";
+const Copied = "Disalin";
 const explore = {
   All,
   "Food & drinks": "Makanan & minuman",
@@ -3773,7 +3774,13 @@ const explore = {
   "Very spicy": "Sangat pedas",
   "Open description photo {number}": "Buka foto penerangan {number}",
   "Swipe up for similar items": "Leret ke atas untuk item serupa",
-  "The seller hasn’t described it yet. Chat to ask.": "Penjual belum menerangkannya lagi. Sembang untuk bertanya."
+  "The seller hasn’t described it yet. Chat to ask.": "Penjual belum menerangkannya lagi. Sembang untuk bertanya.",
+  "Your shop": "Kedai anda",
+  Copied,
+  "Couldn’t copy": "Tidak dapat disalin",
+  "Couldn’t copy the link": "Pautan tidak dapat disalin",
+  "Your code": "Kod anda",
+  "Invite another seller": "Jemput penjual lain"
 };
 const GROUPS = { signup, shop, explore };
 export {

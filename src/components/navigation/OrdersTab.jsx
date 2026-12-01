@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 // Dragged up or down it stays between the page's header and the bottom bar, and this phone
 // remembers where (as a share of that space, so it fits any screen). If it gets in the way of
 // Android's swipe-from-the-edge Back, the fallback Alvin chose is a pill at the bottom right.
+// Its words are white, or dark on a light shop colour (Alvin, 1 Dec 2026; --color-on-primary).
 
 const HIDDEN_ON = ['/orders', '/counter', '/kitchendisplay'];
 const PLACE_KEY = 'sellio.ordersTab.place'; // 0 (just under the header) … 1 (just above the bar)
@@ -156,8 +157,8 @@ export default function OrdersTab({ hideFrom = 'lg', pulse = false }) {
       aria-label={count ? t('Orders, {count} new', { count }) : t('Orders')}
       data-testid="orders-tab"
       data-tour="orders-tab"
-      className={cn(hideFrom === 'md' ? 'md:hidden' : 'lg:hidden', 'sellio-orders-tab fixed right-0 z-30 w-14 pt-3 pb-2.5 rounded-l-2xl flex flex-col items-center gap-1 text-white shadow-lg select-none touch-none')}
-      style={{ top: top ?? `${START * 100}%`, visibility: top == null ? 'hidden' : undefined, WebkitTouchCallout: 'none', background: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))' }}
+      className={cn(hideFrom === 'md' ? 'md:hidden' : 'lg:hidden', 'sellio-orders-tab fixed right-0 z-30 w-14 pt-3 pb-2.5 rounded-l-2xl flex flex-col items-center gap-1 shadow-lg select-none touch-none')}
+      style={{ top: top ?? `${START * 100}%`, visibility: top == null ? 'hidden' : undefined, WebkitTouchCallout: 'none', color: 'rgb(var(--color-on-primary, 255 255 255))', background: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))' }}
     >
       <ClipboardList className="w-6 h-6" aria-hidden="true" />
       <span className="text-[11px] font-semibold leading-none">{t('Orders')}</span>
@@ -165,8 +166,8 @@ export default function OrdersTab({ hideFrom = 'lg', pulse = false }) {
         <span className="absolute -top-2 -left-2 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-600 text-white text-xs font-bold leading-[22px] text-center ring-2 ring-white">{shown}</span>
       ) : pulse ? (
         <span className="absolute -top-1 -left-1 flex h-3 w-3" aria-hidden="true">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-white" />
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-white ring-2 ring-[rgb(var(--color-primary,59_130_246))]" />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'rgb(var(--color-on-primary, 255 255 255))' }} />
+          <span className="relative inline-flex rounded-full h-3 w-3 ring-2 ring-[rgb(var(--color-primary,59_130_246))]" style={{ background: 'rgb(var(--color-on-primary, 255 255 255))' }} />
         </span>
       ) : null}
     </a>

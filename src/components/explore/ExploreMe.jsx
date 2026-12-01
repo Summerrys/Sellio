@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Copy, Check, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Gift, Coins, Map as MapIcon, UserX, Globe } from 'lucide-react';
+import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Coins, Map as MapIcon, UserX, Globe } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useTenant } from '@/components/tenant/TenantContext';
@@ -15,6 +15,7 @@ import PricingModal from '@/components/subscription/PricingModal';
 import { ProfileAvatar, ProfilePhotoEditor } from '@/components/profile/ProfilePhoto';
 import ExploreTabBar, { TAB_BAR_SPACE } from './ExploreTabBar';
 import ShopBell from './ShopBell';
+import ShopPass from './ShopPass';
 import { LanguagePicker } from '@/components/ui-custom/AppLanguageSwitch';
 import { BRAND_GRADIENT, ExploreTabHeader, LOGO_URL } from './shared';
 import { useAppText } from '@/lib/appText';
@@ -71,7 +72,6 @@ export default function ExploreMe() {
   // The plan window, from the profile window's Upgrade to Business (or Upgrade Plan). Before
   // 10 Nov 2026 Me had none, so that button only closed the profile window.
   const [plansOpen, setPlansOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   // The saved sign-in can still name a shop this login no longer has (closed or removed, or
   // its access ended); the memberships just read say so.
   const hasShop = !!appUser?.tenant_id && !noStore;
@@ -137,8 +137,9 @@ export default function ExploreMe() {
     : appFeedback.lowOpen === 1 ? t('1 low rating to look at')
       : appFeedback.lowOpen > 1 ? t('{count} low ratings to look at', { count: appFeedback.lowOpen })
         : t('How people rate the Sellio app');
-  // Refer & earn (/refer): every shop's owner, free home shops too (Alvin, 24 Nov 2026). The row
-  // shows the shop's code (referral_overview makes it the first time), NEW until someone joins.
+  // Refer & earn (/refer): every shop's owner, free home shops too (Alvin, 24 Nov 2026). The shop
+  // card's stub shows the shop's code (referral_overview makes it the first time), NEW until
+  // someone joins.
   const canRefer = hasShop && !!isOwner && !!tenant?.id;
   const [referral, setReferral] = useState(null); // referral_overview's answer
   useEffect(() => {
@@ -150,7 +151,6 @@ export default function ExploreMe() {
   }, [canRefer, tenant?.id]);
   const showRefer = !!referral?.code;
   const referralNew = !!referral && !(Number(referral.invited?.waiting) + Number(referral.invited?.sellers) + Number(referral.invited?.businesses) > 0);
-  const referLine = referral?.code ? t('Your code: {code}', { code: referral.code }) : null;
   let moderation = null;
   if (toCheck) {
     const { held, reported } = toCheck;
@@ -183,14 +183,6 @@ export default function ExploreMe() {
   // The onboarding tour's last stop (Settings) is here.
   const tourProgress = user?.tour_progress || {};
   const settingsPulse = hasShop && isOwner && !user?.has_seen_tour && !!tourProgress.dashboard && !tourProgress.settings;
-
-  const copyLink = () => {
-    if (!storeUrl) return;
-    navigator.clipboard?.writeText(storeUrl).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
-  };
 
   // Their photo (Google's, or one they chose) in place of the letter. Without a shop there's no
   // profile window, so a tap on it here changes it; with one, the profile window does.
@@ -234,36 +226,10 @@ export default function ExploreMe() {
               </section>
             )}
 
-            {storeUrl && (
-              <section className="mt-4 rounded-2xl p-4 text-white" style={{ background: BRAND_GRADIENT }}>
-                <p className="text-sm font-semibold flex items-center gap-1.5"><Store className="w-4 h-4" /> {tenant?.name}</p>
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="flex-1 min-w-0 truncate text-sm text-white/90">{storeUrl.replace('https://', '')}</span>
-                  <button type="button" onClick={copyLink} aria-label={t('Copy your shop link')} className="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  </button>
-                </div>
-              </section>
-            )}
-
-            {showRefer && (
-              <Link
-                to="/refer"
-                className="mt-4 bg-white rounded-2xl border border-purple-200 px-4 py-3.5 flex items-center gap-3 hover:bg-slate-50 active:bg-slate-100"
-                data-testid="refer-row"
-              >
-                <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: BRAND_GRADIENT }}>
-                  <Gift className="w-[22px] h-[22px] text-white" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="text-[15px] font-semibold text-slate-900">{t('Refer & earn')}</span>
-                    {referralNew && <span className="h-[22px] px-2 rounded-full bg-purple-50 text-purple-700 text-[11px] font-bold inline-flex items-center">{t('NEW')}</span>}
-                  </span>
-                  <span className="block text-xs text-slate-500">{referLine}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-slate-300" />
-              </Link>
+            {/* The shop's card (Alvin, 1 Dec 2026: design D): its link to copy or share, and for its
+                owner the stub with the referral code, which tears off into the invite's share sheet. */}
+            {(storeUrl || showRefer) && (
+              <ShopPass tenant={tenant} storeUrl={storeUrl} referral={showRefer ? referral : null} referralNew={referralNew} t={t} />
             )}
 
             <section className="mt-4 bg-white rounded-2xl border border-slate-100 overflow-hidden">

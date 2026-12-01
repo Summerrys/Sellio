@@ -93,6 +93,32 @@ function generateShades(lightHex, darkHex) {
   return shades;
 }
 
+// WCAG's relative luminance of an { r, g, b } colour (0 black … 1 white).
+function luminance({ r, g, b }) {
+  const lin = (c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+const contrastWithWhite = (c) => 1.05 / (luminance(c) + 0.05);
+const towardsBlack = (c, keep) => ({ r: Math.round(c.r * keep), g: Math.round(c.g * keep), b: Math.round(c.b * keep) });
+const triplet = (c) => `${c.r} ${c.g} ${c.b}`;
+
+// Words on the shop's colour (Alvin, 1 Dec 2026, from the round 7 mockups): white, or dark slate
+// when the colour is light (a yellow shop), so they stay readable. Only clearly light colours
+// switch: above this luminance white words fall under about 2.2:1. Sellio's palettes and its
+// default blue all stay below it and keep white words.
+export const LIGHT_PRIMARY = 0.42;
+
+// The shop's colour as words on white: darkened, a step at a time, until it reads (4.5:1).
+function inkOnWhite(c) {
+  let keep = 0.8;
+  let ink = towardsBlack(c, keep);
+  while (contrastWithWhite(ink) < 4.5 && keep > 0.2) {
+    keep -= 0.05;
+    ink = towardsBlack(c, keep);
+  }
+  return ink;
+}
+
 // Generate CSS variables for a theme
 // isDefault → --color-primary-gradient = the blue-purple gradient string
 // palette   → --color-primary-gradient = "none" (use solid dark color)
@@ -100,6 +126,8 @@ export function generateThemeVariables(darkHex, lightHex) {
   const isDefault = darkHex === DEFAULT_PRIMARY && lightHex === DEFAULT_ACCENT;
   const dark   = hexToRgb(darkHex);
   const light  = hexToRgb(lightHex);
+  const lightPrimary = !isDefault && luminance(dark) > LIGHT_PRIMARY;
+  const ink = inkOnWhite(dark);
 
   // For default theme, generate shades from blue → light blue
   // instead of blue → purple (which produces muddy/saturated tints)
@@ -117,10 +145,18 @@ export function generateThemeVariables(darkHex, lightHex) {
     // Explore's soft wash behind its header (pages/Explore.jsx): a chosen theme's colour; without
     // one ('' removes it) Explore uses Sellio's own orange, pink and purple.
     '--color-wash': isDefault ? '' : `rgb(${dark.r} ${dark.g} ${dark.b})`,
+    // Words on the shop's colour (white, or dark slate on a light colour), the see-through layer
+    // under small words on it (a dark one under white words, a light one under dark words), the
+    // shop's colour as words on white, and as words on --color-on-primary (Me's shop card,
+    // the Orders tab, the bottom bar's centre button).
+    '--color-on-primary': lightPrimary ? '15 23 42' : '255 255 255',
+    '--color-primary-veil': lightPrimary ? '255 255 255 / 0.4' : '2 6 23 / 0.18',
+    '--color-primary-ink': triplet(ink),
+    '--color-primary-reverse': lightPrimary ? triplet(dark) : triplet(ink),
     // shadcn components (Button, Switch, Checkbox, Progress…) read --primary, so a
     // chosen theme reaches every standard button. '' removes the override (no theme).
     '--primary': primaryHsl,
-    '--primary-foreground': primaryHsl ? '0 0% 100%' : '',
+    '--primary-foreground': primaryHsl ? (lightPrimary ? '222 47% 11%' : '0 0% 100%') : '',
     '--ring': primaryHsl,
     ...Object.entries(shades).reduce((acc, [key, value]) => {
       acc[`--color-primary-${key}`] = value;

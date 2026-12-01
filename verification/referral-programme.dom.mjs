@@ -455,8 +455,8 @@ try {
   await close();
   passed("a free home shop's code earns coins once (a home seller's message, no distributor part); staff, no shop yet and signed out get no code");
 
-  // 10. The Me row: every shop's owner, with the code (NEW until someone joins with it); Sellio's
-  // admins also get Admin → Coins.
+  // 10. Me: the shop card's stub for every shop's owner (design D, 1 Dec 2026), with the code (NEW
+  // until someone joins with it); Sellio's admins also get Admin → Coins.
   async function meRow(overview, { admin = false, setup = () => owner() } = {}) {
     reset();
     setup();
@@ -473,17 +473,17 @@ try {
   }
   let row = await meRow(OVERVIEW);
   assert.equal(row?.href, '/refer');
-  assert.equal(row?.text, 'Refer & earn Your code: 4PWJDZ');
+  assert.equal(row?.text, 'Refer & earn Invite another seller Your code 4PWJDZ');
   assert.equal(row?.coins, null, 'Admin → Coins: admins only');
   assert.equal(row?.world, null, 'Sellio World: no way in for others');
   row = await meRow(HOME_OVERVIEW, { setup: () => owner({ seller_type: 'individual' }) });
-  assert.equal(row?.text, 'Refer & earn NEW Your code: MEY234', 'a free home shop too, NEW until someone joins with its code');
+  assert.equal(row?.text, 'NEW Refer & earn Invite another seller Your code MEY234', 'a free home shop too, NEW until someone joins with its code');
   row = await meRow(OVERVIEW, { admin: true });
   assert.equal(row?.coins, 'Sellio Coins Coin prices, the daily limit and referral coins');
   assert.equal(row?.world, 'Sellio World Admins only, until it opens', 'admins get a way into Sellio World');
-  assert.equal(await meRow(OVERVIEW, { setup: () => owner({}, { isOwner: false }) }), null, 'staff: no row');
+  assert.equal(await meRow(OVERVIEW, { setup: () => owner({}, { isOwner: false }) }), null, 'staff: no stub');
   assert.equal(callsTo('referral_overview').length, 0, '…and no call');
-  passed("Me: the Refer & earn row for every shop's owner, with the code (NEW until someone joins); Admin → Coins for Sellio's admins");
+  passed("Me: the shop card's Refer & earn stub for every shop's owner, with the code (NEW until someone joins); Admin → Coins for Sellio's admins");
 
   // 11. The shop's plan window: a free home shop moving to a business plan names its distributor.
   const homeShop = () => owner({ seller_type: 'individual', has_used_trial: false }, { subscription: null });

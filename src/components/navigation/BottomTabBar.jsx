@@ -122,11 +122,12 @@ function CenterButton({ center }) {
           className="relative w-11 h-11 rounded-xl flex items-center justify-center shadow-lg"
           style={{ background: 'var(--color-primary-gradient)' }}
         >
-          <Icon className={cn(center.iconClassName || 'w-7 h-7', 'text-white')} aria-hidden="true" />
+          {/* White, or dark on a light shop colour (Alvin, 1 Dec 2026; --color-on-primary) */}
+          <Icon className={center.iconClassName || 'w-7 h-7'} style={{ color: 'rgb(var(--color-on-primary, 255 255 255))' }} aria-hidden="true" />
           {center.pulse && (
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-white" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white ring-2 ring-[rgb(var(--color-primary))]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'rgb(var(--color-on-primary, 255 255 255))' }} />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 ring-2 ring-[rgb(var(--color-primary))]" style={{ background: 'rgb(var(--color-on-primary, 255 255 255))' }} />
             </span>
           )}
         </span>
