@@ -161,9 +161,11 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
 
   const { t } = useLanguage();
   const iconBtnBase = { width: 36, height: 36, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 };
-  // The pill's parts (Your orders, the cart) and the lines between them.
-  const pillButton = { width: 44, height: 38, border: 'none', background: 'none', borderRadius: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 };
-  const pillDivider = { width: 1, height: 18, background: '#e2e8f0', flexShrink: 0 };
+  // The pill's parts (Your orders, the cart) and the lines between them: 34px high, its parts
+  // 36px wide (Alvin, 2 Dec 2026: "Make them smaller and slightly towards the right? Shops with
+  // ratings would be hitting the pill already").
+  const pillButton = { width: 36, height: 32, border: 'none', background: 'none', borderRadius: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 };
+  const pillDivider = { width: 1, height: 16, background: '#e2e8f0', flexShrink: 0 };
   const pillFocus = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-300';
 
   const headerHeight = (subLine ? 64 : 56) + 20 + (rating ? 10 : 0);
@@ -175,7 +177,8 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
       height: safeTop ? `calc(${headerHeight}px + ${safeTop})` : headerHeight,
       background: '#ffffff',
       display: 'flex', alignItems: 'center',
-      padding: '0 14px',
+      // The right side 8px: the pill sits a little nearer the edge than the back button does.
+      padding: '0 8px 0 14px',
       ...(safeTop ? { paddingTop: safeTop } : {}),
       boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
     }}>
@@ -203,7 +206,8 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
             {tenant?.name?.[0] || 'S'}
           </div>
         )}
-        <div style={{ minWidth: 0 }}>
+        {/* The name's column takes the room up to the pill (a container for the rating line). */}
+        <div style={{ minWidth: 0, flex: 1, containerType: 'inline-size' }}>
           {/* The page's heading (search engines and screen readers): the shop's name. */}
           <h1 style={{ margin: 0, color: '#111827', fontWeight: 700, fontSize: sfType(17), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {tenant?.name || ''}
@@ -213,9 +217,12 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
               type="button"
               onClick={onRatingClick}
               aria-label={`Rated ${Number(rating.rating).toFixed(1)} out of 5 by ${rating.rating_count} buyers. See the ratings`}
-              style={{ display: 'block', background: 'none', border: 'none', padding: 0, marginTop: 2, cursor: 'pointer', pointerEvents: 'auto' }}
+              style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', background: 'none', border: 'none', padding: 0, marginTop: 2, cursor: 'pointer', pointerEvents: 'auto' }}
             >
-              <RatingPill summary={rating} size={12} variant="long" />
+              {/* "★ 4.8 · 12 ratings" where there's room beside the name, "★ 4.8 (12)" where
+                  there isn't (index.css, .sf-rating-long), so it never runs under the pill. */}
+              <span className="sf-rating-long"><RatingPill summary={rating} size={12} variant="long" /></span>
+              <span className="sf-rating-short"><RatingPill summary={rating} size={12} variant="short" /></span>
             </button>
           )}
           {subLine && (
@@ -235,18 +242,18 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
           history and cart of B, the language as the pill's first part, "Number 2!"), outlined like
           the cart's stepper. Search is a floating button once the page scrolls
           (ScrollSearchButton below). The language's list hangs from the pill. */}
-      <div data-testid="store-header-pill" style={{ position: 'relative', display: 'flex', alignItems: 'center', height: 40, borderRadius: 999, border: '1px solid #e2e8f0', background: '#ffffff', flexShrink: 0, marginLeft: 8 }}>
+      <div data-testid="store-header-pill" style={{ position: 'relative', display: 'flex', alignItems: 'center', height: 34, borderRadius: 999, border: '1px solid #e2e8f0', background: '#ffffff', flexShrink: 0, marginLeft: 6 }}>
         <LanguageToggle primaryColor={primaryColor} />
         <span aria-hidden="true" style={pillDivider} />
         <button type="button" aria-label={t('yourOrders')} onClick={onHistoryClick} className={pillFocus} style={{ ...pillButton, pointerEvents: 'auto' }}>
-          <Clock size={18} color="#334155" />
+          <Clock size={16} color="#334155" />
         </button>
         <span aria-hidden="true" style={pillDivider} />
         {/* Read out as "Cart (2)": the count is in the name, the badge only shows it. */}
         <button type="button" aria-label={cartCount > 0 ? `${t('cart')} (${cartCount})` : t('cart')} onClick={onCartClick} className={pillFocus} style={{ ...pillButton, position: 'relative', borderRadius: '0 999px 999px 0' }}>
-          <ShoppingCart size={18} color="#334155" />
+          <ShoppingCart size={16} color="#334155" />
           {cartCount > 0 && (
-            <span aria-hidden="true" data-testid="store-cart-badge" style={{ position: 'absolute', top: 2, right: 4, minWidth: 16, height: 16, borderRadius: 8, boxSizing: 'border-box', background: '#ef4444', color: 'white', fontSize: sfType(9), fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', boxShadow: '0 0 0 2px #ffffff' }}>
+            <span aria-hidden="true" data-testid="store-cart-badge" style={{ position: 'absolute', top: 0, right: 1, minWidth: 15, height: 15, borderRadius: 8, boxSizing: 'border-box', background: '#ef4444', color: 'white', fontSize: sfType(9), fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px', boxShadow: '0 0 0 2px #ffffff' }}>
               {cartCount}
             </span>
           )}

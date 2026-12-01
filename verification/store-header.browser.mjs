@@ -3,12 +3,15 @@
 // "Number 2!"). The language is the pill's first part and opens the same list as the app's own
 // (components/ui-custom/AppLanguageSwitch.jsx), in the shop's colour; it used to be a pill of its
 // own with a flag, above two tinted circles. Real Chromium as a 412px phone, the real store page:
-//  - one pill: the language (EN), Your orders, the cart with how many are in it (read out too);
+//  - one pill, 34px high and 8px from the edge (Alvin: "smaller and slightly towards the right"):
+//    the language (EN), Your orders, the cart with how many are in it (read out too);
 //  - the list: the four languages in themselves, the one in use ticked and focused, on screen;
 //  - picking 中文: the page in Chinese, the pill says 中文, kept on the device, the list closed
 //    and the focus back on the language;
 //  - Escape, a tap elsewhere and Tab out of it each close the list;
 //  - Your orders and the cart open their sheets;
+//  - a rated shop (412, 360, 320px): its rating line ends before the pill, in full where there's
+//    room ("★ 5.0 · 5 ratings"), as "★ 5.0 (5)" where there isn't;
 //  - a 360px and a 320px phone with a long shop name: the pill whole on screen, the name cut short
 //    with "…" on one line.
 // Run: npm run build (for the styles), then
@@ -65,12 +68,26 @@ const stubs = {
       { id: 'cookies', name: 'Butter cookies', price: 6, category_id: 'c2', is_available: true, track_inventory: true, stock_quantity: 3 },
     ], categories: [{ id: 'c2', name: 'Jars' }] });`,
   assistant: 'export default function MenuAssistantWidget() { return null; }',
-  ratings: 'export const fetchRatingSummaries = async () => ({}); export const forgetRatingSummary = () => {}; export const isSignedIn = async () => false; export const myOrderRatings = async () => ({});',
+  // ?rated=1: the shop is rated 5.0 by 5 buyers.
+  ratings: `export const fetchRatingSummaries = async (ids) => (new URLSearchParams(location.search).get('rated') ? Object.fromEntries(ids.map((id) => [id, { rating: 5, rating_count: 5 }])) : {});
+    export const forgetRatingSummary = () => {}; export const isSignedIn = async () => false; export const myOrderRatings = async () => ({});`,
   chat: 'export const useChatUser = () => ({ user: null });',
   likes: 'export const likeErrorMessage = () => ""; export const needsSignIn = () => false; export const setListingLike = async () => {}; export const toggleKnownLike = async () => {}; export const useLikesFor = () => {}; export const useKnownLike = (id) => (id ? { liked: false, likes: 0, own: false } : null);',
   push: 'export const offerPushAlerts = () => {};',
   device: 'export const rememberThisPhone = () => {};',
-  ratingParts: 'export const OrderRateRow = () => null; export const RateOrderSheet = () => null; export const RatePrompt = () => null; export const RatingSheet = () => null; export const RatingPill = () => null;',
+  // RatingPill as components/ratings/RatingParts.jsx draws it (the star, the number, the count).
+  ratingParts: `export const OrderRateRow = () => null; export const RateOrderSheet = () => null; export const RatePrompt = () => null; export const RatingSheet = () => null;
+    export function RatingPill({ summary, size = 12, variant = 'short' }) {
+      if (!summary) return null;
+      const count = Number(summary.rating_count) || 0;
+      return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: size, lineHeight: 1.2, whiteSpace: 'nowrap' }}>
+          <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'inline-block', flexShrink: 0 }}><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+          <span style={{ fontWeight: 700, color: '#0f172a' }}>{Number(summary.rating).toFixed(1)}</span>
+          <span style={{ color: '#64748b' }}>{variant === 'long' ? '· ' + (count === 1 ? '1 rating' : count + ' ratings') : '(' + count + ')'}</span>
+        </span>
+      );
+    }`,
   native: 'export const isNativeApp = () => false; export const isCapacitorApp = () => false; export const appPlatform = () => ""; export const mapLinkProps = () => ({}); export const placeWithCountry = (a) => a; export const outsideLinkProps = () => ({}); export const openOutside = () => {}; export const sellsPlans = () => true;',
   authNav: 'export const rememberReturnPath = () => {};',
   back: [
@@ -129,7 +146,7 @@ try { browser = await chromium.launch(); } catch { browser = await chromium.laun
 try {
   const problems = [];
   // A store page with a kaya jar in the cart, on a phone of width px; name: the shop's.
-  const open = async (width, name = '') => {
+  const open = async (width, name = '', rated = false) => {
     const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await context.addInitScript(() => {
       localStorage.setItem('sf_cart_ann-bakes', JSON.stringify([
@@ -138,7 +155,10 @@ try {
     });
     const page = await context.newPage();
     page.on('pageerror', (error) => problems.push(String(error)));
-    await page.goto(`${base}/${name ? `?name=${encodeURIComponent(name)}` : ''}`);
+    const query = new URLSearchParams();
+    if (name) query.set('name', name);
+    if (rated) query.set('rated', '1');
+    await page.goto(`${base}/?${query}`);
     await page.waitForSelector('[data-testid="store-header-pill"]');
     await page.waitForTimeout(300);
     return page;
@@ -149,7 +169,10 @@ try {
   const box = (locator) => locator.boundingBox();
 
   const page = await open(412);
-  await check('One pill: the language (EN), Your orders, and the cart with 1 in it', async () => {
+  await check('One pill, 34px high, a little nearer the edge (8px): the language (EN), Your orders, and the cart with 1 in it', async () => {
+    const whole = await box(pill(page));
+    assert.equal(Math.round(whole.height), 34);
+    assert.equal(Math.round(412 - (whole.x + whole.width)), 8);
     const parts = await pill(page).evaluate((el) => [...el.querySelectorAll(':scope > div > button, :scope > button')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
     assert.deepEqual(parts, ['Language: EN', 'Your orders', 'Cart (1)']);
     assert.equal(await page.locator('[data-testid="store-cart-badge"]').textContent(), '1');
@@ -208,6 +231,25 @@ try {
     await page.getByText('Your order', { exact: true }).waitFor({ timeout: 3000 });
   });
   await page.context().close();
+
+  // A rated shop (Alvin, 2 Dec 2026: "Shops with ratings would be hitting the pill already").
+  for (const [width, form] of [[412, '5.0· 5 ratings'], [360, '5.0(5)'], [320, '5.0(5)']]) {
+    await check(`A rated shop on a ${width}px phone: the rating line (${form}) ends before the pill`, async () => {
+      const rated = await open(width, 'Milistudio', true);
+      await rated.waitForSelector('.sf-rating-long', { state: 'attached' });
+      const whole = await box(pill(rated));
+      const shown = await rated.evaluate(() => {
+        const visible = [...document.querySelectorAll('.sf-rating-long, .sf-rating-short')].find((el) => getComputedStyle(el).display !== 'none');
+        const r = visible.getBoundingClientRect();
+        return { text: visible.textContent.replace(/\s+/g, ''), right: r.right, clipped: visible.parentElement.scrollWidth > visible.parentElement.clientWidth };
+      });
+      assert.equal(shown.text, form.replace(/\s+/g, ''));
+      assert.ok(shown.right <= whole.x - 4, `rating ends at ${shown.right}, the pill starts at ${whole.x}`);
+      assert.equal(shown.clipped, false, 'whole, not cut off');
+      if (shots) await rated.screenshot({ path: path.join(shots, `rated-${width}.png`), clip: { x: 0, y: 0, width, height: 100 } });
+      await rated.context().close();
+    });
+  }
 
   for (const width of [360, 320]) {
     await check(`A ${width}px phone with a long shop name: the pill whole on screen, the name cut short on one line`, async () => {

@@ -449,6 +449,16 @@ button.account-choice, a.account-choice { cursor: pointer; }
   [data-sonner-toaster] [data-sonner-toast].sellio-toast[data-removed='true'][data-front='true'][data-swipe-out='false'] { --y: translateY(0); }
 }
 
+/* ── A store page's header (components/storefront/StorefrontView.jsx): the rating line under the
+   shop's name in full, "★ 4.8 · 12 ratings", where the name's column has room, and "★ 4.8 (12)"
+   where it hasn't (a narrow phone), so it never runs under the header's pill (Alvin, 2 Dec 2026).
+   Without container queries the full one shows, cut off at the column's edge. ─────────────────── */
+.sf-rating-short { display: none; }
+@container (max-width: 150px) {
+  .sf-rating-long { display: none; }
+  .sf-rating-short { display: inline; }
+}
+
 /* ── Me's shop card (components/explore/ShopPass.jsx): a pass for the shop, and for its owner a stub
    below the perforation with the referral code. The notches are cut from shapes behind the words
    (.sellio-pass-face, .sellio-pass-stub-face), so the mask never crops a word or a focus ring; the

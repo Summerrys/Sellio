@@ -48,12 +48,12 @@ export default function LanguageToggle({ primaryColor = '#6366f1' }) {
         onClick={menu.toggle}
         className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-300"
         style={{
-          height: 38, padding: '0 10px 0 12px', display: 'inline-flex', alignItems: 'center', gap: 5,
+          height: 32, padding: '0 8px 0 10px', display: 'inline-flex', alignItems: 'center', gap: 4,
           border: 'none', background: 'none', borderRadius: '999px 0 0 999px', cursor: 'pointer',
-          fontSize: 'calc(12px * var(--sf-type-scale, 1))', fontWeight: 600, color: '#334155',
+          fontSize: 'calc(11px * var(--sf-type-scale, 1))', fontWeight: 600, color: '#334155',
         }}
       >
-        <Globe aria-hidden="true" size={16} color="#334155" />
+        <Globe aria-hidden="true" size={14} color="#334155" />
         {/* Read out as "Language: EN". */}
         <span className="sr-only">{t('language')}: </span>
         <span lang={current.code}>{current.short}</span>
