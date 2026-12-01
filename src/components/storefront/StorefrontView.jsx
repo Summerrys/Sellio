@@ -159,9 +159,12 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
     subLine = `📍 ${truncatedAddress}`;
   }
 
-  const tintBg = hexToRgba(primaryColor, 0.10);
+  const { t } = useLanguage();
   const iconBtnBase = { width: 36, height: 36, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 };
-  const iconBtnNeutral = { ...iconBtnBase, background: tintBg };
+  // The pill's parts (Your orders, the cart) and the lines between them.
+  const pillButton = { width: 44, height: 38, border: 'none', background: 'none', borderRadius: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 };
+  const pillDivider = { width: 1, height: 18, background: '#e2e8f0', flexShrink: 0 };
+  const pillFocus = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-300';
 
   const headerHeight = (subLine ? 64 : 56) + 20 + (rating ? 10 : 0);
 
@@ -228,25 +231,26 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
         </div>
       </div>
 
-      {/* Right: Language toggle, then History + Cart. Search moved to a
-          scroll-triggered floating button (see ScrollSearchButton below) since
-          it now needs to work regardless of which section is on screen, not
-          just live in the header. */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+      {/* Right: the language, Your orders and the cart in one pill (Alvin, 2 Dec 2026: the
+          history and cart of B, the language as the pill's first part, "Number 2!"), outlined like
+          the cart's stepper. Search is a floating button once the page scrolls
+          (ScrollSearchButton below). The language's list hangs from the pill. */}
+      <div data-testid="store-header-pill" style={{ position: 'relative', display: 'flex', alignItems: 'center', height: 40, borderRadius: 999, border: '1px solid #e2e8f0', background: '#ffffff', flexShrink: 0, marginLeft: 8 }}>
         <LanguageToggle primaryColor={primaryColor} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button type="button" aria-label="Your orders" onClick={onHistoryClick} style={{ ...iconBtnNeutral, pointerEvents: 'auto' }}>
-            <Clock size={17} color="#374151" />
-          </button>
-          <button onClick={onCartClick} style={{ ...iconBtnNeutral, position: 'relative' }}>
-            <ShoppingCart size={17} color="#374151" />
-            {cartCount > 0 && (
-              <span style={{ position: 'absolute', top: -3, right: -3, minWidth: 17, height: 17, borderRadius: 9, background: '#ef4444', color: 'white', fontSize: sfType(9), fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>
-                {cartCount}
-              </span>
-            )}
-          </button>
-        </div>
+        <span aria-hidden="true" style={pillDivider} />
+        <button type="button" aria-label={t('yourOrders')} onClick={onHistoryClick} className={pillFocus} style={{ ...pillButton, pointerEvents: 'auto' }}>
+          <Clock size={18} color="#334155" />
+        </button>
+        <span aria-hidden="true" style={pillDivider} />
+        {/* Read out as "Cart (2)": the count is in the name, the badge only shows it. */}
+        <button type="button" aria-label={cartCount > 0 ? `${t('cart')} (${cartCount})` : t('cart')} onClick={onCartClick} className={pillFocus} style={{ ...pillButton, position: 'relative', borderRadius: '0 999px 999px 0' }}>
+          <ShoppingCart size={18} color="#334155" />
+          {cartCount > 0 && (
+            <span aria-hidden="true" data-testid="store-cart-badge" style={{ position: 'absolute', top: 2, right: 4, minWidth: 16, height: 16, borderRadius: 8, boxSizing: 'border-box', background: '#ef4444', color: 'white', fontSize: sfType(9), fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', boxShadow: '0 0 0 2px #ffffff' }}>
+              {cartCount}
+            </span>
+          )}
+        </button>
       </div>
     </div>
     </>

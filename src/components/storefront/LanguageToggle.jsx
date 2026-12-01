@@ -1,86 +1,64 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
+import { Globe } from 'lucide-react';
 import { useLanguage, SUPPORTED_LANGUAGES } from '@/lib/LanguageContext';
+import { LANGUAGE_NAMES, LanguageList, useLanguageMenu } from '@/components/ui-custom/AppLanguageSwitch';
 
-// Short labels, in this order (Alvin, 16 Nov 2026): EN, 中文, MY, ID
-const SHORT_LABEL = { en: 'EN', zh: '中文', ms: 'MY', id: 'ID' };
-// Flag shown to the left of each label for quick visual identification
-const FLAG = { en: '🇬🇧', zh: '🇨🇳', ms: '🇲🇾', id: '🇮🇩' };
+// A store page's language: the first part of the header's pill, before Your orders and the cart
+// (Alvin, 2 Dec 2026: "Number 2!"; components/storefront/StorefrontView.jsx). The globe and the
+// language in use (EN, 中文, MY, ID: Alvin, 16 Nov 2026) open the same list as the app's own
+// (components/ui-custom/AppLanguageSwitch.jsx), in the shop's colour. It's the visitor's language
+// for this page, apart from the app's, and kept on their device (lib/LanguageContext.jsx).
+// The list hangs from the pill: the nearest box with a position.
+const SHORT = { en: 'EN', zh: '中文', ms: 'MY', id: 'ID' };
 
-function hexToRgba(hex, alpha) {
-  const h = hex.replace('#', '');
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
+const tint = (hex, alpha) => {
+  const h = String(hex || '#6366f1').replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) || 0);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+};
+// The list's colours: the shop's, where the app's list has the app's theme.
+const shopLook = (colour) => ({
+  hover: 'hover:bg-[var(--sf-menu-tint)] focus-visible:bg-[var(--sf-menu-tint)]',
+  otherStyle: { background: tint(colour, 0.1), color: colour },
+  chosen: colour,
+  tick: colour,
+  listStyle: { '--sf-menu-tint': tint(colour, 0.06) },
+});
 
 export default function LanguageToggle({ primaryColor = '#6366f1' }) {
-  const { lang, setLang } = useLanguage();
-  const [expanded, setExpanded] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!expanded) return;
-    const handleClickOutside = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setExpanded(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
-    };
-  }, [expanded]);
-
-  const handleSelect = (code) => {
-    setLang(code);
-    setExpanded(false);
+  const { lang, setLang, t } = useLanguage();
+  const menu = useLanguageMenu();
+  const choices = SUPPORTED_LANGUAGES.map(({ code }) => ({ code, short: SHORT[code], name: LANGUAGE_NAMES[code] }));
+  const current = choices.find(({ code }) => code === lang) || choices[0];
+  const pick = (code) => {
+    menu.close();
+    if (code !== lang) setLang(code);
   };
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <div
+    <div ref={menu.box} data-testid="store-language" style={{ display: 'inline-flex', pointerEvents: 'auto' }}>
+      <button
+        ref={menu.button}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        aria-controls={menu.open ? menu.menuId : undefined}
+        title={current.name}
+        onClick={menu.toggle}
+        className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-300"
         style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          background: hexToRgba(primaryColor, 0.10),
-          borderRadius: 999,
-          padding: 3,
-          gap: expanded ? 2 : 0,
+          height: 38, padding: '0 10px 0 12px', display: 'inline-flex', alignItems: 'center', gap: 5,
+          border: 'none', background: 'none', borderRadius: '999px 0 0 999px', cursor: 'pointer',
+          fontSize: 'calc(12px * var(--sf-type-scale, 1))', fontWeight: 600, color: '#334155',
         }}
       >
-        {SUPPORTED_LANGUAGES.map(({ code }) => {
-          const isActive = lang === code;
-          // Collapsed: only render the active language's pill.
-          if (!expanded && !isActive) return null;
-          return (
-            <button
-              key={code}
-              type="button"
-              onClick={() => (isActive && !expanded ? setExpanded(true) : handleSelect(code))}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '4px 9px',
-                borderRadius: 999,
-                border: 'none',
-                fontSize: 'calc(10.5px * var(--sf-type-scale, 1))',
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s',
-                background: isActive ? hexToRgba(primaryColor, 0.16) : 'transparent',
-                color: '#64748b',
-                minHeight: 22,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span style={{ fontSize: 'calc(11px * var(--sf-type-scale, 1))', lineHeight: 1 }}>{FLAG[code]}</span>
-              {SHORT_LABEL[code]}
-            </button>
-          );
-        })}
-      </div>
+        <Globe aria-hidden="true" size={16} color="#334155" />
+        {/* Read out as "Language: EN". */}
+        <span className="sr-only">{t('language')}: </span>
+        <span lang={current.code}>{current.short}</span>
+      </button>
+      {menu.open && <LanguageList menu={menu} label={t('language')} choices={choices} current={lang} onPick={pick} look={shopLook(primaryColor)} />}
     </div>
   );
 }

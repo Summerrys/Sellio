@@ -11,7 +11,9 @@ import { useBackToClose } from '@/lib/useBackToClose';
 // sign-in and sign-up cards (Alvin, 19 Nov 2026; the screens after those have none, as it was
 // picked there), the corner of the sign-up's screens without the awning, the header of Me, and
 // the account panel's Language row.
-const MENU_NAMES = { en: 'English', zh: '简体中文', ms: 'Bahasa Melayu', id: 'Bahasa Indonesia' };
+
+// Each language in itself, in the open list (the store page's list too).
+export const LANGUAGE_NAMES = { en: 'English', zh: '简体中文', ms: 'Bahasa Melayu', id: 'Bahasa Indonesia' };
 // The language in use is marked in the Login button's orange (pages/Auth.jsx) on the sign-in and
 // sign-up pages, the others' codes in a lighter tone of it; the button has no pill and the list only
 // a light shadow (Alvin, 16 Nov 2026). Inside the app it's the shop's own colour instead (Alvin,
@@ -27,41 +29,35 @@ const TONES = {
   },
 };
 
-export function LanguagePicker({ up = false, tone = 'theme' }) {
-  const look = TONES[tone] || TONES.theme;
-  const { t, language, languages, setLanguage } = useAppText();
+// Opening and closing a language list, the same for every one (the app's, and a store page's in
+// its header: components/storefront/LanguageToggle.jsx). The phone's Back closes it, and so do a
+// tap elsewhere, focus moving elsewhere (Tab) and Escape (back to the button). Once open, the
+// language in use has the focus, so arrows and Enter work at once; arrows, Home and End move.
+export function useLanguageMenu() {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   const button = useRef(null);
   const menuId = useId();
-  // The phone's Back closes the list rather than leaving the page.
   useBackToClose(open, () => setOpen(false));
 
-  // A tap anywhere else folds it away; Escape too, back to the button.
   useEffect(() => {
     if (!open) return undefined;
     const away = (event) => { if (!box.current?.contains(event.target)) setOpen(false); };
     const escape = (event) => { if (event.key === 'Escape') { setOpen(false); button.current?.focus(); } };
     document.addEventListener('pointerdown', away, true);
+    document.addEventListener('focusin', away);
     document.addEventListener('keydown', escape);
     return () => {
       document.removeEventListener('pointerdown', away, true);
+      document.removeEventListener('focusin', away);
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
 
-  // Once open, the language in use has the focus, so arrows and Enter work at once.
   useEffect(() => {
     if (open) box.current?.querySelector('[role="menuitemradio"][aria-checked="true"]')?.focus({ preventScroll: true });
   }, [open]);
 
-  const choices = APP_LANGUAGES.filter(({ code }) => languages.includes(code));
-  const current = choices.find(({ code }) => code === language) || APP_LANGUAGES[0];
-  const pick = (code) => {
-    setOpen(false);
-    if (code !== language) setLanguage(code);
-    button.current?.focus({ preventScroll: true });
-  };
   const arrows = (event) => {
     const items = [...(box.current?.querySelectorAll('[role="menuitemradio"]') || [])];
     const at = items.indexOf(document.activeElement);
@@ -70,57 +66,88 @@ export function LanguagePicker({ up = false, tone = 'theme' }) {
     event.preventDefault();
     items[(to + items.length) % items.length].focus();
   };
+  const toggle = () => setOpen((was) => !was);
+  // Picked: the list folds away, and the focus is back on the button.
+  const close = () => {
+    setOpen(false);
+    button.current?.focus({ preventScroll: true });
+  };
+  return { open, toggle, close, box, button, menuId, arrows };
+}
+
+// The open list: each language's short name in a badge (the one in use filled in), its name in
+// itself, and a tick by the one in use. look: one of TONES, or a store page's (its own colour):
+// hover (classes), other (classes) or otherStyle for the badges not in use, chosen (a
+// background), tick (a colour), listStyle. It hangs below (or above, up) the nearest box with a
+// position, from its right edge.
+export function LanguageList({ menu, label, choices, current, onPick, look, up = false }) {
+  return (
+    <div
+      id={menu.menuId}
+      role="menu"
+      aria-label={label}
+      onKeyDown={menu.arrows}
+      style={look.listStyle}
+      className={'absolute right-0 z-[70] w-52 rounded-xl bg-white p-1 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.14)] animate-in fade-in-0 zoom-in-95 duration-150 '
+        + (up ? 'bottom-full mb-2 origin-bottom-right slide-in-from-bottom-1' : 'top-full mt-2 origin-top-right slide-in-from-top-1')}
+    >
+      {choices.map(({ code, short, name }) => {
+        const chosen = code === current;
+        return (
+          <button
+            key={code}
+            type="button"
+            role="menuitemradio"
+            aria-checked={chosen}
+            lang={code}
+            onClick={() => onPick(code)}
+            className={'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors ' + look.hover + ' '
+              + (chosen ? 'font-semibold text-slate-900' : 'text-slate-600')}
+          >
+            <span aria-hidden="true" className={'w-9 shrink-0 rounded-md py-0.5 text-center text-[11px] font-semibold ' + (chosen ? 'text-white shadow-sm' : look.other || '')}
+              style={chosen ? { background: look.chosen } : look.otherStyle}>{short}</span>
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            {chosen && <Check aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: look.tick }} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function LanguagePicker({ up = false, tone = 'theme' }) {
+  const look = TONES[tone] || TONES.theme;
+  const { t, language, languages, setLanguage } = useAppText();
+  const menu = useLanguageMenu();
+
+  const available = APP_LANGUAGES.filter(({ code }) => languages.includes(code));
+  const current = available.find(({ code }) => code === language) || APP_LANGUAGES[0];
+  const choices = available.map(({ code, short }) => ({ code, short, name: LANGUAGE_NAMES[code] }));
+  const pick = (code) => {
+    menu.close();
+    if (code !== language) setLanguage(code);
+  };
 
   return (
-    <div ref={box} data-testid="app-language-switch" className="relative inline-block text-left">
+    <div ref={menu.box} data-testid="app-language-switch" className="relative inline-block text-left">
       <button
-        ref={button}
+        ref={menu.button}
         type="button"
         aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
+        aria-expanded={menu.open}
+        aria-controls={menu.open ? menu.menuId : undefined}
         title={current.name}
-        onClick={() => setOpen((was) => !was)}
+        onClick={menu.toggle}
         className={'inline-flex h-9 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 '
-          + (open ? 'text-slate-900' : 'text-slate-600')}
+          + (menu.open ? 'text-slate-900' : 'text-slate-600')}
       >
         <Globe aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />
         {/* Read out as "Language: EN", the words on the button with what they're for. */}
         <span className="sr-only">{t('Language')}: </span>
         <span lang={current.code}>{current.short}</span>
-        <ChevronDown aria-hidden="true" className={'h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ' + (open ? 'rotate-180' : '')} />
+        <ChevronDown aria-hidden="true" className={'h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ' + (menu.open ? 'rotate-180' : '')} />
       </button>
-      {open && (
-        <div
-          id={menuId}
-          role="menu"
-          aria-label={t('Language')}
-          onKeyDown={arrows}
-          className={'absolute right-0 z-[70] w-52 rounded-xl bg-white p-1 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.14)] animate-in fade-in-0 zoom-in-95 duration-150 '
-            + (up ? 'bottom-full mb-2 origin-bottom-right slide-in-from-bottom-1' : 'top-full mt-2 origin-top-right slide-in-from-top-1')}
-        >
-          {choices.map(({ code, short }) => {
-            const chosen = code === language;
-            return (
-              <button
-                key={code}
-                type="button"
-                role="menuitemradio"
-                aria-checked={chosen}
-                lang={code}
-                onClick={() => pick(code)}
-                className={'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors ' + look.hover + ' '
-                  + (chosen ? 'font-semibold text-slate-900' : 'text-slate-600')}
-              >
-                <span aria-hidden="true" className={'w-9 shrink-0 rounded-md py-0.5 text-center text-[11px] font-semibold ' + (chosen ? 'text-white shadow-sm' : look.other)}
-                  style={chosen ? { background: look.chosen } : undefined}>{short}</span>
-                <span className="min-w-0 flex-1 truncate">{MENU_NAMES[code]}</span>
-                {chosen && <Check aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: look.tick }} />}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {menu.open && <LanguageList menu={menu} label={t('Language')} choices={choices} current={language} onPick={pick} look={look} up={up} />}
     </div>
   );
 }
