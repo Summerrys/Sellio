@@ -10,7 +10,7 @@ import { formatMoney } from './money';
 import { N_ } from './appText';
 
 // Sales and setup enquiries go to Sellio's WhatsApp.
-export const SELLIO_WHATSAPP = '6582228103';
+export const SELLIO_WHATSAPP = '6589627927';
 
 export function sellioWhatsAppUrl(text = '') {
   return `https://wa.me/${SELLIO_WHATSAPP}${text ? `?text=${encodeURIComponent(text)}` : ''}`;

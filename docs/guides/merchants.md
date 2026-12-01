@@ -74,8 +74,8 @@ listings and orders.
   Prices are before PPN.
 - **Done-for-you setup** (Singapore and Malaysia): S$149 once for a menu scan, storefront
   build, printer setup and on-site staff training. Book it on
-  [WhatsApp](https://wa.me/6582228103).
-- **More than one outlet?** [Talk to us on WhatsApp](https://wa.me/6582228103).
+  [WhatsApp](https://wa.me/6589627927).
+- **More than one outlet?** [Talk to us on WhatsApp](https://wa.me/6589627927).
 
 ## Your country, set up for you
 
@@ -94,5 +94,5 @@ Indonesia**.
 ## Need help?
 
 - Email [sellio@apptelier.sg](mailto:sellio@apptelier.sg).
-- WhatsApp [+65 8222 8103](https://wa.me/6582228103) for sales, setup and multi-outlet
+- WhatsApp [+65 8962 7927](https://wa.me/6589627927) for sales, setup and multi-outlet
   questions.

@@ -230,7 +230,7 @@ BRAND_PINK = '#e0449a'
 CARD_LINE = '#e2e8f0'
 PLAY = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app'
 PLAY_LEGAL = 'Google Play and the Google Play logo are trademarks of Google LLC.'
-WHATSAPP = '+65 8222 8103'   # src/lib/plans.js SELLIO_WHATSAPP
+WHATSAPP = '+65 8962 7927'   # src/lib/plans.js SELLIO_WHATSAPP
 WELCOME_TOP = f'{SITE}/branding/welcome/top.png'   # 1120x542, shown 560 wide
 WELCOME_LANGS = {'en': 'en', 'zh': 'zh-Hans', 'ms': 'ms', 'id': 'id'}
 LINK_STYLE = 'color:#ea580c;font-weight:600;text-decoration:none;'

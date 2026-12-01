@@ -1114,7 +1114,7 @@ function start() {
   readStorage(CHOICE_KEY);
 }
 start();
-const SELLIO_WHATSAPP = "6582228103";
+const SELLIO_WHATSAPP = "6589627927";
 function sellioWhatsAppUrl(text = "") {
   return `https://wa.me/${SELLIO_WHATSAPP}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
@@ -1593,7 +1593,7 @@ function landingSchemas() {
       areaServed: ["Singapore", "Malaysia", "Indonesia"].map((name) => ({ "@type": "Country", name })),
       contactPoint: [
         { "@type": "ContactPoint", contactType: "customer support", email: "sellio@apptelier.sg" },
-        { "@type": "ContactPoint", contactType: "sales", telephone: "+65-8222-8103", url: sellioWhatsAppUrl() }
+        { "@type": "ContactPoint", contactType: "sales", telephone: "+65-8962-7927", url: sellioWhatsAppUrl() }
       ],
       parentOrganization: APPTELIER,
       sameAs: [PLAY_STORE_URL]

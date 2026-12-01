@@ -36,7 +36,7 @@ export function landingSchemas() {
       areaServed: ['Singapore', 'Malaysia', 'Indonesia'].map((name) => ({ '@type': 'Country', name })),
       contactPoint: [
         { '@type': 'ContactPoint', contactType: 'customer support', email: 'sellio@apptelier.sg' },
-        { '@type': 'ContactPoint', contactType: 'sales', telephone: '+65-8222-8103', url: sellioWhatsAppUrl() },
+        { '@type': 'ContactPoint', contactType: 'sales', telephone: '+65-8962-7927', url: sellioWhatsAppUrl() },
       ],
       parentOrganization: APPTELIER,
       sameAs: [PLAY_STORE_URL],

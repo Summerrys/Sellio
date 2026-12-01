@@ -200,7 +200,7 @@ try {
   assert.deepEqual(calls.find(c => c[0] === 'request')[2].headers, { 'Content-Type': 'text/plain;charset=UTF-8' });
   assert.match(container.textContent, /Reset link sent!/);
   assert.match(container.textContent, /We sent it to ow•••@example\.invalid\. Check your email inbox/);
-  const whatsapp = container.querySelector('a[href^="https://wa.me/6582228103"]');
+  const whatsapp = container.querySelector('a[href^="https://wa.me/6589627927"]');
   assert.ok(whatsapp && decodeURIComponent(whatsapp.href).includes('+6581234567'), 'Pro accounts keep WhatsApp priority support');
   assert.ok(!calls.some(c => c[0] === 'forbidden'));
   passed('Forgot password asks the server to send the link and shows only the masked address, with WhatsApp support for Pro');
@@ -242,7 +242,7 @@ try {
   await click(continueButton);
   await wait(20);
   assert.match(container.textContent, /Reset link sent!/);
-  assert.equal(container.querySelector('a[href^="https://wa.me/6582228103"]'), null);
+  assert.equal(container.querySelector('a[href^="https://wa.me/6589627927"]'), null);
   passed('Non-Pro accounts get the reset link without the WhatsApp line');
 
   // A closed account (its deletion is pending) and the right password (5 Nov 2026).
