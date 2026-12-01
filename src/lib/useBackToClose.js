@@ -12,8 +12,12 @@
 // history: an entry a page adds WITHOUT a fresh tap makes the browser skip ALL of that
 // page's entries, and the app's Back then finds nothing to go back to — Back looks dead
 // until the next tap. So a Back step is only ever ADDED straight after a tap. When Back
-// closes one window and another stays open (or a step-by-step screen steps back), we
-// move forward onto the step Back just left — it is still there — instead of adding one.
+// closes one window and another stays open (or a step-by-step screen steps back), with no
+// tap to add one, we move forward onto the step Back just left — it is still there.
+// After a tap we always add a fresh step (it takes the old one's place): the old step keeps
+// the address and scroll the page had when it was left, and a page that has moved its
+// address since (an item page following the item on screen) would get the old ones back
+// (Alvin's Back log, 1 Dec 2026: the next item's Details showed the first item).
 //
 // The same goes for the rest of the app: any page or link that adds history with no tap
 // since the person's last Back (a page that navigates by itself, or once something it
@@ -45,7 +49,7 @@ let settleTimer = null;
 let nextSeq = 0;
 let holdUntilEmpty = false;  // a finished flow took its step off: don't add it back
 let ownTraversal = null;     // our own history.back()/forward() on its way: { direction, until }
-let stepAhead = null;        // after Back took our step: { key, epoch } of the page it sat on
+let stepAhead = null;        // after Back took our step: { key, epoch, path } of the page it sat on
 let historyEpoch = 0;        // up by one when an entry is added (forward entries are gone) or a
                              // Back step is turned into a page
 let lastTapAt = 0;           // last tap or key press
@@ -66,6 +70,10 @@ function stopLeaving() {
 const historyState = () => { try { return browser.history.state; } catch { return null; } };
 const onOurStep = () => !!historyState()?.sellioOverlay;
 const pageKey = () => historyState()?.key ?? null;
+const pagePath = () => { try { return browser.location.pathname; } catch { return null; } };
+// The step just ahead, left from this page as it is now (same entry, nothing added since,
+// the same address): moving forward onto it changes nothing but the Back step.
+const stepAheadFits = () => !!stepAhead && stepAhead.key === pageKey() && stepAhead.epoch === historyEpoch && stepAhead.path === pagePath();
 
 // A Back step may be added only after a tap since the last Back / Forward (after those
 // the browser stops counting earlier taps). The tap's moment itself may be over or used
@@ -131,12 +139,12 @@ function settle() {
   if (stack.length > 0) {
     if (armed || holdUntilEmpty) return;
     if (onOurStep()) { armed = true; return; } // already on a Back step of ours
-    if (stepAhead && stepAhead.key === pageKey() && stepAhead.epoch === historyEpoch) {
-      traverse(1); // back onto the step Back just left: nothing new added
+    if (canAddStep()) { addStep(); return; } // after a tap: a fresh one, in the old one's place
+    if (stepAheadFits()) {
+      traverse(1); // no tap since Back: back onto the step Back just left (nothing added)
       return;
     }
-    if (canAddStep()) addStep();
-    else armAtNextTap();
+    armAtNextTap();
     return;
   }
   holdUntilEmpty = false;
@@ -145,7 +153,7 @@ function settle() {
   // This also steps off one left behind when a window opened another page. The step
   // stays just ahead, for the next window on this page to move back onto.
   if (onOurStep()) {
-    stepAhead = { key: pageKey(), epoch: historyEpoch };
+    stepAhead = { key: pageKey(), epoch: historyEpoch, path: pagePath() };
     traverse(-1);
   }
 }
@@ -214,7 +222,7 @@ function onPopState() {
   if (armed && !onOurStep()) {
     // Back took our step: close the top-most window.
     armed = false;
-    stepAhead = { key: pageKey(), epoch: historyEpoch };
+    stepAhead = { key: pageKey(), epoch: historyEpoch, path: pagePath() };
     const top = stack.pop(); // removed now so settle() sees the truth
     if (top) {
       const result = top.close();

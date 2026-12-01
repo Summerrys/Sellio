@@ -216,6 +216,55 @@ try {
   assert.equal(new URL(page.url()).pathname, '/listing/p1', 'back on the same item');
   passed('In the whole listing the photos open the viewer; Back returns to the same item in the feed');
 
+  // ── Swiped on, Details opens the item on screen, not one before it (Alvin's Back log, 1 Dec
+  // 2026: after closing the first item's Details and swiping up, the next item's Details showed
+  // the first item again, then opened and closed at once). The Back step left behind by the
+  // first Details carries the first item's address and scroll: a tap adds a fresh one instead.
+  const onItem = (i) => page.waitForFunction((n) => Math.abs(window.scrollY - document.querySelectorAll('[data-feed-card]')[n].offsetTop) < 2, i, { timeout: 4000 });
+  // Off the window's Back step (closing steps back off it, and the browser puts that entry's
+  // scroll back) before swiping, as a person's next swipe would be
+  const offTheStep = async () => { await page.waitForFunction(() => !history.state?.sellioOverlay); await page.waitForTimeout(250); };
+  await offTheStep();
+  await page.evaluate(() => window.scrollBy(0, 300));
+  await onItem(1);
+  await page.waitForFunction(() => location.pathname === '/listing/p2');
+  await cards.nth(1).getByTestId('open-listing').click();
+  await full.waitFor();
+  await page.waitForTimeout(600); // long enough for a step that moves the page or shuts the sheet
+  assert.equal(await full.locator('h1').textContent(), 'Pandan cake slice', 'the item on screen, not the first');
+  assert.equal(new URL(page.url()).pathname, '/listing/p2');
+  await full.getByRole('button', { name: 'Back' }).click();
+  await full.waitFor({ state: 'detached' });
+  await offTheStep();
+  assert.equal(await cards.count(), 3, 'the same feed, not a new one from the item in the address');
+  await onItem(1);
+  assert.equal(new URL(page.url()).pathname, '/listing/p2');
+  // Again on the same item: it stays open (no opening and closing at once)
+  await cards.nth(1).getByTestId('open-listing').click();
+  await full.waitFor();
+  await page.waitForTimeout(600);
+  assert.equal(await full.count(), 1, 'still open');
+  assert.equal(await full.locator('h1').textContent(), 'Pandan cake slice');
+  // The phone's Back closes it onto the same item, in the same feed
+  await page.goBack();
+  await full.waitFor({ state: 'detached' });
+  await offTheStep();
+  assert.equal(await cards.count(), 3);
+  await onItem(1);
+  assert.equal(new URL(page.url()).pathname, '/listing/p2');
+  // And the one after
+  await page.evaluate(() => window.scrollBy(0, 300));
+  await onItem(2);
+  await page.waitForFunction(() => location.pathname === '/listing/p3');
+  await cards.nth(2).getByTestId('open-listing').click();
+  await full.waitFor();
+  await page.waitForTimeout(600);
+  assert.equal(await full.locator('h1').textContent(), 'Chiffon cake');
+  await full.getByRole('button', { name: 'Back' }).click();
+  await full.waitFor({ state: 'detached' });
+  await onItem(2);
+  passed('Swiped on to another item, Details opens that item (not the first), stays open, and closing it (its Back or the phone’s) keeps the same feed on the same item');
+
   assert.deepEqual(errors, [], 'no errors on the page');
   console.log(`\n${passes} passed`);
 } finally {

@@ -183,15 +183,18 @@ try {
   await tap('openA');
   await tap('closeA');
   await sleep(150);
-  before = await pushCount();
+  // Reopened with a tap: a fresh step in the place of the one left ahead (that one keeps the
+  // address and scroll from when it was left; Alvin's Back log, 1 Dec 2026), so history stays
+  // the same length.
+  const lengthBefore = await read('history.length');
   await tap('openA');
   assert.ok((await state()).onStep);
-  assert.equal(await pushCount(), before, 'reopening moves back onto the same step');
+  assert.equal(await read('history.length'), lengthBefore, 'reopening takes the old step’s place: history the same length');
   await back();
   assert.ok(!(await visible('A')));
   assert.equal(await back(), 'went back');
   assert.equal((await state()).path, '/', 'history did not grow: Back leaves the page');
-  passed('Opening and closing windows repeatedly reuses one step; history does not grow');
+  passed('Opening and closing windows repeatedly keeps one step (a fresh one after each tap, in the old one’s place); history does not grow');
 
   let pushes = await read('window.__pushes');
   // Quick Back presses (a fresh phone, so earlier entries don't matter).

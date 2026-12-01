@@ -700,7 +700,14 @@ function ListingFull({ data, rating, like, bar, cartItems, onClose, onShare, onC
 // another from "More from …": nothing still on its way for the last one can land here.
 export default function ListingPage() {
   const { productId } = useParams();
-  return <ListingFeed key={productId} productId={productId} />;
+  const { key } = useLocation();
+  // One feed per history entry. Within its entry the address follows the item on screen
+  // (history.replaceState), so coming back onto the entry (Back past an open window's step)
+  // brings another item's address: still the same feed, not a new one starting from that item
+  // (which reloaded it and lost the items before). A link to another listing is a new entry.
+  const feed = useRef(null);
+  if (!feed.current || feed.current.entry !== key) feed.current = { entry: key, productId };
+  return <ListingFeed key={`${feed.current.entry}:${feed.current.productId}`} productId={feed.current.productId} />;
 }
 
 function ListingFeed({ productId }) {
