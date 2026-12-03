@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowUpRight, Check, ChevronDown, CircleCheck, Download, House, Loader2, MessageCircle, RefreshCw, Store } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, CircleCheck, House, Loader2, MessageCircle, RefreshCw, Store } from 'lucide-react';
 import { useAppUser } from '@/lib/AppUserContext';
 import { rememberReturnPath } from '@/lib/authNavigation';
 import { RUPIAH_NOTE, SELLIO_WHATSAPP, plansFor, rupiahAmount, sellioWhatsAppUrl } from '@/lib/plans';
@@ -10,6 +10,7 @@ import { PLAY_CARRIES_INVITE, androidBrowser, playStoreLink } from '@/lib/appSto
 import { forgetReferral, keepReferral, keptReferral, referralCode, referralCodeInfo, whatsAppLink, withReferral } from '@/lib/referral';
 import { BRAND_GRADIENT, LOGO_URL } from '@/components/explore/shared';
 import TornTicket from '@/components/refer/TornTicket';
+import GooglePlayBadge, { GOOGLE_PLAY_LEGAL } from '@/components/refer/GooglePlayBadge';
 import AppLanguageSwitch from '@/components/ui-custom/AppLanguageSwitch';
 import { useAppText, N_ } from '@/lib/appText';
 
@@ -177,7 +178,7 @@ function BusinessCard({ t, code, open, onToggle }) {
 }
 
 export default function ReferralInvite() {
-  const { t, textKey } = useAppText('signup');
+  const { t, textKey, language } = useAppText('signup');
   const { code: rawCode } = useParams();
   const code = referralCode(rawCode);
   const { appUser } = useAppUser() || {};
@@ -302,9 +303,14 @@ export default function ReferralInvite() {
                     </div>
                   </div>
                   <p className="text-sm leading-5 text-slate-600">{t('Open your shop in the app. Your code {code} goes with you.', { code: <b className="text-slate-900">{info.code}</b> })}</p>
-                  <a {...outsideLinkProps(playStoreLink(info.code))} className={MAIN_BUTTON} style={{ background: BRAND_GRADIENT }} data-testid="invite-get-app">
-                    <Download className="w-[18px] h-[18px]" aria-hidden="true" />{t('Get it on Google Play')}
-                  </a>
+                  {/* Google's own badge, not a button of ours (Alvin, 3 Dec 2026), in the page's language */}
+                  <GooglePlayBadge
+                    {...outsideLinkProps(playStoreLink(info.code))}
+                    language={language}
+                    alt={t('Get it on Google Play')}
+                    className="self-center mt-1"
+                    data-testid="invite-get-app"
+                  />
                 </section>
                 <p className="text-center text-sm text-slate-500">
                   {t('or {link} below', { link: <a href="#how-to-sell" className="font-bold text-blue-600">{t('carry on in the browser')}</a> })}
@@ -357,10 +363,13 @@ export default function ReferralInvite() {
           </>
         )}
 
-        <footer className="mt-3 px-1 pt-3.5 border-t border-slate-200 flex gap-4 text-[13px] text-slate-500">
+        <footer className="mt-3 px-1 pt-3.5 border-t border-slate-200 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-slate-500">
           <span>sellio.sg</span>
           <Link to="/privacy" className="underline underline-offset-2">{t('Privacy')}</Link>
           <Link to="/terms" className="underline underline-offset-2">{t('Terms')}</Link>
+          {getApp && state === 'ready' && info && (
+            <p className="basis-full text-[11px] leading-4" data-testid="invite-play-legal">{GOOGLE_PLAY_LEGAL}</p>
+          )}
         </footer>
       </main>
     </div>

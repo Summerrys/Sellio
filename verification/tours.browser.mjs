@@ -44,7 +44,7 @@ const plugin = { name: 'stand-ins', setup(b) {
 const result = await build({
   entryPoints: [path.join(app, 'src/main.jsx')], write: false, bundle: true, format: 'esm', jsx: 'automatic', minify: false,
   splitting: false, alias: { '@': path.join(app, 'src') }, nodePaths: [path.join(app, 'node_modules')],
-  loader: { '.js': 'jsx', '.css': 'empty' }, plugins: [plugin], logLevel: 'error',
+  loader: { '.js': 'jsx', '.css': 'empty', '.jpg': 'dataurl' }, plugins: [plugin], logLevel: 'error',
   define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{"PROD":true,"DEV":false,"MODE":"production"}' },
 });
 const js = result.outputFiles[0].text;

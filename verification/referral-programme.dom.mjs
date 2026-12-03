@@ -138,6 +138,7 @@ try {
     },
     outfile: path.join(tmp, 'referral.mjs'), bundle: true, packages: 'external', format: 'esm', platform: 'node', jsx: 'automatic',
     alias: { '@': path.join(process.cwd(), 'src') }, plugins: [plugin], logLevel: 'silent',
+    loader: { '.jpg': 'dataurl' }, // the invite page's Google Play badge
   });
   await copyFile(path.join(tmp, 'referral.mjs'), local);
   const app = await import(pathToFileURL(local));

@@ -728,7 +728,7 @@ const signup = {
   "Get the Sellio app": "Unduh aplikasi Sellio",
   "Free on Google Play": "Gratis di Google Play",
   "Open your shop in the app. Your code {code} goes with you.": "Buka toko Anda di aplikasi. Kode {code} ikut terbawa.",
-  "Get it on Google Play": "Unduh di Google Play",
+  "Get it on Google Play": "Dapatkan di Google Play",
   "or {link} below": "atau {link} di bawah",
   "carry on in the browser": "lanjutkan di browser"
 };

@@ -19,9 +19,11 @@
 //    home shop first and the plans closed until asked, a business's with its plans open; signed
 //    in, no Log in and the home shop's button opens the account's; it fits a 320 px phone;
 //  - on an Android phone in a browser (lib/appStores.js's switch, on since Play version 283;
-//    ?play=0 turns it off here), "Get the Sellio app" comes first: Google Play with the code
-//    passed along, the browser's sign-up still below; never on an iPhone (no App Store app yet),
-//    a computer, in Sellio's app, or while it's switched off.
+//    ?play=0 turns it off here), "Get the Sellio app" comes first: Google's own badge, in the
+//    page's language and as Google's guidelines ask (size, clear space, its legal line in the
+//    footer), opening Google Play with the code passed along, the browser's sign-up still below;
+//    never on an iPhone (no App Store app yet), a computer, in Sellio's app, or while it's
+//    switched off.
 // Screenshots go to SHOTS (a folder), when it is set.
 // Run: npm run build (for the styles), then
 //      node verification/refer-ticket.browser.mjs /tmp/sellio-verification
@@ -46,6 +48,10 @@ if (!cssName) throw new Error('No built styles: run npm run build first (dist/as
 const css = await readFile(path.join(assets, cssName), 'utf8');
 if (!css.includes('.sellio-ticket-face')) throw new Error('The built styles have no .sellio-ticket: run npm run build again.');
 const logo = await readFile(path.join(app, 'public/branding/sellio-logo.webp'));
+// Google's badge files, as the page gets them (esbuild's dataurl loader)
+const BADGE_FILES = Object.fromEntries(await Promise.all(['en', 'zh', 'ms', 'id'].map(async (language) => [language,
+  `data:image/jpeg;base64,${(await readFile(path.join(app, 'src/assets/badges', `google-play-${language}.jpg`))).toString('base64')}`])));
+const PLAY_LEGAL = 'Google Play and the Google Play logo are trademarks of Google LLC.';
 
 const LOGO = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#65a30d'/><circle cx='50' cy='55' r='26' fill='#fef3c7'/></svg>");
 // What the page was opened with decides the stand-ins: ?shop=business, ?code=used, ?who=out,
@@ -486,7 +492,8 @@ try {
   const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
   const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
   {
-    const android = await browser.newContext({ ...phone, userAgent: ANDROID });
+    // SHOTS_DPR=3: the badge's screenshots as sharp as a phone's screen (these checks measure CSS pixels)
+    const android = await browser.newContext({ ...phone, deviceScaleFactor: Number(process.env.SHOTS_DPR) || 1, userAgent: ANDROID });
     const { page, problems } = await open(android, '/r/K7PWDZ?who=out');
     await page.waitForSelector('[data-testid="invite-app"]');
     await page.waitForTimeout(300);
@@ -499,13 +506,14 @@ try {
         const get = card.querySelector('[data-testid="invite-get-app"]');
         const after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
         return { order: after(stub, card) && after(card, heading), title: card.querySelector('h3').textContent, line: card.querySelector('p + p, div + p')?.textContent,
-          href: get.getAttribute('href'), target: get.getAttribute('target'), button: get.textContent,
-          browser: [...document.querySelectorAll('a[href="#how-to-sell"]')].map((a) => a.closest('p').textContent) };
+          href: get.getAttribute('href'), target: get.getAttribute('target'), words: get.textContent, alt: get.querySelector('img')?.alt,
+          browser: [...document.querySelectorAll('a[href="#how-to-sell"]')].map((a) => a.closest('p').textContent),
+          legal: document.querySelector('[data-testid="invite-play-legal"]')?.textContent };
       });
       assert.deepEqual(seen, {
         order: true, title: 'Get the Sellio app', line: 'Open your shop in the app. Your code K7PWDZ goes with you.',
-        href: 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app&referrer=ref%3DK7PWDZ', target: '_blank', button: 'Get it on Google Play',
-        browser: ['or carry on in the browser below'],
+        href: 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app&referrer=ref%3DK7PWDZ', target: '_blank', words: '', alt: 'Get it on Google Play',
+        browser: ['or carry on in the browser below'], legal: PLAY_LEGAL,
       });
       await page.click('a[href="#how-to-sell"]');
       await page.waitForTimeout(400);
@@ -513,9 +521,45 @@ try {
       assert.ok(top >= 48 && top < 140, `"carry on in the browser" goes to How will you sell? (${top}px from the top, under the header)`);
       assert.deepEqual(await warmLeft(page), []);
     });
+    await check('Google’s own badge, as Google asks: the file as provided, 48 px tall (at least 28), never stretched, a quarter of its height clear all round', async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const badge = await page.evaluate(() => {
+        const img = document.querySelector('[data-testid="invite-get-app"] img');
+        const card = document.querySelector('[data-testid="invite-app"]').getBoundingClientRect();
+        const r = img.getBoundingClientRect();
+        const above = img.closest('a').previousElementSibling.getBoundingClientRect();
+        return { src: img.getAttribute('src'), language: img.dataset.badge, natural: [img.naturalWidth, img.naturalHeight], height: r.height, ratio: r.width / r.height,
+          clear: { above: r.top - above.bottom, below: card.bottom - r.bottom, left: r.left - card.left, right: card.right - r.right } };
+      });
+      assert.ok(badge.src === BADGE_FILES.en, 'the English badge file, as provided');
+      assert.equal(badge.language, 'en');
+      assert.deepEqual(badge.natural, [478, 142]);
+      assert.equal(badge.height, 48);
+      assert.ok(Math.abs(badge.ratio - 478 / 142) < 0.005, `not stretched (${badge.ratio.toFixed(4)} against ${(478 / 142).toFixed(4)})`);
+      for (const [side, gap] of Object.entries(badge.clear)) assert.ok(gap >= 12, `clear space ${side}: ${gap.toFixed(1)}px, at least a quarter of 48`);
+      assert.ok(Math.abs(badge.clear.left - badge.clear.right) <= 1, 'centred in the card');
+    });
     assert.deepEqual(problems, []);
     await android.close();
   }
+  await check('In 中文, Bahasa Melayu and Bahasa Indonesia: that language’s badge, its words as the badge’s text for screen readers', async () => {
+    for (const language of ['zh', 'ms', 'id']) {
+      const context = await browser.newContext({ ...phone, deviceScaleFactor: Number(process.env.SHOTS_DPR) || 1, userAgent: ANDROID });
+      await context.addInitScript((chosen) => { localStorage.setItem('sellio_app_language', chosen); }, language);
+      const { page, problems } = await open(context, '/r/K7PWDZ?who=out');
+      await page.waitForSelector('[data-testid="invite-get-app"] img');
+      await page.waitForFunction(() => document.querySelector('[data-testid="invite-get-app"] img').complete);
+      const seen = await page.$eval('[data-testid="invite-get-app"] img', (img) => ({ language: img.dataset.badge, alt: img.alt, natural: [img.naturalWidth, img.naturalHeight], file: img.getAttribute('src') }));
+      const words = JSON.parse(await readFile(path.join(app, 'src/locales', language, 'signup.json'), 'utf8'));
+      assert.ok(seen.file === BADGE_FILES[language], `${language}: that language's badge file`);
+      assert.deepEqual({ ...seen, file: undefined }, { language, alt: words['Get it on Google Play'], natural: [478, 142], file: undefined }, language);
+      assert.equal(await page.$eval('[data-testid="invite-play-legal"]', (el) => el.textContent), PLAY_LEGAL, `${language}: Google's legal line`);
+      await page.waitForTimeout(200);
+      await shot(page, `invite-get-app-${language}`, { fullPage: true });
+      assert.deepEqual(problems, [], language);
+      await context.close();
+    }
+  });
   await check('Never on an iPhone (no App Store app yet), a computer, in Sellio’s app, or while it’s switched off', async () => {
     const cases = [['iPhone', { userAgent: IPHONE }, ''], ['computer', {}, ''], ['Android, switched off', { userAgent: ANDROID }, '?play=0']];
     for (const [name, options, query] of cases) {
@@ -523,6 +567,7 @@ try {
       const { page } = await open(context, `/r/K7PWDZ${query ? `${query}&who=out` : '?who=out'}`);
       await page.waitForSelector('[data-testid="invite-from"]');
       assert.equal(await page.$('[data-testid="invite-app"]'), null, name);
+      assert.equal(await page.$('[data-testid="invite-play-legal"]'), null, `${name}: no Google Play line without the badge`);
       await context.close();
     }
     const inApp = await browser.newContext({ ...phone, userAgent: ANDROID });
