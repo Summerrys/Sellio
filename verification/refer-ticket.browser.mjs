@@ -18,10 +18,10 @@
 //    with who sent it and the code applied, "How will you sell?", a home shop's invitation with the
 //    home shop first and the plans closed until asked, a business's with its plans open; signed
 //    in, no Log in and the home shop's button opens the account's; it fits a 320 px phone;
-//  - on an Android phone in a browser, once the Play version that reads the code is out
-//    (lib/appStores.js, switched on here with ?play=1), "Get the Sellio app" comes first: Google
-//    Play with the code passed along, the browser's sign-up still below; never on an iPhone (no
-//    App Store app yet), a computer, in Sellio's app, or while it's switched off.
+//  - on an Android phone in a browser (lib/appStores.js's switch, on since Play version 283;
+//    ?play=0 turns it off here), "Get the Sellio app" comes first: Google Play with the code
+//    passed along, the browser's sign-up still below; never on an iPhone (no App Store app yet),
+//    a computer, in Sellio's app, or while it's switched off.
 // Screenshots go to SHOTS (a folder), when it is set.
 // Run: npm run build (for the styles), then
 //      node verification/refer-ticket.browser.mjs /tmp/sellio-verification
@@ -166,12 +166,12 @@ const out = await build({
   define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'error',
   plugins: [{ name: 'refer-ticket-mocks', setup(b) {
     for (const [filter, key] of map) b.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));
-    // The real lib/appStores.js, its switch on with ?play=1 (off, as it ships, otherwise)
+    // The real lib/appStores.js, its switch on as it ships, off with ?play=0
     b.onLoad({ filter: /src\/lib\/appStores\.js$/ }, async (args) => {
       const source = await readFile(args.path, 'utf8');
-      const off = 'export const PLAY_CARRIES_INVITE = false;';
-      if (!source.includes(off)) throw new Error('lib/appStores.js no longer has the switch this test turns on');
-      return { loader: 'js', resolveDir: path.dirname(args.path), contents: source.replace(off, "export const PLAY_CARRIES_INVITE = new URLSearchParams(location.search).get('play') === '1';") };
+      const on = 'export const PLAY_CARRIES_INVITE = true;';
+      if (!source.includes(on)) throw new Error('lib/appStores.js no longer has the switch on, as this test expects');
+      return { loader: 'js', resolveDir: path.dirname(args.path), contents: source.replace(on, "export const PLAY_CARRIES_INVITE = new URLSearchParams(location.search).get('play') !== '0';") };
     });
     b.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'jsx', contents: mocks[args.path], resolveDir: app }));
   } }],
@@ -487,7 +487,7 @@ try {
   const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
   {
     const android = await browser.newContext({ ...phone, userAgent: ANDROID });
-    const { page, problems } = await open(android, '/r/K7PWDZ?who=out&play=1');
+    const { page, problems } = await open(android, '/r/K7PWDZ?who=out');
     await page.waitForSelector('[data-testid="invite-app"]');
     await page.waitForTimeout(300);
     await shot(page, 'invite-get-app', { fullPage: true });
@@ -517,7 +517,7 @@ try {
     await android.close();
   }
   await check('Never on an iPhone (no App Store app yet), a computer, in Sellio’s app, or while it’s switched off', async () => {
-    const cases = [['iPhone', { userAgent: IPHONE }, '?play=1'], ['computer', {}, '?play=1'], ['Android, switched off (as it ships)', { userAgent: ANDROID }, '']];
+    const cases = [['iPhone', { userAgent: IPHONE }, ''], ['computer', {}, ''], ['Android, switched off', { userAgent: ANDROID }, '?play=0']];
     for (const [name, options, query] of cases) {
       const context = await browser.newContext({ ...phone, ...options });
       const { page } = await open(context, `/r/K7PWDZ${query ? `${query}&who=out` : '?who=out'}`);
@@ -527,7 +527,7 @@ try {
     }
     const inApp = await browser.newContext({ ...phone, userAgent: ANDROID });
     await inApp.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' }; });
-    const { page } = await open(inApp, '/r/K7PWDZ?play=1');
+    const { page } = await open(inApp, '/r/K7PWDZ');
     await page.waitForSelector('[data-testid="invite-from"]');
     assert.equal(await page.$('[data-testid="invite-app"]'), null, 'in Sellio’s app');
     await inApp.close();
