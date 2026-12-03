@@ -9,7 +9,9 @@ import { isNativeApp } from '@/lib/nativeApp';
 // allowed through Capacitor's web view (Android asks for the CAMERA permission the app already
 // declares; iOS shows NSCameraUsageDescription).
 // onResult(text) is called for each QR read (the same one again only after a pause); paused stops
-// reading but keeps the camera on.
+// reading but keeps the camera on. words: what a camera problem says to do instead: 'handover'
+// (type the buyer's 6-digit code) or 'any' (Sellio's own scanner, components/explore/ScanSheet.jsx,
+// whose code box is for invite codes).
 
 const READ_EVERY_MS = 160;
 const SAME_AGAIN_MS = 2500;
@@ -54,7 +56,7 @@ export function cameraProblem(error) {
   return 'failed';
 }
 
-export default function QrScanner({ onResult, paused = false }) {
+export default function QrScanner({ onResult, paused = false, words = 'handover' }) {
   const { t } = useAppText();
   const videoRef = useRef(null);
   const onResultRef = useRef(onResult);
@@ -131,13 +133,26 @@ export default function QrScanner({ onResult, paused = false }) {
     return stop;
   }, [attempt]);
 
-  const noCamera = t('This device or browser can’t open the camera. Type the buyer’s 6-digit code instead.');
-  const didntStart = t('The camera didn’t start (another app may be using it). Try again, or type the buyer’s 6-digit code.');
-  const problem = {
-    // In Sellio's app the phone's settings allow it; on a website (a courier's link) the browser.
-    blocked: isNativeApp()
+  const handover = words === 'handover';
+  const noCamera = handover
+    ? t('This device or browser can’t open the camera. Type the buyer’s 6-digit code instead.')
+    : t('This device or browser can’t open the camera.');
+  const didntStart = handover
+    ? t('The camera didn’t start (another app may be using it). Try again, or type the buyer’s 6-digit code.')
+    : t('The camera didn’t start (another app may be using it). Try again.');
+  // In Sellio's app the phone's settings allow it; on a website (a courier's link) the browser.
+  let blocked;
+  if (isNativeApp()) {
+    blocked = handover
       ? t('Sellio isn’t allowed to use the camera. Turn on camera access for Sellio in your phone’s settings, or type the buyer’s 6-digit code.')
-      : t('This page isn’t allowed to use the camera. Allow camera access for this site in your browser, or type the buyer’s 6-digit code.'),
+      : t('Sellio isn’t allowed to use the camera. Turn on camera access for Sellio in your phone’s settings.');
+  } else {
+    blocked = handover
+      ? t('This page isn’t allowed to use the camera. Allow camera access for this site in your browser, or type the buyer’s 6-digit code.')
+      : t('This page isn’t allowed to use the camera. Allow camera access for this site in your browser.');
+  }
+  const problem = {
+    blocked,
     none: noCamera,
     unsupported: noCamera,
     busy: didntStart,

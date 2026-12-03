@@ -3039,6 +3039,7 @@ const Vegan = "Vegan";
 const Details = "Detail";
 const Spicy = "Pedas";
 const Copied = "Tersalin";
+const Open = "Buka";
 const explore = {
   All,
   "Food & drinks": "Makanan & minuman",
@@ -3790,7 +3791,16 @@ const explore = {
   "Couldn’t copy the link": "Tautan gagal disalin",
   "Your code": "Kode Anda",
   "Invite another seller": "Undang penjual lain",
-  "Save QR": "Simpan QR"
+  "Save QR": "Simpan QR",
+  "Scan a QR code": "Pindai kode QR",
+  "That QR isn’t one of Sellio’s, so it wasn’t opened. It says: {text}": "Kode QR itu bukan milik Sellio, jadi tidak dibuka. Isinya: {text}",
+  "Point the camera at a Sellio QR code: an invite, a shop or a table.": "Arahkan kamera ke kode QR Sellio: undangan, toko, atau meja.",
+  "Or type a referral code": "Atau ketik kode referal",
+  Open,
+  "That isn’t a referral code. Check it and try again.": "Itu bukan kode referal. Periksa lalu coba lagi.",
+  "This device or browser can’t open the camera.": "Perangkat atau browser ini tidak bisa membuka kamera.",
+  "Sellio isn’t allowed to use the camera. Turn on camera access for Sellio in your phone’s settings.": "Sellio tidak diizinkan memakai kamera. Aktifkan akses kamera untuk Sellio di pengaturan ponsel Anda.",
+  "This page isn’t allowed to use the camera. Allow camera access for this site in your browser.": "Halaman ini tidak diizinkan memakai kamera. Izinkan akses kamera untuk situs ini di browser Anda."
 };
 const GROUPS = { signup, shop, explore };
 export {

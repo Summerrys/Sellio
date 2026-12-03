@@ -3039,6 +3039,7 @@ const Vegan = "纯素";
 const Details = "详情";
 const Spicy = "中辣";
 const Copied = "已复制";
+const Open = "打开";
 const explore = {
   All,
   "Food & drinks": "餐饮",
@@ -3790,7 +3791,16 @@ const explore = {
   "Couldn’t copy the link": "无法复制链接",
   "Your code": "您的推荐码",
   "Invite another seller": "邀请其他卖家",
-  "Save QR": "保存二维码"
+  "Save QR": "保存二维码",
+  "Scan a QR code": "扫描二维码",
+  "That QR isn’t one of Sellio’s, so it wasn’t opened. It says: {text}": "这个二维码不是 Sellio 的，所以没有打开。内容是：{text}",
+  "Point the camera at a Sellio QR code: an invite, a shop or a table.": "将相机对准 Sellio 的二维码：邀请、店铺或餐桌。",
+  "Or type a referral code": "或输入推荐码",
+  Open,
+  "That isn’t a referral code. Check it and try again.": "这不是推荐码。请检查后再试。",
+  "This device or browser can’t open the camera.": "此设备或浏览器无法打开相机。",
+  "Sellio isn’t allowed to use the camera. Turn on camera access for Sellio in your phone’s settings.": "Sellio 没有使用相机的权限。请在手机设置中为 Sellio 开启相机权限。",
+  "This page isn’t allowed to use the camera. Allow camera access for this site in your browser.": "此页面没有使用相机的权限。请在浏览器中允许此网站使用相机。"
 };
 const GROUPS = { signup, shop, explore };
 export {

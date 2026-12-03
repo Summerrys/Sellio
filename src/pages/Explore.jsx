@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, Plus, X, Loader2, RefreshCw, Store, ChevronRight, Heart } from 'lucide-react';
+import { Search, Plus, X, Loader2, RefreshCw, Store, ChevronRight, Heart, ScanLine } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
@@ -31,6 +31,21 @@ import { LocationPin, LocationSheet } from '@/components/explore/ExploreLocation
 import ExploreRecent from '@/components/explore/ExploreRecent';
 import ShopCarousel from '@/components/explore/ShopCarousel';
 import { FlippingHint, useFlippingHint } from '@/components/explore/SearchHint';
+
+// Sellio's own QR scanner (Alvin, 3 Dec 2026: an icon inside the search bar, before the search
+// button). Its code loads only when it's opened.
+const ScanSheet = lazy(() => import('@/components/explore/ScanSheet'));
+
+// In Sellio's app, and on the home screen (Sellio added as a web app), where a phone camera's
+// links open the browser instead of Sellio. In a browser tab the phone's own camera does the job.
+function canScanQr() {
+  if (isNativeApp()) return true;
+  try {
+    return !!window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone === true;
+  } catch {
+    return false;
+  }
+}
 
 // Sellio Explore: a public, Carousell-style feed of items from Sellio shops.
 // Anyone can browse without an account; tapping an item opens its listing page. Data comes from the explore_feed / explore_shops RPCs, which only
@@ -330,6 +345,8 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
   const listId = useId();
   const [focused, setFocused] = useState(false);
   const [closedFor, setClosedFor] = useState(null);
+  const [scanner] = useState(canScanQr);
+  const [scanOpen, setScanOpen] = useState(false);
   const suggestKind = searching ? filters.kind : kind;
   const suggestions = useExploreSuggestions(query, suggestKind === 'all' ? null : suggestKind, focused);
   const showList = focused && closedFor !== query && suggestions.length > 0;
@@ -512,6 +529,19 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
                     className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100"
                   >
                     <X className="w-4 h-4" />
+                  </button>
+                )}
+                {scanOpen && <Suspense fallback={null}><ScanSheet onClose={() => setScanOpen(false)} /></Suspense>}
+                {scanner && !query && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setScanOpen(true)}
+                    aria-label={t('Scan a QR code')}
+                    data-testid="explore-scan"
+                    className="flex-shrink-0 w-9 h-[34px] mr-0.5 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100"
+                  >
+                    <ScanLine className="w-5 h-5" strokeWidth={2.1} aria-hidden="true" />
                   </button>
                 )}
                 <button
