@@ -592,3 +592,74 @@ button.account-choice, a.account-choice { cursor: pointer; }
     .sellio-pass-stub[data-tear='back'] { animation-timing-function: var(--sellio-spring); }
   }
 }
+
+/* ── The stub, torn off (components/refer/TornTicket.jsx): white, its top corners notched as they
+   were on Me's pass, and its top edge the perforation it came off along. Refer & earn's top
+   (Alvin, 3 Dec 2026: A's size, the QR in the middle as in B, the code under it) and the invite
+   page's (sellio.sg/r/CODE). The notches and the perforation's bites are cut from the shape behind
+   the words (.sellio-ticket-face), so the mask never crops a word or a focus ring; the shadow
+   follows the cut outline. ──────────────────────────────────────────────────────────────────── */
+.sellio-ticket { filter: drop-shadow(0 12px 16px rgb(15 23 42 / 0.1)) drop-shadow(0 2px 3px rgb(15 23 42 / 0.06)); }
+.sellio-ticket-body { position: relative; isolation: isolate; --notch: 12px; padding: 20px 16px 16px; color: #0f172a; }
+.sellio-ticket-face {
+  position: absolute; inset: 0; z-index: -1; border-radius: 0 0 24px 24px; background: #fff;
+  /* Every layer keeps all but its holes: the two corner notches, then a bite every 12px along the
+     top. Kept where all three keep (intersect; source-in on phones before the standard name). */
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle 3.2px at 50% 0, #0000 94%, #000) 0 0 / 12px 100% repeat-x;
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle 3.2px at 50% 0, #0000 94%, #000) 0 0 / 12px 100% repeat-x;
+  mask-composite: intersect;
+}
+/* The perforation across the stub, as on Me's */
+.sellio-ticket-perf { height: 2px; margin: 14px -2px; background: repeating-linear-gradient(90deg, rgb(var(--color-primary, 59 130 246) / 0.3) 0 6px, transparent 6px 12px); }
+.sellio-ticket-qr {
+  display: grid; place-items: center; width: 128px; height: 128px; margin: 2px auto 0; border-radius: 16px; background: #fff;
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+}
+.sellio-ticket-qr img { display: block; width: 116px; height: 116px; border-radius: 4px; }
+.sellio-ticket-qr-wait { display: block; width: 116px; height: 116px; border-radius: 8px; background: #f1f5f9; }
+.sellio-ticket-code {
+  margin-top: 10px; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 30px; line-height: 36px;
+  font-weight: 800; letter-spacing: 0.14em; padding-left: 0.14em; color: rgb(var(--color-primary-ink, 47 104 197)); overflow-wrap: anywhere;
+}
+.sellio-ticket-code[data-paused] { opacity: 0.6; }
+.sellio-ticket-link { margin-top: 2px; text-align: center; font-size: 13px; line-height: 18px; color: #64748b; overflow-wrap: anywhere; }
+.sellio-ticket-note {
+  margin-top: 12px; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; line-height: 18px; font-weight: 600; color: #334155;
+  background: rgb(var(--color-primary, 59 130 246) / 0.08);
+}
+/* WhatsApp, Copy and Save QR in a row, each as wide as its words and the room left shared out;
+   where the words don't fit one row (a narrow phone, longer words in Malay), Save QR takes a row
+   of its own rather than cutting a word off. */
+.sellio-ticket-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.sellio-ticket-button {
+  flex: 1 0 auto; height: 44px; padding: 0 6px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; transition: scale 150ms ease-out, box-shadow 150ms ease-out;
+}
+.sellio-ticket-button svg { width: 16px; height: 16px; flex: none; }
+.sellio-ticket-button:active { scale: 0.97; }
+.sellio-ticket-button:focus-visible { outline: 2px solid rgb(var(--color-primary-ink, 47 104 197)); outline-offset: 2px; }
+.sellio-ticket-button[aria-disabled='true'], .sellio-ticket-button:disabled { opacity: 0.55; }
+.sellio-ticket-main { color: rgb(var(--color-on-primary, 255 255 255)); box-shadow: 0 6px 14px -8px rgb(2 6 23 / 0.5); }
+.sellio-ticket-tint { color: rgb(var(--color-primary-ink, 47 104 197)); background: rgb(var(--color-primary, 59 130 246) / 0.1); }
+@media (hover: hover) {
+  .sellio-ticket-tint:hover { background: rgb(var(--color-primary, 59 130 246) / 0.16); }
+}
+/* Torn off on Me: the stub lands at the top of Refer & earn (none with less motion asked for) */
+@media (prefers-reduced-motion: no-preference) {
+  .sellio-ticket-land { transform-origin: 50% 0; animation: sellio-ticket-drop 520ms ease-out both, sellio-ticket-fade 240ms ease-out both; }
+}
+@keyframes sellio-ticket-drop { from { transform: translateY(-26px) rotate(-2deg); } to { transform: none; } }
+@keyframes sellio-ticket-fade { from { opacity: 0; } to { opacity: 1; } }
+/* The spring on the drop only (on the fade it would flicker), where the phone knows linear() */
+@supports (transition-timing-function: linear(0, 1)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sellio-ticket-land { animation-timing-function: var(--sellio-spring), ease-out; }
+  }
+}

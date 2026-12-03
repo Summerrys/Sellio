@@ -8,10 +8,11 @@
 //    code" and the code big; a tap opens Refer & earn;
 //  - the notches are cut from the shapes behind the words, never from the words themselves;
 //  - the shine crosses once (not over and over), none with less motion asked for;
-//  - the tear: half a swipe springs back; a whole one tears the stub off and opens the invite's
-//    share sheet, and a fresh stub comes back once it closes; up and down stays the page's scroll;
-//    with less motion asked for the stub stays still and the sheet opens at once; a code that
-//    can't be shared is dimmed and doesn't tear;
+//  - the tear: half a swipe springs back; a whole one tears the stub off and opens Refer & earn,
+//    telling it the stub was torn off (it lands there: refer-ticket.browser.mjs; Alvin, 3 Dec 2026,
+//    instead of a share sheet), and Me has a fresh stub on the way back; up and down stays the
+//    page's scroll; with less motion asked for the stub stays still and Refer & earn opens at once;
+//    a code that can't be shared is dimmed and doesn't tear;
 //  - staff get the pass alone, whole; it all fits a 320 px phone;
 //  - themeUtils: Sellio's palettes and its blue keep white words; light colours get dark ones; the
 //    shop's colour as words on white always reads (4.5:1).
@@ -303,24 +304,21 @@ try {
       assert.deepEqual(await dialogs(page), []);
       assert.equal(new URL(page.url()).pathname, '/explore/me', 'a swipe is not a tap');
     });
-    await check('A whole swipe tears it off: it drops away, the invite’s share sheet opens, a fresh stub comes back after', async () => {
+    await check('A whole swipe tears it off: it drops away, then Refer & earn opens, told the stub was torn off; Me has a fresh one on the way back', async () => {
       const lift = await finger(page, cdp, 0.82);
       await lift();
       await page.waitForTimeout(120);
       assert.equal((await tearState(page)).phase, 'torn');
-      await page.waitForSelector('[data-testid="refer-share-sheet"]', { timeout: 3000 });
-      await page.waitForTimeout(500);
-      await shot(page, 'pass-torn-sheet');
-      const sheet = await page.$eval('[data-testid="refer-share-sheet"]', (el) => el.textContent);
-      assert.ok(sheet.startsWith('Share your code') && sheet.includes('K7PWDZ'), sheet.slice(0, 80));
-      assert.equal(new URL(page.url()).pathname, '/explore/me');
-      await page.click('[data-testid="refer-share-sheet"] button[aria-label="Close"]');
-      await page.waitForFunction(() => !document.querySelector('[data-testid="refer-share-sheet"]'));
-      await page.waitForFunction((sel) => document.querySelector(sel).dataset.tear === 'rest', STUB, { timeout: 3000 });
+      assert.equal(new URL(page.url()).pathname, '/explore/me', 'not before it has dropped away');
+      await page.waitForSelector('[data-testid="refer-page"]', { timeout: 3000 });
+      assert.equal(new URL(page.url()).pathname, '/refer');
+      assert.deepEqual(await page.evaluate(() => window.history.state?.usr), { torn: true });
+      assert.deepEqual(await dialogs(page), [], 'no share sheet');
+      await page.goBack();
+      await page.waitForSelector(STUB);
       await page.waitForTimeout(150);
       const after = await tearState(page);
-      assert.equal(after.opacity, '1');
-      assert.equal(after.transform, 'none');
+      assert.deepEqual(after, { phase: 'rest', transform: 'none', opacity: '1' });
     });
     await check('Up and down stays the page’s: no tear, nothing opens', async () => {
       const lift = await finger(page, cdp, 0.6, { up: true });
@@ -421,15 +419,17 @@ try {
   {
     const calm = await browser.newContext({ ...phone, reducedMotion: 'reduce' });
     const { page, problems, cdp } = await open(calm);
-    await check('With less motion asked for: no shine; the stub stays still and a whole swipe opens the sheet at once', async () => {
+    await check('With less motion asked for: no shine; the stub stays still and a whole swipe opens Refer & earn at once', async () => {
       assert.equal(await page.$eval('.sellio-pass-shine', (el) => el.getAnimations().length), 0);
       const lift = await finger(page, cdp, 0.82);
       const pulled = await tearState(page);
       assert.equal(pulled.phase, 'pull');
       assert.equal(pulled.transform, 'none', 'it doesn’t move');
+      const opacity = await page.$eval(STUB, (el) => getComputedStyle(el).opacity);
       await lift();
-      await page.waitForSelector('[data-testid="refer-share-sheet"]', { timeout: 600 });
-      assert.equal((await tearState(page)).opacity, '1', 'still there');
+      await page.waitForSelector('[data-testid="refer-page"]', { timeout: 600 });
+      assert.equal(opacity, '1', 'it never faded');
+      assert.deepEqual(await page.evaluate(() => window.history.state?.usr), { torn: true });
     });
     assert.deepEqual(problems, []);
     await calm.close();

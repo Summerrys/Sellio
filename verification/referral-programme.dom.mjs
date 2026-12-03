@@ -1,8 +1,9 @@
 // Refer & earn, phase 3: the app side of Sellio's referral programme (build plan, 10 Nov 2026;
 // Alvin, 20 Nov 2026: the code part now, the wallet and payouts later, and only paying shops can
 // join). Checks lib/referral.js (codes, the 60 days on this device, ref_CODE in sign-up
-// checkouts), the invite page (/r/CODE), Refer & earn (/refer) in each of its states, the share
-// and "i" sheets, the Me row, and the code fields in the two plan windows, against a stand-in
+// checkouts), the invite page (/r/CODE), Refer & earn (/refer) in each of its states, its top (the
+// stub torn off Me's pass, with the QR: 3 Dec 2026) and "i" sheet, the Me row, and the code fields
+// in the two plan windows, against a stand-in
 // for Sellio's database. Since 24 Nov 2026 (Alvin: every shop has a code, and it earns Sellio
 // Coins): every owner's code and coins, a home shop's code earning once, becoming a distributor
 // as the business part, the invite page's free home shop, and Admin → Coins.
@@ -216,11 +217,15 @@ try {
   answers.referral_code_info = () => ({ data: KOPI, error: null });
   let close = await show(h(Routes, null, h(Route, { path: '/r/:code', element: h(app.ReferralInvite) })), ['/r/4pwjdz']);
   assert.deepEqual(callsTo('referral_code_info')[0][1], { p_code: '4PWJDZ' }, 'the code from the address, as Sellio writes it');
-  assert.match(text(byTestId('invite-from')), /Ah Hock from Kopi Corner invited you to Sellio\. Kopi Corner uses Sellio for its counter and orders\./);
-  assert.equal(text(byTestId('invite-applied')), 'Referral code 4PWJDZ applied');
+  assert.equal(text(byTestId('invite-from').querySelector('p')), 'Ah Hock from Kopi Corner invited you to Sellio.', 'who sent the stub');
+  assert.ok(!/counter and orders/.test(pageText()), 'no "uses Sellio for its counter" line (wrong for a home shop; Alvin, 3 Dec 2026)');
+  assert.equal(text(byTestId('invite-applied')), 'Code applied');
+  assert.equal(text(byTestId('invite-code')), '4PWJDZ', 'the code, on the stub');
   assert.equal(referral.keptReferral()?.code, '4PWJDZ', 'kept for the sign-up');
+  assert.ok(byTestId('invite-business').compareDocumentPosition(byTestId('invite-home-shop')) & win.Node.DOCUMENT_POSITION_FOLLOWING, "a business's invitation: the business first");
   let trials = allByTestId('invite-trial');
-  assert.equal(trials.length, 3, 'Starter, Growth and Professional');
+  assert.equal(trials.length, 3, 'Starter, Growth and Professional, open from the start for a business\'s invitation');
+  assert.equal(byTestId('invite-plans-toggle').getAttribute('aria-expanded'), 'true');
   BUSINESS_PLANS.forEach((plan, i) => {
     const href = trials[i].getAttribute('href');
     assert.equal(href.split('?')[0], plan.links.monthly, `${plan.name}: its 7-day trial link`);
@@ -232,6 +237,12 @@ try {
   trials = allByTestId('invite-trial');
   assert.equal(trials[1].getAttribute('href').split('?')[0], BUSINESS_PLANS[1].links.yearly, 'yearly: the yearly trial links');
   assert.equal(params(trials[1].getAttribute('href')).get('client_reference_id'), 'ref_4PWJDZ');
+  await click(byTestId('invite-plans-toggle'));
+  assert.equal(allByTestId('invite-trial').length, 0, 'Hide plans');
+  assert.equal(text(byTestId('invite-plans-toggle')), 'See plans and prices');
+  assert.equal(byTestId('invite-plans-toggle').getAttribute('aria-expanded'), 'false');
+  await click(byTestId('invite-plans-toggle'));
+  assert.equal(allByTestId('invite-trial').length, 3, 'and back');
   const wa = byTestId('invite-whatsapp');
   assert.ok(wa.getAttribute('href').startsWith('https://wa.me/6591234567?text='), "Ah Hock's WhatsApp, as he chose to show it");
   assert.match(decodeURIComponent(wa.getAttribute('href').split('text=')[1]), /code 4PWJDZ/);
@@ -240,7 +251,7 @@ try {
   assert.match(pageText(), /Already selling from home on Sellio\? Log in and move your shop to a business plan\. The code stays applied\./);
   assert.ok(!/wallet/i.test(pageText()), 'nothing about wallets');
   await close();
-  passed('the invite page: who invited them, the code applied, the three plans with 7-day trial links carrying ref_CODE, their WhatsApp, and the commission line');
+  passed('the invite page: the stub with who invited them and the code applied, the three plans (open, and closed again) with 7-day trial links carrying ref_CODE, their WhatsApp, and the commission line');
 
   // The distributor didn't choose to show WhatsApp: Sellio's own; a code that stopped working.
   reset();
@@ -345,23 +356,26 @@ try {
   answers.referral_set_whatsapp = ({ p_show }) => ({ data: { ok: true, showWhatsapp: p_show }, error: null });
   close = await show(h(app.Refer), ['/refer']);
   assert.equal(text(byTestId('refer-code')), '4PWJDZ');
-  assert.match(text(byTestId('refer-code-card')), /sellio\.sg\/r\/4PWJDZ/);
+  const card = byTestId('refer-code-card');
+  assert.match(text(card), /^Refer & earn Invite another seller .*4PWJDZ sellio\.sg\/r\/4PWJDZ/, "Me's stub, then the QR, the code and its link");
+  assert.equal(card.getAttribute('aria-label'), 'Your referral code');
+  assert.equal(card.dataset.landing, undefined, 'opened, not torn off: no landing');
   const message = 'Hi! I run Kopi Corner on Sellio: counter, QR ordering and kitchen display in one app. Try it free for 7 days with my link: https://sellio.sg/r/4PWJDZ';
   assert.equal(decodeURIComponent(byTestId('refer-card-whatsapp').getAttribute('href').split('text=')[1]), message, 'WhatsApp: the message with the link');
   await click(byTestId('refer-copy'));
   assert.deepEqual(clipboard, ['https://sellio.sg/r/4PWJDZ'], 'Copy: the link');
+  assert.equal(text(byTestId('refer-copy')), 'Copied');
   assert.ok(!/wallet|pending|earned in all|S\$/i.test(pageText()), 'no wallet, pending or earnings figures (Alvin: put aside)');
-  await click(byTestId('refer-qr-button'));
-  const sheet = byTestId('refer-share-sheet');
-  assert.ok(sheet, 'the share sheet');
-  assert.equal(text(byTestId('refer-message')), message);
   await settle(20);
-  assert.match(byTestId('refer-qr')?.getAttribute('src') || '', /^data:image\/png;base64,/, 'the QR of the link');
-  assert.equal(byTestId('refer-save-qr').getAttribute('download'), 'sellio-invite-4PWJDZ.png');
-  await click(buttonNamed('Copy message'));
-  assert.equal(clipboard.at(-1), message);
-  assert.match(text(sheet), /Owners who sign up within 60 days of opening your link, or who type your code, count as yours\./);
-  await click(document.body.querySelector('[role="dialog"] button[aria-label="Close"]'));
+  const qr = byTestId('refer-qr');
+  assert.match(qr?.getAttribute('src') || '', /^data:image\/png;base64,/, 'the QR of the link, on the page');
+  assert.ok(qr.compareDocumentPosition(byTestId('refer-code')) & win.Node.DOCUMENT_POSITION_FOLLOWING, 'the code under the QR');
+  assert.equal(qr.getAttribute('alt'), 'QR code for sellio.sg/r/4PWJDZ');
+  assert.equal(byTestId('refer-save-qr').getAttribute('download'), 'sellio-invite-4PWJDZ.png', 'Save QR: the picture, from the page');
+  assert.equal(byTestId('refer-save-qr').getAttribute('href'), qr.getAttribute('src'));
+  assert.equal(byTestId('refer-share-sheet'), null, 'no share sheet any more');
+  assert.equal(byTestId('refer-qr-button'), null);
+  assert.equal(text(byTestId('refer-window')), 'Owners who sign up within 60 days of opening your link, or who type your code, count as yours.', "the sheet's 60 days, on the coins card");
   const toggle = document.body.querySelector('#refer-whatsapp-switch');
   assert.equal(toggle.getAttribute('aria-checked'), 'false');
   await click(toggle);
@@ -378,7 +392,7 @@ try {
   assert.equal(document.body.querySelector('#refer-whatsapp-switch').getAttribute('aria-checked'), 'false', 'back as it was');
   assert.deepEqual(globalThis.toasts.at(-1), ['error', 'Couldn’t save that. Check your connection and try again.']);
   await close();
-  passed('a distributor: the code and link, WhatsApp with the message, Copy, the QR sheet (QR, message, save), the WhatsApp switch; no wallet figures');
+  passed('a distributor: the torn stub on top with the QR, the code under it and its link, WhatsApp with the message, Copy, Save QR (no share sheet), the 60 days on the coins card, the WhatsApp switch; no wallet figures');
 
   // 7. The "i" sheet: the rules, from Sellio's rates; nothing about where the money goes yet.
   reset();
@@ -593,7 +607,12 @@ try {
   close = await show(h(Routes, null, h(Route, { path: '/r/:code', element: h(app.ReferralInvite) })), ['/r/MEY234']);
   let homeCard = byTestId('invite-home-shop');
   assert.ok(homeCard, 'the free home shop card');
-  assert.ok(homeCard.compareDocumentPosition(byTestId('invite-trial')) & win.Node.DOCUMENT_POSITION_FOLLOWING, 'before the business plans');
+  assert.ok(homeCard.compareDocumentPosition(byTestId('invite-business')) & win.Node.DOCUMENT_POSITION_FOLLOWING, 'before the business');
+  assert.equal(allByTestId('invite-trial').length, 0, "a home seller's invitation: the plans closed until asked");
+  assert.equal(byTestId('invite-plans-toggle').getAttribute('aria-expanded'), 'false');
+  await click(byTestId('invite-plans-toggle'));
+  assert.equal(allByTestId('invite-trial').length, 3, 'See plans and prices opens them');
+  assert.equal(params(allByTestId('invite-trial')[0].getAttribute('href')).get('client_reference_id'), 'ref_MEY234');
   assert.equal(byTestId('invite-home-shop-start').getAttribute('href'), '/Join?ref=MEY234', 'signed out: the account first, with the code along (the phone may open it in the Sellio app)');
   assert.equal(text(byTestId('invite-disclosure')), 'Mei earns Sellio Coins if you join with this code. It costs you nothing.');
   assert.equal(referral.keptReferral()?.code, 'MEY234', 'kept for the new shop');
@@ -604,7 +623,7 @@ try {
   close = await show(h(Routes, null, h(Route, { path: '/r/:code', element: h(app.ReferralInvite) })), ['/r/4PWJDZ']);
   homeCard = byTestId('invite-home-shop');
   const planButtons = allByTestId('invite-trial');
-  assert.ok(planButtons.at(-1).compareDocumentPosition(homeCard) & win.Node.DOCUMENT_POSITION_FOLLOWING, "a business's invitation: after the plans");
+  assert.ok(planButtons.at(-1).compareDocumentPosition(homeCard) & win.Node.DOCUMENT_POSITION_FOLLOWING, "a business's invitation: after the plans, open from the start");
   assert.equal(byTestId('invite-home-shop-start').getAttribute('href'), '/Account?ref=4PWJDZ', 'signed in: straight to opening the shop, code along');
   assert.equal(text(byTestId('invite-disclosure')), 'Ah Hock earns a commission from Sellio if you subscribe. Your price is the same.');
   await close();

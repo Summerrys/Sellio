@@ -52,6 +52,7 @@ const Language$1 = "语言";
 const Close$2 = "关闭";
 const More$2 = "更多";
 const Email = "邮箱";
+const Code = "推荐码";
 const signup = {
   "Welcome!": "欢迎！",
   "Let's get you started": "马上开始吧",
@@ -715,7 +716,15 @@ const signup = {
   "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "如果您用这个推荐码加入，{name} 会获得 Sellio 金币。您无需支付任何费用。",
   "Address (optional)": "地址（选填）",
   "Leave it empty if you sell from home.": "如果您在家开店，可以留空。",
-  "Couldn’t finish setting up your business": "无法完成生意设置"
+  "Couldn’t finish setting up your business": "无法完成生意设置",
+  "Code applied": "推荐码已套用",
+  "It stays with you when you sign up.": "注册时推荐码会保留。",
+  Code,
+  "How will you sell?": "您打算怎么卖？",
+  "Run a business": "经营生意",
+  "7 days free": "免费 7 天",
+  "See plans and prices": "查看方案和价格",
+  "Hide plans": "收起方案"
 };
 const Dashboard = "概览";
 const Categories = "分类";
@@ -3780,7 +3789,8 @@ const explore = {
   "Couldn’t copy": "复制失败",
   "Couldn’t copy the link": "无法复制链接",
   "Your code": "您的推荐码",
-  "Invite another seller": "邀请其他卖家"
+  "Invite another seller": "邀请其他卖家",
+  "Save QR": "保存二维码"
 };
 const GROUPS = { signup, shop, explore };
 export {

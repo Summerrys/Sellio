@@ -6,26 +6,15 @@ import BottomSheet from '@/components/explore/BottomSheet';
 import { BRAND_GRADIENT } from '@/components/explore/shared';
 import { isNativeApp, outsideLinkProps } from '@/lib/nativeApp';
 import { getSupabase } from '@/lib/supabaseClient';
-import { whatsAppLink } from '@/lib/referral';
+import { inviteMessage, whatsAppLink } from '@/lib/referral';
 import { useAppText } from '@/lib/appText';
 
 // Refer & earn's share sheet (screen 4): the code's QR to show owners in person, a message with
 // the link for WhatsApp, and the QR as a picture. Saving the QR works as on the free shop's share
 // card (ShareShop): a browser saves it from the page; Sellio's app puts it online first (it only
 // holds the public invite link) and opens it in the phone's browser, which downloads it.
-// homeShop: a free home seller's invitation (Alvin, 24 Nov 2026: every shop has a code) speaks of
-// selling from home; a business's, of the counter and the 7-day trial.
-export function inviteMessage(t, shopName, link, { homeShop = false } = {}) {
-  if (homeShop) {
-    return shopName
-      ? t('Hi! I sell from home with {shop} on Sellio. Open your own shop free with my link: {link}', { shop: shopName, link })
-      : t('Hi! I sell from home on Sellio. Open your own shop free with my link: {link}', { link });
-  }
-  return shopName
-    ? t('Hi! I run {shop} on Sellio: counter, QR ordering and kitchen display in one app. Try it free for 7 days with my link: {link}', { shop: shopName, link })
-    : t('Hi! I run my shop on Sellio: counter, QR ordering and kitchen display in one app. Try it free for 7 days with my link: {link}', { link });
-}
-
+// Nothing opens it since 3 Dec 2026: tearing Me's stub opens Refer & earn, whose top has the QR,
+// WhatsApp, Copy and Save QR (components/refer/ReferTicket.jsx).
 export default function ShareSheet({ open, onClose, code, link, shopName, tenantId, homeShop = false }) {
   const { t } = useAppText('explore');
   const titleId = useId();

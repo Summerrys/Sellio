@@ -209,6 +209,20 @@ export function ratePercent(rate, locale = 'en-SG') {
 
 export const DISTRIBUTOR_TERMS_PATH = '/distributor-terms';
 
+// The invite a shop's owner sends (WhatsApp, Refer & earn): a free home seller's (Alvin, 24 Nov
+// 2026: every shop has a code) speaks of selling from home; a business's, of the counter and the
+// 7-day trial. t: the screen's words.
+export function inviteMessage(t, shopName, link, { homeShop = false } = {}) {
+  if (homeShop) {
+    return shopName
+      ? t('Hi! I sell from home with {shop} on Sellio. Open your own shop free with my link: {link}', { shop: shopName, link })
+      : t('Hi! I sell from home on Sellio. Open your own shop free with my link: {link}', { link });
+  }
+  return shopName
+    ? t('Hi! I run {shop} on Sellio: counter, QR ordering and kitchen display in one app. Try it free for 7 days with my link: {link}', { shop: shopName, link })
+    : t('Hi! I run my shop on Sellio: counter, QR ordering and kitchen display in one app. Try it free for 7 days with my link: {link}', { link });
+}
+
 export function whatsAppLink(text, number = '') {
   const to = String(number || '').replace(/\D/g, '');
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;

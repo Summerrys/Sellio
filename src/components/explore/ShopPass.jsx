@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Check, Copy, Gift, Link2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import ShareSheet from '@/components/explore/ShareSheet';
-import ReferShareSheet from '@/components/refer/ShareSheet';
 
 // Me's shop card (Alvin, 1 Dec 2026: design D from round 7, with the code bigger, a slow shine and a
 // stub that tears off). A pass for the shop: its logo and name, and its link to copy or share. For
@@ -13,17 +12,21 @@ import ReferShareSheet from '@/components/refer/ShareSheet';
 //  - The shine crosses the pass once each time Me opens, not over and over: moving content that
 //    keeps going needs a pause button (WCAG 2.2.2). None when the phone asks for less motion.
 //  - The stub tears off with a sideways swipe that follows the finger. Let go before 60% and it
-//    springs back; past it, it drops away and the invite's share sheet opens (the one on Refer &
-//    earn), and a fresh stub slides back in once the sheet closes. With less motion asked for the
-//    stub doesn't move: a long enough swipe just opens the sheet. Up and down stays the page's.
-//  - A tap on the stub opens Refer & earn, as before: also the way in without a swipe (a keyboard,
-//    a screen reader), since the code's Share is there.
+//    springs back; past it, it drops away and Refer & earn opens, where it lands at the top with
+//    the code's QR (Alvin, 3 Dec 2026; it used to open a share sheet here). With less motion asked
+//    for the stub doesn't move: a long enough swipe just opens Refer & earn. Up and down stays the
+//    page's. Refer & earn's code starts loading as soon as the stub is pressed.
+//  - A tap on the stub opens Refer & earn too: also the way in without a swipe (a keyboard, a
+//    screen reader).
 //  - While a free seller's code can't be shared (canShare: used, or paused by Sellio) the code is
 //    dimmed, as on Refer & earn, and the stub doesn't tear.
 
 const TEAR_AT = 0.6; // the share of a full swipe that tears the stub off
 const FULL = 0.7; // a full swipe: 70% of the stub's width
 const DECIDE = 8; // px moved before a press is a sideways swipe or the page's scroll
+// Refer & earn's code (a page of its own, App.jsx): fetched as the stub is pressed, so the page is
+// ready by the time the stub has dropped away. Asking again costs nothing.
+const loadReferPage = () => { import('@/pages/Refer').catch(() => {}); };
 
 // The clipboard, or (where a web view refuses it) the old way.
 async function copyText(text) {
@@ -48,9 +51,9 @@ async function copyText(text) {
   }
 }
 
-// The stub: a link to Refer & earn that tears off with a sideways swipe (onTorn gets a function
-// that brings a fresh stub back).
-function TearStub({ canTear, onTorn, children, ...props }) {
+// The stub: a link to Refer & earn that tears off with a sideways swipe (onTorn: once it has
+// dropped away). onPress: a finger or a click on it, whatever comes next.
+function TearStub({ canTear, onTorn, onPress, children, ...props }) {
   const ref = useRef(null);
   const press = useRef(null); // { x, y, id, sideways: null | true }
   const swiped = useRef(false); // a swipe isn't a tap: no Refer & earn after it
@@ -60,10 +63,12 @@ function TearStub({ canTear, onTorn, children, ...props }) {
 
   useEffect(() => {
     if (tear.phase === 'torn') {
-      // The sheet opens once the stub has dropped away (at once when it doesn't move).
+      // Refer & earn opens once the stub has dropped away (at once when it doesn't move). Still
+      // here a while later (the page didn't change), a fresh stub slides back in.
       const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const timer = setTimeout(() => onTornRef.current?.(() => setTear((t) => ({ ...t, p: 0, phase: 'back' }))), calm ? 0 : 380);
-      return () => clearTimeout(timer);
+      const timer = setTimeout(() => onTornRef.current?.(), calm ? 0 : 380);
+      const back = setTimeout(() => setTear((t) => ({ ...t, p: 0, phase: 'back' })), (calm ? 0 : 380) + 1500);
+      return () => { clearTimeout(timer); clearTimeout(back); };
     }
     if (tear.phase === 'back') {
       const timer = setTimeout(() => setTear((t) => ({ ...t, phase: 'rest' })), 560);
@@ -75,6 +80,7 @@ function TearStub({ canTear, onTorn, children, ...props }) {
   const busy = tear.phase === 'torn' || tear.phase === 'back';
   const onPointerDown = (event) => {
     swiped.current = false;
+    onPress?.();
     if (!canTear || busy || (event.pointerType === 'mouse' && event.button !== 0)) return;
     press.current = { x: event.clientX, y: event.clientY, id: event.pointerId, sideways: null };
   };
@@ -135,8 +141,7 @@ export default function ShopPass({ tenant, storeUrl, referral, referralNew = fal
   const [copyState, setCopyState] = useState(''); // '' | 'copied' | 'failed'
   const copyTimer = useRef(0);
   const [shareOpen, setShareOpen] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const bringStubBack = useRef(null);
+  const navigate = useNavigate();
   useEffect(() => () => clearTimeout(copyTimer.current), []);
 
   const copyLink = async () => {
@@ -146,12 +151,6 @@ export default function ShopPass({ tenant, storeUrl, referral, referralNew = fal
     copyTimer.current = setTimeout(() => setCopyState(''), 2000);
   };
   const closeShare = useCallback(() => setShareOpen(false), []);
-  const closeInvite = useCallback(() => {
-    setInviteOpen(false);
-    const back = bringStubBack.current;
-    bringStubBack.current = null;
-    if (back) setTimeout(back, 250); // once the sheet is out of the way
-  }, []);
 
   const name = tenant?.name?.trim() || t('My shop');
   const code = referral?.code || null;
@@ -161,7 +160,8 @@ export default function ShopPass({ tenant, storeUrl, referral, referralNew = fal
   const stub = code && (
     <TearStub
       canTear={canTear}
-      onTorn={(back) => { bringStubBack.current = back; setInviteOpen(true); }}
+      onTorn={() => navigate('/refer', { state: { torn: true } })}
+      onPress={loadReferPage}
       className={storeUrl ? 'sellio-pass-stub' : 'sellio-pass-stub sellio-pass-alone'}
       data-testid="refer-row"
     >
@@ -226,17 +226,6 @@ export default function ShopPass({ tenant, storeUrl, referral, referralNew = fal
           image={tenant?.logo_url}
           onCopied={(copied) => (copied ? toast.success(t('Link copied')) : toast.info(storeUrl))}
           t={t}
-        />
-      )}
-      {canTear && (
-        <ReferShareSheet
-          open={inviteOpen}
-          onClose={closeInvite}
-          code={code}
-          link={referral.link}
-          shopName={tenant?.name}
-          tenantId={tenant?.id}
-          homeShop={!!referral.homeShop}
         />
       )}
     </>

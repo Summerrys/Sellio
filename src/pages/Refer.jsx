@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Coins, Copy, Gift, Info, Loader2, MessageCircle, QrCode, RefreshCw, Share2, Store, HandCoins } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Coins, Gift, Info, Loader2, RefreshCw, Share2, Store, HandCoins } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useTenant } from '@/components/tenant/TenantContext';
@@ -9,20 +9,23 @@ import { amISellioAdmin } from '@/lib/appFeedback';
 import { keepAnswer, keptAnswer } from '@/lib/keptAnswers';
 import { useWorldAccess } from '@/lib/worldAccess';
 import {
-  DISTRIBUTOR_TERMS_PATH, joinReferral, ratePercent, referralDashboard, referralErrorMessage, referralOverview, setReferralWhatsapp, whatsAppLink,
+  DISTRIBUTOR_TERMS_PATH, inviteMessage, joinReferral, ratePercent, referralDashboard, referralErrorMessage, referralOverview, setReferralWhatsapp,
 } from '@/lib/referral';
-import { outsideLinkProps } from '@/lib/nativeApp';
 import ExploreTabBar, { TAB_BAR_SPACE } from '@/components/explore/ExploreTabBar';
 import { BRAND_GRADIENT, ExploreTabHeader } from '@/components/explore/shared';
 import { Switch } from '@/components/ui/switch';
-import ShareSheet, { inviteMessage } from '@/components/refer/ShareSheet';
+import ReferTicket from '@/components/refer/ReferTicket';
 import InfoSheet from '@/components/refer/InfoSheet';
 import CoinsArrived, { Coin, COINS_ARRIVED_CSS } from '@/components/refer/CoinsArrived';
 import { coinsArrived, markCoinsSeen } from '@/lib/coinsSeen';
 import { attachFreeReferral, attachReferral, referralCode as normalReferralCode, referralErrorMessage as referralRefusal } from '@/lib/referral';
 import { useAppText } from '@/lib/appText';
 
-// Refer & earn (/refer, from the Me tab's row).
+// Refer & earn (/refer: a tap on the stub of Me's shop card, or tearing it off).
+//
+// Alvin, 3 Dec 2026: the page's top is the stub torn off Me's pass, with the code's QR and the
+// code (components/refer/ReferTicket.jsx); it used to be a card in the shop's colour whose "QR
+// code" opened a share sheet. The sheet's line about the 60 days is on the coins card now.
 //
 // Alvin, 24 Nov 2026: every shop has a referral code, free home shops too ("Right now my paid
 // plan is not showing the referral code"), and it earns Sellio Coins: 50 for each home seller who
@@ -34,6 +37,9 @@ import { useAppText } from '@/lib/appText';
 // build plan), under the same code. Alvin, 20 Nov 2026: only once the shop pays ("make joining
 // require a recorded payment and a plan past its trial": referral_join refuses the rest and the
 // dashboard says why, joinBlock), and the wallet and payouts wait: no earnings shown yet.
+
+// Visits whose landing already played (location keys): coming Back to one doesn't play it again.
+const LANDED = new Set();
 
 function Card({ children, className = '', testId }) {
   return <section className={`bg-white rounded-2xl border border-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 ${className}`} data-testid={testId}>{children}</section>;
@@ -121,6 +127,7 @@ function CoinsCard({ t, overview, worldOpen, arrival, landed, tileRef }) {
         <li data-testid="refer-coins-free">{t('{coins} coins when a home seller opens a free shop with your code and lists their first item.', { coins: <b>{overview.coins?.free}</b> })}</li>
         <li data-testid="refer-coins-merchant">{t('{coins} coins when a business signs up with your code and makes its first payment.', { coins: <b>{overview.coins?.merchant}</b> })}</li>
       </ul>
+      <p className="-mt-1 text-[13px] leading-[19px] text-slate-500" data-testid="refer-window">{t('Owners who sign up within 60 days of opening your link, or who type your code, count as yours.')}</p>
       <div className="grid grid-cols-2 gap-2">
         {tile(t('Home sellers'), invited.sellers, 'refer-count-sellers')}
         {tile(t('Businesses'), invited.businesses, 'refer-count-businesses')}
@@ -194,6 +201,10 @@ function AddCodeCard({ t, tenantId, homeShop }) {
 
 export default function Refer() {
   const { t, textKey, locale } = useAppText('explore');
+  // Torn off Me's pass just now (ShopPass): the stub lands at the top of the page, once.
+  const location = useLocation();
+  const [landing] = useState(() => !!location.state?.torn && !LANDED.has(location.key));
+  useEffect(() => { if (landing) LANDED.add(location.key); }, [landing, location.key]);
   const { appUser } = useAppUser() || {};
   const { tenant, isOwner, subscription, noStore, isLoading: tenantLoading } = useTenant();
   const hasShop = !!appUser?.tenant_id && !noStore && !!tenant?.id;
@@ -221,8 +232,6 @@ export default function Refer() {
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState('');
   const [infoOpen, setInfoOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [savingWhatsapp, setSavingWhatsapp] = useState(false);
 
   const load = useCallback(async ({ quiet = false } = {}) => {
@@ -312,16 +321,6 @@ export default function Refer() {
       if (error?.message === 'The distributor terms have changed. Please read them again.') load({ quiet: true });
     } finally {
       setJoining(false);
-    }
-  };
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(overview.link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error(t('Could not copy. Press and hold the link to copy it.'));
     }
   };
 
@@ -418,34 +417,16 @@ export default function Refer() {
             {notEarning && (
               <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900" data-testid="refer-not-earning">{notEarning}</p>
             )}
-            <section className="rounded-2xl p-4 text-white flex flex-col gap-2.5" style={{ background: BRAND_GRADIENT }} data-testid="refer-code-card">
-              <div className="flex items-center justify-between gap-2 min-h-11">
-                <span className="text-[13px] leading-[18px] font-semibold">{t('Your referral code')}</span>
-                {business && <InfoButton onClick={openInfo} label={t('How Refer & earn works')} />}
-              </div>
-              <p className={`text-[34px] leading-10 font-extrabold tracking-[0.14em] ${canShare ? '' : 'opacity-60'}`} data-testid="refer-code">{overview.code}</p>
-              <p className="text-sm leading-5 break-all">{String(overview.link || '').replace(/^https?:\/\//, '')}</p>
-              {overview.uses && (
-                <p className="rounded-xl bg-white/15 px-3 py-2 text-[13px] leading-[19px] font-semibold" data-testid={usedUp ? 'refer-code-used' : 'refer-code-once'}>
-                  {usedUp
-                    ? t('Your code has earned its coins. Thank you for bringing someone to Sellio!')
-                    : t('A home shop’s code earns once: for the first shop that joins with it.')}
-                </p>
-              )}
-              {canShare && (
-                <div className="mt-0.5 grid grid-cols-3 gap-2">
-                  <a {...outsideLinkProps(whatsAppLink(message))} className="h-11 rounded-xl bg-white/20 text-sm font-semibold inline-flex items-center justify-center gap-1.5" data-testid="refer-card-whatsapp">
-                    <MessageCircle className="w-4 h-4" />{' '}WhatsApp
-                  </a>
-                  <button type="button" onClick={copyLink} className="h-11 rounded-xl bg-white/20 text-sm font-semibold inline-flex items-center justify-center gap-1.5" data-testid="refer-copy">
-                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{' '}{copied ? t('Copied') : t('Copy')}
-                  </button>
-                  <button type="button" onClick={() => setShareOpen(true)} className="h-11 rounded-xl bg-white/20 text-sm font-semibold inline-flex items-center justify-center gap-1.5" data-testid="refer-qr-button">
-                    <QrCode className="w-4 h-4" />{' '}{t('QR code')}
-                  </button>
-                </div>
-              )}
-            </section>
+            <ReferTicket
+              t={t}
+              overview={overview}
+              message={message}
+              tenantId={tenantId}
+              canShare={canShare}
+              usedUp={usedUp}
+              onInfo={business ? openInfo : null}
+              landing={landing}
+            />
 
             <CoinsCard t={t} overview={overview} worldOpen={worldOpen} arrival={arrival} landed={phase === 'landed'} tileRef={tileRef} />
 
@@ -536,9 +517,6 @@ export default function Refer() {
       <ExploreTabBar active="me" />
 
       {business && <InfoSheet open={infoOpen} onClose={() => setInfoOpen(false)} rates={rates} />}
-      {overview && canShare && (
-        <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} code={overview.code} link={overview.link} shopName={tenant?.name} tenantId={tenantId} homeShop={homeShop} />
-      )}
     </div>
   );
 }

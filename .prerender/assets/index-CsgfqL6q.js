@@ -52,6 +52,7 @@ const Language$1 = "Bahasa";
 const Close$2 = "Tutup";
 const More$2 = "Lainnya";
 const Email = "Email";
+const Code = "Kode";
 const signup = {
   "Welcome!": "Selamat datang!",
   "Let's get you started": "Ayo mulai",
@@ -715,7 +716,15 @@ const signup = {
   "{name} earns Sellio Coins if you join with this code. It costs you nothing.": "{name} mendapat Koin Sellio jika Anda bergabung dengan kode ini. Anda tidak dikenai biaya apa pun.",
   "Address (optional)": "Alamat (opsional)",
   "Leave it empty if you sell from home.": "Kosongkan jika Anda berjualan dari rumah.",
-  "Couldn’t finish setting up your business": "Tidak bisa menyelesaikan pengaturan usaha Anda"
+  "Couldn’t finish setting up your business": "Tidak bisa menyelesaikan pengaturan usaha Anda",
+  "Code applied": "Kode terpasang",
+  "It stays with you when you sign up.": "Kodenya tetap terpasang saat Anda mendaftar.",
+  Code,
+  "How will you sell?": "Bagaimana Anda ingin berjualan?",
+  "Run a business": "Kelola usaha",
+  "7 days free": "Gratis 7 hari",
+  "See plans and prices": "Lihat paket dan harga",
+  "Hide plans": "Sembunyikan paket"
 };
 const Dashboard = "Dasbor";
 const Categories = "Kategori";
@@ -3780,7 +3789,8 @@ const explore = {
   "Couldn’t copy": "Gagal menyalin",
   "Couldn’t copy the link": "Tautan gagal disalin",
   "Your code": "Kode Anda",
-  "Invite another seller": "Undang penjual lain"
+  "Invite another seller": "Undang penjual lain",
+  "Save QR": "Simpan QR"
 };
 const GROUPS = { signup, shop, explore };
 export {
