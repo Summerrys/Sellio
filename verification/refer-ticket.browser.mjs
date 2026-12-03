@@ -17,7 +17,11 @@
 //  - the invite page, sellio.sg/r/CODE, in the app's look (no orange-pink left): the same torn stub
 //    with who sent it and the code applied, "How will you sell?", a home shop's invitation with the
 //    home shop first and the plans closed until asked, a business's with its plans open; signed
-//    in, no Log in and the home shop's button opens the account's; it fits a 320 px phone.
+//    in, no Log in and the home shop's button opens the account's; it fits a 320 px phone;
+//  - on an Android phone in a browser, once the Play version that reads the code is out
+//    (lib/appStores.js, switched on here with ?play=1), "Get the Sellio app" comes first: Google
+//    Play with the code passed along, the browser's sign-up still below; never on an iPhone (no
+//    App Store app yet), a computer, in Sellio's app, or while it's switched off.
 // Screenshots go to SHOTS (a folder), when it is set.
 // Run: npm run build (for the styles), then
 //      node verification/refer-ticket.browser.mjs /tmp/sellio-verification
@@ -162,6 +166,13 @@ const out = await build({
   define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'error',
   plugins: [{ name: 'refer-ticket-mocks', setup(b) {
     for (const [filter, key] of map) b.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));
+    // The real lib/appStores.js, its switch on with ?play=1 (off, as it ships, otherwise)
+    b.onLoad({ filter: /src\/lib\/appStores\.js$/ }, async (args) => {
+      const source = await readFile(args.path, 'utf8');
+      const off = 'export const PLAY_CARRIES_INVITE = false;';
+      if (!source.includes(off)) throw new Error('lib/appStores.js no longer has the switch this test turns on');
+      return { loader: 'js', resolveDir: path.dirname(args.path), contents: source.replace(off, "export const PLAY_CARRIES_INVITE = new URLSearchParams(location.search).get('play') === '1';") };
+    });
     b.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'jsx', contents: mocks[args.path], resolveDir: app }));
   } }],
 });
@@ -471,6 +482,56 @@ try {
     assert.deepEqual(problems, []);
     await page.close();
   }
+  // ── Get the Sellio app (an Android phone in a browser) ───────────────────────────────────────
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+  {
+    const android = await browser.newContext({ ...phone, userAgent: ANDROID });
+    const { page, problems } = await open(android, '/r/K7PWDZ?who=out&play=1');
+    await page.waitForSelector('[data-testid="invite-app"]');
+    await page.waitForTimeout(300);
+    await shot(page, 'invite-get-app', { fullPage: true });
+    await check('On an Android phone: "Get the Sellio app" under the stub, Google Play with the code passed along, the browser’s sign-up still below', async () => {
+      const seen = await page.evaluate(() => {
+        const card = document.querySelector('[data-testid="invite-app"]');
+        const stub = document.querySelector('[data-testid="invite-from"]').closest('.sellio-ticket');
+        const heading = document.getElementById('how-to-sell');
+        const get = card.querySelector('[data-testid="invite-get-app"]');
+        const after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return { order: after(stub, card) && after(card, heading), title: card.querySelector('h3').textContent, line: card.querySelector('p + p, div + p')?.textContent,
+          href: get.getAttribute('href'), target: get.getAttribute('target'), button: get.textContent,
+          browser: [...document.querySelectorAll('a[href="#how-to-sell"]')].map((a) => a.closest('p').textContent) };
+      });
+      assert.deepEqual(seen, {
+        order: true, title: 'Get the Sellio app', line: 'Open your shop in the app. Your code K7PWDZ goes with you.',
+        href: 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app&referrer=ref%3DK7PWDZ', target: '_blank', button: 'Get it on Google Play',
+        browser: ['or carry on in the browser below'],
+      });
+      await page.click('a[href="#how-to-sell"]');
+      await page.waitForTimeout(400);
+      const top = await page.$eval('#how-to-sell', (el) => Math.round(el.getBoundingClientRect().top));
+      assert.ok(top >= 48 && top < 140, `"carry on in the browser" goes to How will you sell? (${top}px from the top, under the header)`);
+      assert.deepEqual(await warmLeft(page), []);
+    });
+    assert.deepEqual(problems, []);
+    await android.close();
+  }
+  await check('Never on an iPhone (no App Store app yet), a computer, in Sellio’s app, or while it’s switched off', async () => {
+    const cases = [['iPhone', { userAgent: IPHONE }, '?play=1'], ['computer', {}, '?play=1'], ['Android, switched off (as it ships)', { userAgent: ANDROID }, '']];
+    for (const [name, options, query] of cases) {
+      const context = await browser.newContext({ ...phone, ...options });
+      const { page } = await open(context, `/r/K7PWDZ${query ? `${query}&who=out` : '?who=out'}`);
+      await page.waitForSelector('[data-testid="invite-from"]');
+      assert.equal(await page.$('[data-testid="invite-app"]'), null, name);
+      await context.close();
+    }
+    const inApp = await browser.newContext({ ...phone, userAgent: ANDROID });
+    await inApp.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' }; });
+    const { page } = await open(inApp, '/r/K7PWDZ?play=1');
+    await page.waitForSelector('[data-testid="invite-from"]');
+    assert.equal(await page.$('[data-testid="invite-app"]'), null, 'in Sellio’s app');
+    await inApp.close();
+  });
   {
     const narrow = await browser.newContext({ ...phone, viewport: { width: 320, height: 640 } });
     const { page, problems } = await open(narrow, '/r/K7PWDZ?who=out');

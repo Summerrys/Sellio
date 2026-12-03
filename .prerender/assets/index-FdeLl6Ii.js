@@ -724,7 +724,13 @@ const signup = {
   "Run a business": "Jalankan perniagaan",
   "7 days free": "7 hari percuma",
   "See plans and prices": "Lihat pelan dan harga",
-  "Hide plans": "Sembunyikan pelan"
+  "Hide plans": "Sembunyikan pelan",
+  "Get the Sellio app": "Dapatkan aplikasi Sellio",
+  "Free on Google Play": "Percuma di Google Play",
+  "Open your shop in the app. Your code {code} goes with you.": "Buka kedai anda dalam aplikasi. Kod {code} dibawa bersama.",
+  "Get it on Google Play": "Dapatkan di Google Play",
+  "or {link} below": "atau {link} di bawah",
+  "carry on in the browser": "teruskan dalam pelayar"
 };
 const Dashboard = "Papan Pemuka";
 const Categories = "Kategori";

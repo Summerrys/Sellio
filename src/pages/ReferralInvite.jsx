@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowUpRight, Check, ChevronDown, CircleCheck, House, Loader2, MessageCircle, RefreshCw, Store } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, CircleCheck, Download, House, Loader2, MessageCircle, RefreshCw, Store } from 'lucide-react';
 import { useAppUser } from '@/lib/AppUserContext';
 import { rememberReturnPath } from '@/lib/authNavigation';
 import { RUPIAH_NOTE, SELLIO_WHATSAPP, plansFor, rupiahAmount, sellioWhatsAppUrl } from '@/lib/plans';
 import { usePlanRegion } from '@/lib/usePlanRegion';
-import { PLANS_ON_WEBSITE, outsideLinkProps, sellsPlans } from '@/lib/nativeApp';
+import { PLANS_ON_WEBSITE, isNativeApp, outsideLinkProps, sellsPlans } from '@/lib/nativeApp';
+import { PLAY_CARRIES_INVITE, androidBrowser, playStoreLink } from '@/lib/appStores';
 import { forgetReferral, keepReferral, keptReferral, referralCode, referralCodeInfo, whatsAppLink, withReferral } from '@/lib/referral';
 import { BRAND_GRADIENT, LOGO_URL } from '@/components/explore/shared';
 import TornTicket from '@/components/refer/TornTicket';
@@ -24,6 +25,9 @@ import { useAppText, N_ } from '@/lib/appText';
 // with the code filled in. Signed out, so it reads only referral_code_info: the shop's name and
 // logo, the owner's first name, and their WhatsApp if they chose to show it. A distributor's code
 // earns a commission, any other shop's earns Sellio Coins (the line at the bottom says which).
+// Alvin, 3 Dec 2026 (choice A, option 1): on an Android phone in a browser, "Get the Sellio app"
+// comes first, under the stub: Google Play, with the code passed along (lib/appStores.js; on only
+// once the Play version that reads it is out), and the browser's sign-up still below.
 
 // Explore's page and header (pages/Explore.jsx): a grey page under a wash of the visitor's colour.
 const PAGE_BG = '#f3f4f7';
@@ -219,6 +223,8 @@ export default function ReferralInvite() {
     ? <Link to="/explore/me" className="font-bold text-blue-600">{t('Open Sellio')}</Link>
     : <Link to={`/Auth${refQuery}`} onClick={() => rememberReturnPath('/explore/me')} className="font-bold text-blue-600">{t('Log in')}</Link>;
   const showPlans = plansOpen ?? !info?.homeShop;
+  // An Android phone in a browser, once Play passes the code along (lib/appStores.js)
+  const [getApp] = useState(() => PLAY_CARRIES_INVITE && androidBrowser() && !isNativeApp());
   const home = info && <HomeCard t={t} signedIn={!!appUser} code={info.code} />;
   const business = info && <BusinessCard t={t} code={info.code} open={showPlans} onToggle={() => setPlansOpen(!showPlans)} />;
 
@@ -283,7 +289,30 @@ export default function ReferralInvite() {
               </div>
             </TornTicket>
 
-            <h2 className="px-1 pt-2.5 text-xs leading-4 font-bold tracking-[0.06em] uppercase text-slate-500">{t('How will you sell?')}</h2>
+            {getApp && (
+              <>
+                <section className={`${CARD} flex flex-col gap-3`} data-testid="invite-app">
+                  <div className="flex items-center gap-3">
+                    <span className="w-12 h-12 rounded-[14px] bg-white ring-1 ring-slate-900/10 flex items-center justify-center flex-shrink-0">
+                      <img src={LOGO_URL} alt="" className="w-9 h-9 object-contain" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-[17px] leading-[22px] font-extrabold text-slate-900">{t('Get the Sellio app')}</h3>
+                      <p className="text-[13px] leading-[18px] text-slate-500">{t('Free on Google Play')}</p>
+                    </div>
+                  </div>
+                  <p className="text-sm leading-5 text-slate-600">{t('Open your shop in the app. Your code {code} goes with you.', { code: <b className="text-slate-900">{info.code}</b> })}</p>
+                  <a {...outsideLinkProps(playStoreLink(info.code))} className={MAIN_BUTTON} style={{ background: BRAND_GRADIENT }} data-testid="invite-get-app">
+                    <Download className="w-[18px] h-[18px]" aria-hidden="true" />{t('Get it on Google Play')}
+                  </a>
+                </section>
+                <p className="text-center text-sm text-slate-500">
+                  {t('or {link} below', { link: <a href="#how-to-sell" className="font-bold text-blue-600">{t('carry on in the browser')}</a> })}
+                </p>
+              </>
+            )}
+
+            <h2 id="how-to-sell" className="px-1 pt-2.5 text-xs leading-4 font-bold tracking-[0.06em] uppercase text-slate-500 scroll-mt-16">{t('How will you sell?')}</h2>
             {info.homeShop ? <>{home}{business}</> : <>{business}{home}</>}
 
             <section className={`${CARD} flex flex-col gap-3`}>

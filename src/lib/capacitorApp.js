@@ -61,6 +61,11 @@ export async function startCapacitorApp() {
       .then(({ startPushNotifications }) => startPushNotifications())
       .catch(() => {});
 
+    // Installed through an invite's "Get it on Google Play": its code comes along (installReferrer.js).
+    import('./installReferrer')
+      .then(({ keepInstallReferral }) => keepInstallReferral())
+      .catch(() => {});
+
     // Signing out of Sellio also forgets the Google account picked in Android's account
     // picker, so the next Google sign-in asks which account.
     getSupabase()

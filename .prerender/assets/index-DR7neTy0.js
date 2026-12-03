@@ -724,7 +724,13 @@ const signup = {
   "Run a business": "经营生意",
   "7 days free": "免费 7 天",
   "See plans and prices": "查看方案和价格",
-  "Hide plans": "收起方案"
+  "Hide plans": "收起方案",
+  "Get the Sellio app": "下载 Sellio 应用",
+  "Free on Google Play": "在 Google Play 免费下载",
+  "Open your shop in the app. Your code {code} goes with you.": "在应用中开设您的店铺，推荐码 {code} 会一起带过去。",
+  "Get it on Google Play": "在 Google Play 下载",
+  "or {link} below": "或在下方{link}",
+  "carry on in the browser": "继续在浏览器中注册"
 };
 const Dashboard = "概览";
 const Categories = "分类";

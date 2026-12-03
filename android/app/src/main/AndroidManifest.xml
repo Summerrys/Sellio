@@ -19,7 +19,9 @@
             android:exported="true">
 
             <!-- Sign-in, sign-up, invite and password-reset emails link to these two Sellio
-                 pages; with sellio.sg's /.well-known/assetlinks.json they open in the app. -->
+                 pages, and a shop's referral link (sellio.sg/r/CODE: Refer & earn's QR, scanned
+                 with the phone's camera; Alvin, 3 Dec 2026) to its invite; with sellio.sg's
+                 /.well-known/assetlinks.json they open in the app when it's installed. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -28,6 +30,7 @@
                 <data android:host="sellio.sg" />
                 <data android:path="/Auth" />
                 <data android:path="/Join" />
+                <data android:pathPrefix="/r/" />
             </intent-filter>
 
         </activity>

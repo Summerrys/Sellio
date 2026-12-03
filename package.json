@@ -22,6 +22,7 @@
     "@capacitor/core": "8.5.3",
     "@capacitor/ios": "8.5.3",
     "@capacitor/splash-screen": "8.0.2",
+    "@capgo/capacitor-install-referrer": "8.1.17",
     "@capgo/capacitor-social-login": "8.7.4",
     "@capgo/capacitor-updater": "8.53.1",
     "@hello-pangea/dnd": "^17.0.0",
