@@ -22,6 +22,9 @@ import zipfile
 
 PLUGIN = 'Lcom/getcapacitor/annotation/CapacitorPlugin;'
 METHOD = 'Lcom/getcapacitor/PluginMethod;'
+# On a plugin itself, not inside another annotation (an annotation type's own defaults name it too).
+ON_PLUGIN = 'VISIBILITY_RUNTIME ' + PLUGIN
+ON_METHOD = 'VISIBILITY_RUNTIME ' + METHOD
 ANNOTATION_TYPES = [PLUGIN, METHOD, 'Lcom/getcapacitor/annotation/Permission;']
 RULE = '-keep @interface com.getcapacitor.**'
 
@@ -69,9 +72,9 @@ def dump(dexdump, apk):
                     section = None
                 elif section and line.strip().startswith('VISIBILITY_'):
                     kind, method = section
-                    if kind == 'class' and PLUGIN in line:
+                    if kind == 'class' and line.strip().startswith(ON_PLUGIN):
                         annotations[current]['plugin'] = line.strip()
-                    elif kind == 'method' and METHOD in line:
+                    elif kind == 'method' and line.strip().startswith(ON_METHOD):
                         annotations[current]['methods'].add(method)
     return classes, descriptors
 
@@ -109,7 +112,8 @@ def main():
             fail(f'{descriptor}: @PluginMethod lost on {", ".join(lost)}')
         methods += len(info['methods'])
         name = re.search(r'name="([^"]*)"', info['plugin'])
-        print(f'  {name.group(1) if name else "?":22} {descriptor[1:-1].replace("/", ".")}: '
+        name = name.group(1) if name else descriptor[1:-1].rsplit('/', 1)[-1]  # unnamed: the class's own name
+        print(f'  {name:22} {descriptor[1:-1].replace("/", ".")}: '
               f'{len(info["methods"])} methods' + (', with permissions' if 'Permission;' in info['plugin'] else ''))
 
     def dex_size(apk):

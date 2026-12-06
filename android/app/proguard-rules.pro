@@ -19,7 +19,7 @@
 -keep class com.getcapacitor.PluginCall {
     <init>(com.getcapacitor.MessageHandler, java.lang.String, java.lang.String, java.lang.String, com.getcapacitor.JSObject);
 }
--keep class * extends com.getcapacitor.PluginHandle {
+-keep class com.getcapacitor.PluginHandle {
     public void invoke(java.lang.String, com.getcapacitor.PluginCall);
 }
 
