@@ -162,6 +162,9 @@ const PRIVATE_ROBOTS = 'noindex, nofollow';
 const SHARE_IMAGE = `${SITE}/og/sellio-share.jpg`;
 // Sellio's Android app (src/components/landing/landingSchema.js PLAY_STORE_URL).
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app';
+// Sellio's own profiles elsewhere, and its other names (landingSchema.js SOCIAL_PROFILES, ALTERNATE_NAMES).
+const SOCIAL_PROFILES = ['https://www.facebook.com/sellio.sg', 'https://www.instagram.com/sellio.sg/', 'https://www.tiktok.com/@sellio.sg'];
+const ALTERNATE_NAMES = ['Sellio SG', 'sellio.sg'];
 const ORG_ID = `${SITE}/#organization`;
 const WEBSITE_ID = `${SITE}/#website`;
 // The same Sellio entity the landing page describes in full (src/components/landing/landingSchema.js).
@@ -169,13 +172,14 @@ const ORGANIZATION = {
   '@type': 'Organization',
   '@id': ORG_ID,
   name: 'Sellio',
+  alternateName: ALTERNATE_NAMES,
   url: `${SITE}/`,
   logo: { '@type': 'ImageObject', url: `${SITE}/icons/sellio-pwa-512.png`, width: 512, height: 512 },
   email: 'sellio@apptelier.sg',
   parentOrganization: { '@type': 'Organization', name: 'Apptelier', url: 'https://apptelier.sg/' },
-  sameAs: [PLAY_STORE_URL],
+  sameAs: [PLAY_STORE_URL, ...SOCIAL_PROFILES],
 };
-const WEBSITE = { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'Sellio', url: `${SITE}/`, inLanguage: 'en', publisher: { '@id': ORG_ID } };
+const WEBSITE = { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'Sellio', alternateName: ALTERNATE_NAMES, url: `${SITE}/`, inLanguage: 'en', publisher: { '@id': ORG_ID } };
 
 const EDGE_HEAD = /<!-- SELLIO_EDGE_HEAD -->[\s\S]*?<!-- \/SELLIO_EDGE_HEAD -->/;
 const ROOT = '<div id="root"></div>';

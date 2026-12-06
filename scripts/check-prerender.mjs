@@ -28,6 +28,14 @@ function jsonLdTypes(html, label) {
   return types;
 }
 
+// src/components/landing/landingSchema.js ALTERNATE_NAMES, PLAY_STORE_URL and SOCIAL_PROFILES.
+const ALTERNATE_NAMES = ['Sellio SG', 'sellio.sg'];
+const SAME_AS = [
+  'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app',
+  'https://www.facebook.com/sellio.sg',
+  'https://www.instagram.com/sellio.sg/',
+  'https://www.tiktok.com/@sellio.sg',
+];
 const SHARE_IMAGE = 'https://sellio.sg/og/sellio-share.jpg';
 const INDEXNOW_KEY = '1f3882ad422aa7f69880e733ef9d710f'; // scripts/indexnow.mjs
 const failures = [];
@@ -67,6 +75,16 @@ for (const [path, [signature, canonical]] of Object.entries(routes)) {
     if (!types.includes(type)) failures.push(`${path}: ${type} structured data missing`);
   }
   if (types.length !== new Set(types).size) failures.push(`${path}: the same structured data twice (${types.join(', ')})`);
+  if (path === '/') {
+    // Which Sellio this is: its other names and its own profiles, the same as the copies
+    // public/_worker.js writes on storefront, item and Explore pages (verification/edge-pages.test.mjs).
+    const nodes = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+      .flatMap((match) => { try { const data = JSON.parse(match[1]); return data['@graph'] || [data]; } catch { return []; } });
+    const node = (type) => nodes.find((n) => n['@type'] === type) || {};
+    if (JSON.stringify(node('WebSite').alternateName) !== JSON.stringify(ALTERNATE_NAMES)) failures.push('/: WebSite alternateName is not Sellio\'s other names');
+    if (JSON.stringify(node('Organization').alternateName) !== JSON.stringify(ALTERNATE_NAMES)) failures.push('/: Organization alternateName is not Sellio\'s other names');
+    if (JSON.stringify(node('Organization').sameAs) !== JSON.stringify(SAME_AS)) failures.push('/: Organization sameAs is not the Play listing and Sellio\'s own profiles');
+  }
   if (!/<script[^>]+type="module"[^>]+src="\/assets\//i.test(html)) failures.push(`${path}: client bundle missing`);
 }
 

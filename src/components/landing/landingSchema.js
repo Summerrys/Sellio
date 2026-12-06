@@ -15,6 +15,17 @@ const ORG_ID = `${SITE_URL}#organization`;
 const WEBSITE_ID = `${SITE_URL}#website`;
 // Sellio's Android app on Google Play (the listing kept from Base44's build).
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app';
+// Sellio's own profiles elsewhere, which tell search engines and AI assistants which Sellio this is
+// (public/_worker.js lists the same).
+export const SOCIAL_PROFILES = [
+  'https://www.facebook.com/sellio.sg',
+  'https://www.instagram.com/sellio.sg/',
+  'https://www.tiktok.com/@sellio.sg',
+];
+// Other names, in order of preference, for Google to show as the site's name when it won't use
+// "Sellio" alone (it usually won't give two sites the same name, and other products are called
+// Sellio). public/_worker.js lists the same.
+export const ALTERNATE_NAMES = ['Sellio SG', 'sellio.sg'];
 const APPTELIER = { '@type': 'Organization', name: 'Apptelier', url: 'https://apptelier.sg/' };
 
 export function landingSchemas() {
@@ -24,6 +35,7 @@ export function landingSchemas() {
       '@type': 'Organization',
       '@id': ORG_ID,
       name: 'Sellio',
+      alternateName: ALTERNATE_NAMES,
       legalName: 'SELLIO PTE. LTD.',
       identifier: { '@type': 'PropertyValue', propertyID: 'UEN', value: '202201201M' },
       url: SITE_URL,
@@ -39,13 +51,14 @@ export function landingSchemas() {
         { '@type': 'ContactPoint', contactType: 'sales', telephone: '+65-8962-7927', url: sellioWhatsAppUrl() },
       ],
       parentOrganization: APPTELIER,
-      sameAs: [PLAY_STORE_URL],
+      sameAs: [PLAY_STORE_URL, ...SOCIAL_PROFILES],
     },
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       '@id': WEBSITE_ID,
       name: 'Sellio',
+      alternateName: ALTERNATE_NAMES,
       url: SITE_URL,
       description: LANDING_DESCRIPTION,
       inLanguage: 'en-SG',

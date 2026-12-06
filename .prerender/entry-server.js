@@ -1573,6 +1573,12 @@ const LANDING_DESCRIPTION = "Sellio connects branded storefronts, F&B ordering a
 const ORG_ID = `${SITE_URL$1}#organization`;
 const WEBSITE_ID = `${SITE_URL$1}#website`;
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app";
+const SOCIAL_PROFILES = [
+  "https://www.facebook.com/sellio.sg",
+  "https://www.instagram.com/sellio.sg/",
+  "https://www.tiktok.com/@sellio.sg"
+];
+const ALTERNATE_NAMES = ["Sellio SG", "sellio.sg"];
 const APPTELIER = { "@type": "Organization", name: "Apptelier", url: "https://apptelier.sg/" };
 function landingSchemas() {
   return [
@@ -1581,6 +1587,7 @@ function landingSchemas() {
       "@type": "Organization",
       "@id": ORG_ID,
       name: "Sellio",
+      alternateName: ALTERNATE_NAMES,
       legalName: "SELLIO PTE. LTD.",
       identifier: { "@type": "PropertyValue", propertyID: "UEN", value: "202201201M" },
       url: SITE_URL$1,
@@ -1596,13 +1603,14 @@ function landingSchemas() {
         { "@type": "ContactPoint", contactType: "sales", telephone: "+65-8962-7927", url: sellioWhatsAppUrl() }
       ],
       parentOrganization: APPTELIER,
-      sameAs: [PLAY_STORE_URL]
+      sameAs: [PLAY_STORE_URL, ...SOCIAL_PROFILES]
     },
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
       "@id": WEBSITE_ID,
       name: "Sellio",
+      alternateName: ALTERNATE_NAMES,
       url: SITE_URL$1,
       description: LANDING_DESCRIPTION,
       inLanguage: "en-SG",

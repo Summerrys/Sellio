@@ -214,6 +214,16 @@ assert.doesNotMatch(html, /91234567|UEN-SECRET|paynow-secret|secret note|javascr
 assert.doesNotMatch(html, /<script>alert/, 'A name can\'t inject a script');
 let graph = graphOf(html);
 assert.deepEqual(graph.map((n) => n['@type']), ['CollectionPage', 'FoodEstablishment', 'ItemList', 'BreadcrumbList', 'WebSite', 'Organization']);
+// Which Sellio this is: the same other names and own profiles as the landing page
+// (src/components/landing/landingSchema.js; scripts/check-prerender.mjs checks that side).
+assert.deepEqual(graph[4].alternateName, ['Sellio SG', 'sellio.sg'], 'The site\'s other names');
+assert.deepEqual(graph[5].alternateName, ['Sellio SG', 'sellio.sg'], 'Sellio\'s other names');
+assert.deepEqual(graph[5].sameAs, [
+  'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app',
+  'https://www.facebook.com/sellio.sg',
+  'https://www.instagram.com/sellio.sg/',
+  'https://www.tiktok.com/@sellio.sg',
+], 'The Play listing and Sellio\'s own profiles');
 const shopNode = graph[1];
 assert.equal(shopNode['@id'], 'https://sellio.sg/store/beijing-dumplings#shop');
 assert.deepEqual(shopNode.address, { '@type': 'PostalAddress', streetAddress: '1 Tampines Ave', addressCountry: 'SG' });
