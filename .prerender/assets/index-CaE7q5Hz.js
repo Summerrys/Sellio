@@ -730,7 +730,7 @@ const signup = {
   "Open your shop in the app. Your code {code} goes with you.": "Buka toko Anda di aplikasi. Kode {code} ikut terbawa.",
   "Get it on Google Play": "Dapatkan di Google Play",
   "or {link} below": "atau {link} di bawah",
-  "carry on in the browser": "lanjutkan di browser"
+  "continue on browser": "lanjutkan di browser"
 };
 const Dashboard = "Dasbor";
 const Categories = "Kategori";

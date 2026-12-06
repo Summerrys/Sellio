@@ -513,12 +513,12 @@ try {
       assert.deepEqual(seen, {
         order: true, title: 'Get the Sellio app', line: 'Open your shop in the app. Your code K7PWDZ goes with you.',
         href: 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app&referrer=ref%3DK7PWDZ', target: '_blank', words: '', alt: 'Get it on Google Play',
-        browser: ['or carry on in the browser below'], legal: PLAY_LEGAL,
+        browser: ['or continue on browser below'], legal: PLAY_LEGAL,
       });
       await page.click('a[href="#how-to-sell"]');
       await page.waitForTimeout(400);
       const top = await page.$eval('#how-to-sell', (el) => Math.round(el.getBoundingClientRect().top));
-      assert.ok(top >= 48 && top < 140, `"carry on in the browser" goes to How will you sell? (${top}px from the top, under the header)`);
+      assert.ok(top >= 48 && top < 140, `"continue on browser" goes to How will you sell? (${top}px from the top, under the header)`);
       assert.deepEqual(await warmLeft(page), []);
     });
     await check('Google’s own badge, as Google asks: the file as provided, 48 px tall (at least 28), never stretched, a quarter of its height clear all round', async () => {

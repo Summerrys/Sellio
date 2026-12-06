@@ -313,7 +313,7 @@ export default function ReferralInvite() {
                   />
                 </section>
                 <p className="text-center text-sm text-slate-500">
-                  {t('or {link} below', { link: <a href="#how-to-sell" className="font-bold text-blue-600">{t('carry on in the browser')}</a> })}
+                  {t('or {link} below', { link: <a href="#how-to-sell" className="font-bold text-blue-600">{t('continue on browser')}</a> })}
                 </p>
               </>
             )}

@@ -730,7 +730,7 @@ const signup = {
   "Open your shop in the app. Your code {code} goes with you.": "在应用中开设您的店铺，推荐码 {code} 会一起带过去。",
   "Get it on Google Play": "去商店下载 Google Play",
   "or {link} below": "或在下方{link}",
-  "carry on in the browser": "继续在浏览器中注册"
+  "continue on browser": "用浏览器继续"
 };
 const Dashboard = "概览";
 const Categories = "分类";
