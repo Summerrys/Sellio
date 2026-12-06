@@ -13,7 +13,8 @@
 // equals the one in the files it is running. The files an app runs always come from a build
 // with its own native code (the ones it shipped with, or an update that passed this check), so
 // web code that needs a plugin or permission the installed app lacks never reaches it: those
-// apps wait for the store update. A change to the native inputs below changes the hash.
+// apps wait for the store update. A change to the native inputs below changes the hash, except
+// one listed in SAME_NATIVE (it changes nothing web code can call).
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -76,7 +77,18 @@ async function hashPaths(base, paths) {
   return hash;
 }
 
-export async function nativeHashes(base = '.') {
+// Native changes that leave what web code can call as it was (no plugin, permission or native
+// method added, removed or renamed): the hash such a change makes stands for the one before it,
+// so installed apps keep taking live updates instead of waiting for the store update. Each entry
+// is one exact set of native inputs; any later change to them makes a new hash as usual.
+// - android, 7 Dec 2026: R8 shrinks the release build (minifyEnabled in android/app/build.gradle).
+//   Same plugins and permissions as Google Play's version 283, whose hash it keeps.
+export const SAME_NATIVE = {
+  android: { cdba0e393ecd: '43f9d9de9904' },
+  ios: {},
+};
+
+export async function nativeHashes(base = '.', sameAs = SAME_NATIVE) {
   const pkg = JSON.parse(await readFile(path.join(base, 'package.json'), 'utf8'));
   const plugins = Object.entries({ ...pkg.dependencies })
     .filter(([name]) => NATIVE_PACKAGE.test(name))
@@ -87,7 +99,8 @@ export async function nativeHashes(base = '.') {
   for (const platform of ['android', 'ios']) {
     const hash = await hashPaths(base, [...NATIVE_INPUTS.common, ...NATIVE_INPUTS[platform]]);
     hash.update(`plugins\0${plugins}\n`);
-    out[platform] = hash.digest('hex').slice(0, 12);
+    const own = hash.digest('hex').slice(0, 12);
+    out[platform] = sameAs[platform]?.[own] || own;
   }
   return out;
 }

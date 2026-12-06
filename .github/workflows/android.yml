@@ -4,6 +4,9 @@ name: Android app
 # Android app → Run workflow).
 # - Always: a debug APK to install and try, and a short run of it on an Android 15 emulator
 #   (screenshots in the "android-emulator-check" download).
+# - Always: an R8 check build (release builds are shrunk by R8: android/app/proguard-rules.pro),
+#   compared with the debug build (every plugin keeps what Capacitor reads at run time; the build
+#   stops if not) and run on the emulator after the debug APK (the "R8" part of the summary).
 # - With the four upload-key secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD): also the signed AAB for Google Play and a
 #   signed APK.
@@ -78,6 +81,36 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+      # The release build's R8 shrinking, signed with the debug key and with the app's console
+      # lines in the phone's log (loggingBehavior "production", in this copy only), so the
+      # emulator run below can read them. For the checks; never published.
+      - name: R8 check build
+        working-directory: android
+        run: |
+          KEYSTORE="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore"
+          if [ ! -f "$KEYSTORE" ]; then
+            mkdir -p "$(dirname "$KEYSTORE")"
+            keytool -genkeypair -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          CONFIG=app/src/main/assets/capacitor.config.json
+          cp "$CONFIG" "$RUNNER_TEMP/capacitor.config.json"
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));c.loggingBehavior='production';fs.writeFileSync(process.argv[1],JSON.stringify(c,null,2))" "$CONFIG"
+          ./gradlew --no-daemon --stacktrace assembleRelease \
+            -Pandroid.injected.signing.store.file="$KEYSTORE" -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey -Pandroid.injected.signing.key.password=android
+          mkdir -p "$RUNNER_TEMP/r8-check"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/r8-check/sellio-r8-check.apk"
+          cp app/build/outputs/mapping/release/*.txt "$RUNNER_TEMP/r8-check/"
+          cp "$RUNNER_TEMP/capacitor.config.json" "$CONFIG"
+
+      - name: R8 kept what Capacitor reads (each plugin, its name, permissions and methods)
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          python3 .github/scripts/android-r8-check.py "$BUILD_TOOLS/dexdump" \
+            android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/r8-check/sellio-r8-check.apk" \
+            "$RUNNER_TEMP/r8-check/mapping.txt" "$RUNNER_TEMP/r8-check/configuration.txt"
+
       - name: Upload key
         id: key
         env:
@@ -117,6 +150,18 @@ jobs:
             || { echo "::error::The AAB isn't signed with the upload key Google has on file ($UPLOAD_KEY_SHA1)"; exit 1; }
           echo "The AAB is signed with the upload key Google has on file."
 
+      # Google Play's code optimization check (from February 2027: at least 25% each) reads these
+      # from the bundle. The bundle also carries R8's mapping file, so Play shows crashes with
+      # their real names.
+      - name: R8's figures for Google Play
+        if: steps.key.outputs.signed == 'true'
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          unzip -l "$AAB" | grep -E "BUNDLE-METADATA/.*(r8|proguard)" || echo "(no R8 files listed in the bundle)"
+          unzip -p "$AAB" BUNDLE-METADATA/com.android.tools/r8.json > "$RUNNER_TEMP/r8.json" 2> /dev/null \
+            && python3 -m json.tool "$RUNNER_TEMP/r8.json" | head -60 \
+            || echo "(no r8.json in the bundle)"
+
       - uses: actions/upload-artifact@v7
         if: steps.key.outputs.signed == 'true'
         with:
@@ -124,6 +169,7 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
 
       - name: Remove the key file
@@ -132,7 +178,8 @@ jobs:
 
       # A short run of the debug APK on an Android 15 emulator: it installs, opens from the
       # home-screen entry, Back on the first page leaves it, a sign-in link opens it, and a
-      # tapped push alert opens its page (with the app open, and closed).
+      # tapped push alert opens its page (with the app open, and closed). Then the R8 check
+      # build (.github/scripts/android-r8-emulator-check.sh): it starts and its plugins answer.
       # Screenshots and the app's console log go to the "android-emulator-check" download.
       - name: Enable the emulator's hardware acceleration
         run: |
@@ -149,7 +196,9 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: bash .github/scripts/android-emulator-check.sh
+          script: |
+            bash .github/scripts/android-emulator-check.sh
+            bash .github/scripts/android-r8-emulator-check.sh "$RUNNER_TEMP/r8-check/sellio-r8-check.apk"
 
       - uses: actions/upload-artifact@v7
         if: always()

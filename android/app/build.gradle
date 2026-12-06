@@ -41,8 +41,14 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 shrinks, optimizes and renames the release build's code (Google Play: from
+            // February 2027, an app with over 10 MB of DEX code needs at least 25% each of
+            // obfuscation, optimization and shrinking; Play reads them from the bundle). The rules
+            // Sellio needs on top of each library's own are in proguard-rules.pro. Debug builds
+            // aren't shrunk. Resources aren't shrunk either: Play's check is about code, and some
+            // resources are only found by name (the splash picture, Firebase's settings).
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasUploadKey) {
                 signingConfig signingConfigs.upload
             }

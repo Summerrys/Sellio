@@ -7,7 +7,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  bundleVersion, crc32, nativeHashes, publishAppUpdate, STAMP, zipFiles,
+  bundleVersion, crc32, nativeHashes, publishAppUpdate, SAME_NATIVE, STAMP, zipFiles,
 } from '../scripts/app-update.mjs';
 
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'sellio-app-update-'));
@@ -94,6 +94,29 @@ print(json.dumps({"bad": z.testzip(), "files": {n: z.read(n).hex() for n in z.na
     assert.deepEqual(await changed('package.json', withPkg((p) => { p.dependencies.react = '^18.3.0'; })), { android: false, ios: false });
     assert.deepEqual(await changed('package.json', withPkg((p) => { p.devDependencies['@capacitor/cli'] = '8.6.0'; })), { android: false, ios: false });
     assert.deepEqual(await changed('android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png', 'new icon'), { android: false, ios: false });
+  });
+
+  await check('A native change listed in SAME_NATIVE keeps the hash before it; a further change makes a new one', async () => {
+    const gradle = 'android/app/build.gradle';
+    await put(gradle, 'release { minifyEnabled false }');
+    const before = await nativeHashes(base, {});
+    await put(gradle, 'release { minifyEnabled true }');
+    const own = await nativeHashes(base, {});
+    assert.notEqual(own.android, before.android, 'build.gradle is a native input');
+    assert.equal(own.ios, before.ios);
+    const sameAs = { android: { [own.android]: before.android }, ios: {} };
+    assert.deepEqual(await nativeHashes(base, sameAs), before, 'installed apps keep taking updates');
+    await put(gradle, 'release { minifyEnabled true; shrinkResources true }');
+    assert.notEqual((await nativeHashes(base, sameAs)).android, before.android, 'not for whatever comes next');
+    await rm(path.join(base, gradle));
+    assert.deepEqual(await nativeHashes(base), start);
+    for (const platform of ['android', 'ios']) {
+      for (const [from, to] of Object.entries(SAME_NATIVE[platform])) {
+        assert.match(from, /^[0-9a-f]{12}$/);
+        assert.match(to, /^[0-9a-f]{12}$/);
+        assert.equal(SAME_NATIVE[platform][to], undefined, 'one step, never a chain');
+      }
+    }
   });
 
   await check('Publishing: stamped files, a zip of exactly them and a manifest that names it with its checksum', async () => {
