@@ -23,6 +23,7 @@ import ErrorNote from '@/components/ui-custom/ErrorNote';
 import BusinessProfileTab from '../components/settings/BusinessProfileTab';
 import ExploreListingSetting from '../components/settings/ExploreListingSetting';
 import RatingVisibilitySetting from '../components/settings/RatingVisibilitySetting';
+import OutletsSettings from '../components/outlets/OutletsSettings';
 import UserManagement from './UserManagement';
 import PricingModal from '../components/subscription/PricingModal';
 import { useAppRefreshHandler, useAppReloadGuard } from '@/lib/AppRefreshContext';
@@ -338,6 +339,7 @@ function TenantSettingsContent() {
         {settingsTab === 'business' && (
           <div className="max-w-2xl mx-auto">
             <BusinessProfileTab tenant={tenant} tenantId={tenantId} refreshVersion={refreshVersion} />
+            <OutletsSettings tenantId={tenantId} />
             <ExploreListingSetting tenantId={tenantId} />
             <RatingVisibilitySetting tenantId={tenantId} />
           </div>

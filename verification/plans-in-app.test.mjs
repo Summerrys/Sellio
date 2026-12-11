@@ -32,6 +32,7 @@ const React = await import('react');
 const { act } = React;
 const { createRoot } = await import('react-dom/client');
 const { MemoryRouter } = await import('react-router-dom');
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const temporary = await mkdtemp(path.join(app, '.plans-in-app-verification-'));
 const standIns = {
   name: 'stand-ins',
@@ -58,7 +59,10 @@ async function render(element) {
   document.body.appendChild(container);
   const root = createRoot(container);
   roots.push(root);
-  await act(async () => { root.render(React.createElement(MemoryRouter, null, element)); });
+  // The app's screens sit inside react-query's provider (App.jsx); the plan window reads the shop's outlets with it
+  // (gcTime Infinity: no clean-up timer keeps the test running after its last check).
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  await act(async () => { root.render(React.createElement(QueryClientProvider, { client }, React.createElement(MemoryRouter, null, element))); });
   return container;
 }
 const WEBSITE = 'Plans are managed on the Sellio website';

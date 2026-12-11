@@ -27,7 +27,10 @@ win.scrollTo = () => {};
 const React = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { MemoryRouter } = await import('react-router-dom');
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const act = React.act;
+// The app's screens sit inside react-query's provider (App.jsx); the plan window reads the shop's outlets with it
+// (gcTime Infinity: no clean-up timer keeps the test running after its last check).
 
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'sellio-me-upgrade-'));
 const local = path.join(process.cwd(), '.me-upgrade-bundle.mjs');
@@ -81,8 +84,9 @@ try {
     const host = document.createElement('div'); document.body.appendChild(host);
     const root = createRoot(host);
     await act(async () => {
-      root.render(React.createElement(TenantContext.Provider, { value: globalThis.tenantState },
-        React.createElement(MemoryRouter, null, React.createElement(ExploreMe))));
+      root.render(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } }) },
+        React.createElement(TenantContext.Provider, { value: globalThis.tenantState },
+          React.createElement(MemoryRouter, null, React.createElement(ExploreMe)))));
     });
     return async () => { await act(async () => root.unmount()); host.remove(); document.body.innerHTML = ''; };
   }

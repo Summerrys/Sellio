@@ -8,6 +8,8 @@ import PlanFootnotes from './PlanFootnotes';
 import PlansOnWebsite from './PlansOnWebsite';
 import { sellsPlans, openOutside } from '@/lib/nativeApp';
 import { useAppText, N_ } from '@/lib/appText';
+import { useOutlets } from '@/lib/outlets';
+import OutletPlanNote, { outletPlanCase } from '@/components/outlets/OutletPlanNote';
 
 // Presentation only: prices, Stripe links and features come from lib/plans.js (an Indonesian
 // shop gets Indonesia's, with about what they come to in rupiah).
@@ -31,6 +33,9 @@ export default function UpgradeWall({ currentTier: currentTierProp = null }) {
   const { tenantId, subscription, user, tenant } = useTenant();
   const region = usePlanRegion(tenant);
   const PLANS = plansFor(region).map((plan) => ({ ...plan, ...PLAN_STYLE[plan.key] }));
+  // Outlets: an extra outlet's plan is its main's; a main with outlets changes plan with us.
+  const { data: outletInfo } = useOutlets(tenantId, !!tenant && tenant.seller_type !== 'individual');
+  const outletCase = outletPlanCase(tenant, outletInfo);
 
   // Locked = cancelled, suspended, past due, or an expired trial. A locked
   // account has no current plan to protect: every plan is selectable, and the
@@ -90,7 +95,9 @@ export default function UpgradeWall({ currentTier: currentTierProp = null }) {
           <Lock className="w-6 h-6 text-red-500" />
         </div>
         <h1 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', textAlign: 'center', marginBottom: 4 }}>{heading}</h1>
-        {!sellsPlans() ? (
+        {outletCase ? (
+          <OutletPlanNote shop={tenant} info={outletInfo} className="mt-3 text-center" />
+        ) : !sellsPlans() ? (
           // Sellio's apps sell no plans.
           <PlansOnWebsite className="text-center" note={t('Your data is safe and comes back as soon as your plan is active again.')} />
         ) : (

@@ -10,6 +10,8 @@ import BottomSheet from '@/components/explore/BottomSheet';
 import PlanFootnotes from './PlanFootnotes';
 import PlansOnWebsite from './PlansOnWebsite';
 import { sellsPlans, openOutside, openOutsideSoon } from '@/lib/nativeApp';
+import { useOutlets } from '@/lib/outlets';
+import OutletPlanNote, { outletPlanCase } from '@/components/outlets/OutletPlanNote';
 import { useAppText, N_ } from '@/lib/appText';
 import {
   attachReferral, forgetReferral, keepReferral, keptReferral, referralCode, referralCodeInfo, referralErrorMessage,
@@ -139,6 +141,9 @@ export default function PricingModal({ open, onOpenChange, tenantId, currentTier
   const [referral, setReferral] = useState(null); // the code applied: referral_code_info's answer
   const [codeError, setCodeError] = useState('');
   const [attaching, setAttaching] = useState(false);
+  // Outlets: an extra outlet's plan is its main's; a main with outlets changes plan with us.
+  const business = shop?.id === tenantId && !isPersonalShop;
+  const { data: outletInfo } = useOutlets(tenantId, business && !!open);
 
   // Opened again: the first pick, the full list closed, and the code from the distributor's link.
   useEffect(() => {
@@ -151,6 +156,26 @@ export default function PricingModal({ open, onOpenChange, tenantId, currentTier
   }, [open, current, isPersonalShop]);
 
   const close = () => onOpenChange?.(false);
+
+  const outletCase = business ? outletPlanCase(shop, outletInfo) : null;
+  if (outletCase) {
+    return (
+      <BottomSheet open={open} onClose={close} labelledBy={titleId}>
+        <div data-testid="plan-window" className="relative pt-1">
+          <button
+            type="button"
+            onClick={close}
+            aria-label={t('Close')}
+            className="absolute right-0 top-0 w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <h2 id={titleId} className="pr-10 text-xl font-extrabold tracking-tight text-slate-900">{t('Your plan')}</h2>
+          <OutletPlanNote shop={shop} info={outletInfo} className="mt-3 pb-2" />
+        </div>
+      </BottomSheet>
+    );
+  }
 
   // Where Sellio sells no plans (sellsPlans): the plan, and that plans are managed on the website.
   if (!sellsPlans()) {

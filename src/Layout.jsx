@@ -46,6 +46,7 @@ import { HEADER_ICON_GROUP } from './components/ui-custom/headerIcons';
 import { useChatUnread } from '@/lib/chat';
 import { getSupabase } from '@/lib/supabaseClient';
 import PricingModal from './components/subscription/PricingModal';
+import OutletSwitch from './components/outlets/OutletSwitch';
 import { Button } from '@/components/ui/button';
 import { useAppUser } from '@/lib/AppUserContext';
 import { isFnBIndustry } from '@/lib/industry';
@@ -80,7 +81,7 @@ const publicPages = ['CustomerMenu', 'CustomerOrder', 'Auth', 'Join', 'Account',
 // A business's workspace pages on its bottom bar (Home and Me are on Explore).
 const BUSINESS_TAB_PAGES = ['Products', 'Counter', 'Chats'];
 
-function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin, isRealSuperAdmin, hasPermission, clearAppUser, onNavigate, subscription, onOpenProfile, onToggleCollapse, onClose, staff = false }) {
+function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin, isRealSuperAdmin, hasPermission, clearAppUser, onNavigate, subscription, onOpenProfile, onToggleCollapse, onClose, onOpenPricing = null, staff = false }) {
   const { t } = useAppText();
   const navigate = useNavigate();
   const location = useLocation();
@@ -209,6 +210,7 @@ function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin
               );
             })()}
           </div>
+          <OutletSwitch tenant={tenant} onSeePlans={onOpenPricing} />
           <div className="flex items-center gap-1.5">
             <p className="flex-1 text-[11px] text-white/85 truncate">{storefrontUrl.replace('https://', '')}</p>
             <button
@@ -657,7 +659,7 @@ function AppLayout({ children, currentPageName }) {
     >
       <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
       <aside className="absolute left-0 top-0 h-full w-[280px] bg-white shadow-xl">
-        <SidebarContent collapsed={false} currentPageName={currentPageName} tenant={tenant} user={displayUser} isSuperAdmin={isSuperAdmin} isRealSuperAdmin={isRealSuperAdmin} hasPermission={hasPermission} clearAppUser={clearAppUser} onNavigate={() => setMobileOpen(false)} onClose={() => setMobileOpen(false)} subscription={subscription} onOpenProfile={() => { setMobileOpen(false); setShowProfileModal(true); }} staff={staffAccount} />
+        <SidebarContent collapsed={false} currentPageName={currentPageName} tenant={tenant} user={displayUser} isSuperAdmin={isSuperAdmin} isRealSuperAdmin={isRealSuperAdmin} hasPermission={hasPermission} clearAppUser={clearAppUser} onNavigate={() => setMobileOpen(false)} onClose={() => setMobileOpen(false)} subscription={subscription} onOpenProfile={() => { setMobileOpen(false); setShowProfileModal(true); }} onOpenPricing={isOwner && sellsPlans() ? () => { setMobileOpen(false); setShowPricingModal(true); } : null} staff={staffAccount} />
       </aside>
     </div>
   );
@@ -727,7 +729,7 @@ function AppLayout({ children, currentPageName }) {
           collapsed ? "w-[72px]" : "w-[260px]"
         )}
       >
-        <SidebarContent collapsed={collapsed} currentPageName={currentPageName} tenant={tenant} user={displayUser} isSuperAdmin={isSuperAdmin} isRealSuperAdmin={isRealSuperAdmin} hasPermission={hasPermission} clearAppUser={clearAppUser} onNavigate={() => {}} subscription={subscription} onOpenProfile={() => setShowProfileModal(true)} onToggleCollapse={() => setCollapsed(!collapsed)} staff={staffAccount} />
+        <SidebarContent collapsed={collapsed} currentPageName={currentPageName} tenant={tenant} user={displayUser} isSuperAdmin={isSuperAdmin} isRealSuperAdmin={isRealSuperAdmin} hasPermission={hasPermission} clearAppUser={clearAppUser} onNavigate={() => {}} subscription={subscription} onOpenProfile={() => setShowProfileModal(true)} onToggleCollapse={() => setCollapsed(!collapsed)} onOpenPricing={isOwner && sellsPlans() ? () => setShowPricingModal(true) : null} staff={staffAccount} />
       </aside>
       )}
 

@@ -28,7 +28,11 @@ globalThis.requestAnimationFrame = win.requestAnimationFrame.bind(win);
 globalThis.cancelAnimationFrame = win.cancelAnimationFrame.bind(win);
 const React = await import('react');
 const { createRoot } = await import('react-dom/client');
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const act = React.act;
+// The app's screens sit inside react-query's provider (App.jsx); the plan window reads the shop's outlets with it
+// (gcTime Infinity: no clean-up timer keeps the test running after its last check).
+const queried = (element) => React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } }) }, element);
 
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'sellio-indonesia-pricing-'));
 const local = path.join(process.cwd(), '.indonesia-pricing-bundle.mjs');
@@ -107,7 +111,7 @@ try {
   process.env.TZ = 'Asia/Singapore'; // the shop's own country decides, wherever its owner is
   const tenant = { id: 'shop-3', name: 'Warung Bu Sri', seller_type: 'merchant', has_used_trial: true, country: 'Indonesia', currency: 'IDR' };
   const value = { tenantId: 'shop-3', tenant, user: { email: 'sri@warung.id' }, subscription: { status: 'cancelled', tier: 'starter' } };
-  await act(async () => root.render(React.createElement(TenantContext.Provider, { value }, React.createElement(UpgradeWall, {}))));
+  await act(async () => root.render(queried(React.createElement(TenantContext.Provider, { value }, React.createElement(UpgradeWall, {})))));
   assert.match(bodyText(), /Starter Your previous plan SGD 18 \/ month about Rp255\.000, charged in Rupiah/);
   assert.match(bodyText(), /Extra outlets SGD 26\/mo each · up to 3/, "Indonesia's extra outlets: 25% off its own prices");
   assert.match(bodyText(), /Extra outlets SGD 42\/mo each · up to 10/);
@@ -121,7 +125,7 @@ try {
   await fresh();
   process.env.TZ = 'Asia/Jakarta';
   const kopi = { ...value, tenant: { ...tenant, country: 'Singapore', currency: 'SGD' } };
-  await act(async () => root.render(React.createElement(TenantContext.Provider, { value: kopi }, React.createElement(UpgradeWall, {}))));
+  await act(async () => root.render(queried(React.createElement(TenantContext.Provider, { value: kopi }, React.createElement(UpgradeWall, {})))));
   assert.match(bodyText(), /Starter Your previous plan SGD 39 \/ month/);
   assert.equal(bodyText().includes('Rupiah'), false);
   await click([...document.querySelectorAll('button')].find((b) => text(b) === 'Resubscribe →'));

@@ -297,7 +297,7 @@ try {
   page = await mount(h(app.Explore));
   await settle(200);
   checkScreen(page.host, 'Explore', ['Toko di Sellio', 'Temuan terbaru', 'Nasi Goreng Spesial', 'Penjual rumahan', '5 menit lalu', '2 hari lalu', 'Masuk', 'Daftar',
-    'Cari produk atau toko', 'Semua', 'Makanan & minuman', 'Barang', 'Merchant', 'Didukung oleh', 'Beranda', 'Produk', 'Saya', 'Sukai Nasi Goreng Spesial (3 suka)', 'Rp25.000']);
+    'Cari produk atau toko', 'Semua', 'Makanan/minuman', 'Barang', 'Merchant', 'Didukung oleh', 'Beranda', 'Produk', 'Saya', 'Sukai Nasi Goreng Spesial (3 suka)', 'Rp25.000']);
   await page.unmount();
   passed(`Explore: the feed, its chips, cards (time, hearts, prices), the header and tab bar in ${LANGUAGE_NAME}`);
 

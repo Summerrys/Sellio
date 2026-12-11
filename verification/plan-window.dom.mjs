@@ -24,6 +24,7 @@ globalThis.requestAnimationFrame = win.requestAnimationFrame.bind(win);
 globalThis.cancelAnimationFrame = win.cancelAnimationFrame.bind(win);
 const React = await import('react');
 const { createRoot } = await import('react-dom/client');
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const act = React.act;
 
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'sellio-plan-window-'));
@@ -51,9 +52,12 @@ try {
   let closes = 0;
   const host = document.createElement('div'); document.body.appendChild(host);
   const root = createRoot(host);
+  // The app's screens sit inside react-query's provider (App.jsx); the plan window reads the shop's outlets with it
+  // (gcTime Infinity: no clean-up timer keeps the test running after its last check).
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const show = async (tenant, currentTier = null, open = true) => {
-    await act(async () => root.render(React.createElement(TenantContext.Provider, { value: { tenant } },
-      React.createElement(PricingModal, { open, onOpenChange: (next) => { if (!next) closes++; }, tenantId: tenant.id, currentTier }))));
+    await act(async () => root.render(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(TenantContext.Provider, { value: { tenant } },
+      React.createElement(PricingModal, { open, onOpenChange: (next) => { if (!next) closes++; }, tenantId: tenant.id, currentTier })))));
   };
   const cta = () => document.querySelector('[data-testid="plan-checkout"]');
   const fine = () => text(document.querySelector('[data-testid="plan-fine-print"]'));

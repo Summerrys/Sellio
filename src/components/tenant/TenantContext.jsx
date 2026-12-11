@@ -373,7 +373,9 @@ export function TenantProvider({ children }) {
         .select('*')
         .eq('user_email', user.email)
         .eq('status', 'active')
-        .limit(10);
+        // Every shop they work in: an owner is in each of their outlets (10 on Professional, more
+        // by arrangement), and a shop missing here would read as "not theirs" (see below).
+        .limit(500);
       if (error) throw error;
       return data || [];
     },
@@ -395,19 +397,25 @@ export function TenantProvider({ children }) {
     enabled: !!currentTenantId,
   });
 
+  // The person's membership of the shop on screen. Someone can work in several shops (a
+  // business's outlets: their owner is in each), so it's that shop's row, not the first one.
+  const membership = Array.isArray(tenantUser)
+    ? tenantUser.find((tu) => tu.tenant_id === currentTenantId) || null
+    : null;
+
   const { data: role } = useQuery({
-    queryKey: ['userRole', tenantUser?.[0]?.role_id],
+    queryKey: ['userRole', membership?.role_id],
     queryFn: async () => {
       const supabase = await signedInClient();
       const { data, error } = await supabase
         .from('roles')
         .select('*')
-        .eq('id', tenantUser[0].role_id)
+        .eq('id', membership.role_id)
         .limit(1);
       if (error) throw error;
       return data || [];
     },
-    enabled: !!tenantUser?.[0]?.role_id,
+    enabled: !!membership?.role_id,
   });
 
   const { data: subscriptionData } = useQuery({
@@ -527,7 +535,7 @@ export function TenantProvider({ children }) {
       return;
     }
 
-    if (tenantUser?.[0]?.is_owner) {
+    if (membership?.is_owner) {
       setUserPermissions(Object.keys(PERMISSIONS));
     } else if (role?.[0]?.permissions) {
       setUserPermissions(role[0].permissions);
@@ -536,7 +544,7 @@ export function TenantProvider({ children }) {
       // Owners already receive the explicit is_owner override above.
       setUserPermissions([]);
     }
-  }, [role, tenantUser, devRoleOverride, user, currentTenantId]);
+  }, [role, membership, devRoleOverride, user, currentTenantId]);
 
   // No aliases needed anymore — 'inventory.edit' (the only other permission that
   // used to alias with 'inventory.adjust') was removed as a dead permission with
@@ -563,7 +571,7 @@ export function TenantProvider({ children }) {
       return checkInList(userPermissions);
     }
     if (isSuperAdmin) return true;
-    if (tenantUser?.[0]?.is_owner) return true;
+    if (membership?.is_owner) return true;
     return checkInList(userPermissions);
   };
 
@@ -582,7 +590,7 @@ export function TenantProvider({ children }) {
     user,
     tenant: tenant?.[0] ? { ...tenant[0], has_used_trial: tenantDirectData?.has_used_trial ?? false } : null,
     tenantId: currentTenantId,
-    tenantUser: tenantUser?.[0] || null,
+    tenantUser: membership,
     isSuperAdmin,
     // FIX: previously fell back to `!!user?.tenant_id` when tenantUser hadn't loaded
     // is_owner yet. That fallback was too broad — app_users.tenant_id is set for EVERY
@@ -598,7 +606,7 @@ export function TenantProvider({ children }) {
     // both use the same, correct source of truth.
     isOwner: devRoleOverride
       ? devRoleOverride === 'owner'
-      : (tenantUser?.[0]?.is_owner || false),
+      : (membership?.is_owner || false),
     permissions: userPermissions,
     hasPermission,
     hasAnyPermission,

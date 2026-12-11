@@ -381,7 +381,8 @@ try {
     // that name the company behind Sellio, a Singapore company, with its UEN (the landing page's and
     // legal pages' footers and the landing page's schema; 29 Nov 2026).
     const ALLOWED = /src\/lib\/countries\.js$|src\/lib\/reportData\.js$|src\/pages\/(Terms|Privacy)\.jsx$/;
-    const COMPANY = /SELLIO PTE\. LTD\. \(UEN&nbsp;202201201M\)|propertyID: 'UEN', value: '202201201M'/;
+    // The landing page's FAQ names the company too ("Is this the same Sellio…?", b21adf5), with a plain space.
+    const COMPANY = /SELLIO PTE\. LTD\. \(UEN(&nbsp;| )202201201M\)|propertyID: 'UEN', value: '202201201M'/;
     const BANNED = /PayNow|DuitNow|PayLah|Touch ?N ?Go|\bTNG\b|\bUEN\b|Singapore or Malaysia|All of Singapore|Tampines|HDB|\bBlk\b|123 Main Street|DBS|OCBC|\bUOB\b|"\+65\.\.\."/;
     const found = [];
     for (const file of files) {
