@@ -24,11 +24,11 @@ function PlainDescription({ plainText, onChange, placeholder, editable }) {
   );
 }
 
-// What a home seller's listing is (Alvin, 11 Dec 2026, "option 1"): Explore's Food & drinks and
+// What a home seller's listing is (Alvin, 11 Dec 2026, "option 1"): Explore's Food/drinks and
 // Goods go by it (products.explore_kind), so a home seller who sells both is found in both. A
 // business's items follow its industry instead, so businesses aren't asked.
 const KIND_OPTIONS = [
-  { key: 'food', label: N_('Food & drinks'), Icon: UtensilsCrossed },
+  { key: 'food', label: N_('Food/drinks'), Icon: UtensilsCrossed },
   { key: 'goods', label: N_('Goods'), Icon: Package },
 ];
 const PRIMARY = 'rgb(var(--color-primary, 59 130 246))';

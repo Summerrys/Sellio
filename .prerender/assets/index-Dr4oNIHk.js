@@ -2937,7 +2937,7 @@ const shop = {
   "Back to top": "Kembali ke atas",
   "What is it? *": "Apakah ini? *",
   "Buyers find it under this on Explore.": "Pembeli menemuinya di bawah kategori ini dalam Teroka.",
-  "Choose Food & drinks or Goods": "Pilih Makanan & minuman atau Barangan"
+  "Choose Food/drinks or Goods": "Pilih Makanan/minuman atau Barangan"
 };
 const All = "Semua";
 const Goods = "Barangan";
@@ -3059,7 +3059,7 @@ const Copied = "Disalin";
 const Open = "Buka";
 const explore = {
   All,
-  "Food & drinks": "Makanan & minuman",
+  "Food/drinks": "Makanan/minuman",
   Goods,
   "Home sellers": "Penjual dari rumah",
   Merchants,

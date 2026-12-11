@@ -74,7 +74,7 @@ function sinceLabel(iso, t, locale) {
 function shopKind(shop) {
   if (shop?.type === 'individual') return N_('Home seller');
   const v = String(shop?.industry || '').toLowerCase();
-  if (/f.?b|cafe|restaurant|food|beverage/.test(v)) return N_('Food & drinks');
+  if (/f.?b|cafe|restaurant|food|beverage/.test(v)) return N_('Food/drinks');
   if (/retail|fashion|electronics/.test(v)) return N_('Retail');
   return N_('Merchant');
 }

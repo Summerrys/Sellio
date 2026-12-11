@@ -5,7 +5,7 @@
 //    paragraphs, the words alone;
 //  • a food and drinks shop's item has Food details, saved cleaned; other shops' items have none;
 //  • Save waits while a photo is still uploading;
-//  • a home seller says what each listing is (Food & drinks or Goods, for Explore): required, and
+//  • a home seller says what each listing is (Food/drinks or Goods, for Explore): required, and
 //    saved with it; a business isn't asked (its items follow its industry);
 //  • photos taken out of the description, and uploads not kept, are removed from storage after
 //    Save; Cancel removes uploads that weren't saved; nothing outside the shop's descriptions
@@ -224,20 +224,20 @@ try {
   passed('Home sellers get no Food details (an item that already has them keeps the section)');
 
   // 3c. What is it? (Alvin, 11 Dec 2026, "option 1"): a home seller says what each listing is,
-  // for Explore's Food & drinks and Goods. Save waits until it's picked.
+  // for Explore's Food/drinks and Goods. Save waits until it's picked.
   form = await open(product(), RETAIL);
   const kindBox = form.host.querySelector('[data-testid="listing-kind"]');
   assert.ok(kindBox && /What is it\? \*/.test(kindBox.textContent), 'a home seller is asked What is it?');
   assert.deepEqual([...kindBox.querySelectorAll('[role="radio"]')].map((b) => [b.dataset.kind, b.textContent, b.getAttribute('aria-checked')]),
-    [['food', 'Food & drinks', 'false'], ['goods', 'Goods', 'false']]);
+    [['food', 'Food/drinks', 'false'], ['goods', 'Goods', 'false']]);
   assert.match(kindBox.textContent, /Buyers find it under this on Explore\./);
   await click(byText(form.host, /^Save Changes$/));
   await settle(80);
   assert.equal(globalThis.calls.filter((c) => c[0] === 'update').length, 0, 'nothing saved until it is picked');
-  assert.match(kindBox.textContent, /Choose Food & drinks or Goods/);
+  assert.match(kindBox.textContent, /Choose Food\/drinks or Goods/);
   await click(kindBox.querySelector('[data-kind="goods"]'));
   assert.equal(kindBox.querySelector('[data-kind="goods"]').getAttribute('aria-checked'), 'true');
-  assert.doesNotMatch(kindBox.textContent, /Choose Food & drinks or Goods/, 'picking one clears the message');
+  assert.doesNotMatch(kindBox.textContent, /Choose Food\/drinks or Goods/, 'picking one clears the message');
   await click(byText(form.host, /^Save Changes$/));
   await settle(150);
   assert.equal(globalThis.calls.find((c) => c[0] === 'update' && c[1] === 'products')[2].explore_kind, 'goods', 'saved with the listing');
@@ -253,7 +253,7 @@ try {
   assert.equal(added?.explore_kind, 'food', 'a new listing is saved with its kind');
   assert.equal(added?.name, 'Pandan chiffon cake');
   await form.unmount();
-  passed('Home sellers say what each listing is (Food & drinks or Goods): required and saved with it; businesses aren’t asked');
+  passed('Home sellers say what each listing is (Food/drinks or Goods): required and saved with it; businesses aren’t asked');
 
   // 4. Cancel removes uploads that weren't saved (and nothing the item already had).
   form = await open(product({ description_doc: { version: 1, blocks: [photo('a.webp')] } }), FNB);

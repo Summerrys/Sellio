@@ -1,6 +1,6 @@
 // Explore's categories (Alvin, 11 Dec 2026, "option 1"): a category with nothing listed isn't
 // offered, so a tap never lands on "Nothing matches yet" (lib/exploreKinds.js, explore_kinds):
-//  • Food & drinks and Goods show when something of that kind is listed; Home sellers and
+//  • Food/drinks and Goods show when something of that kind is listed; Home sellers and
 //    Merchants only when both have listings (all home sellers: Home sellers would be All again);
 //  • not known yet (or no connection, nothing kept): every category, as before;
 //  • the last answer is kept on the device, so Explore opens with the right ones, offline too;
@@ -117,13 +117,13 @@ try {
   await mount();
   await sleep(500);
   assert.ok(globalThis.calls.some(([n]) => n === 'explore_kinds'), 'Explore asks which categories have listings');
-  assert.deepEqual(chips(), ['All', 'Food & drinks', 'Goods']);
+  assert.deepEqual(chips(), ['All', 'Food/drinks', 'Goods']);
   assert.equal(selected(), 'All');
-  tab('Food & drinks').click();
+  tab('Food/drinks').click();
   await sleep(300);
-  assert.equal(selected(), 'Food & drinks');
-  assert.equal(feedKinds().at(-1), 'food', 'Food & drinks asks for food');
-  passed('Explore today: All, Food & drinks and Goods; Home sellers and Merchants (nothing to add) are left out');
+  assert.equal(selected(), 'Food/drinks');
+  assert.equal(feedKinds().at(-1), 'food', 'Food/drinks asks for food');
+  passed('Explore today: All, Food/drinks and Goods; Home sellers and Merchants (nothing to add) are left out');
 
   // Kept on the device: opened again with no answer, the kept categories show at once.
   await sleep(2300); // copies are written at most every 2 seconds
@@ -132,13 +132,13 @@ try {
   globalThis.kindsAnswer = () => new Promise(() => {}); // no answer (no connection)
   await mount();
   await sleep(300);
-  assert.deepEqual(chips(), ['All', 'Food & drinks', 'Goods'], 'opened again: the kept categories, no flash of all five');
+  assert.deepEqual(chips(), ['All', 'Food/drinks', 'Goods'], 'opened again: the kept categories, no flash of all five');
   unmount();
   localStorage.clear();
   globalThis.kindsAnswer = async () => ({ data: null, error: { message: 'Failed to fetch' } });
   await mount();
   await sleep(400);
-  assert.deepEqual(chips(), ['All', 'Food & drinks', 'Goods', 'Home sellers', 'Merchants'], 'nothing known or kept: every category, as before');
+  assert.deepEqual(chips(), ['All', 'Food/drinks', 'Goods', 'Home sellers', 'Merchants'], 'nothing known or kept: every category, as before');
   unmount();
   passed('The last answer is kept on the device (Explore opens with the right categories, offline too); none known: every category');
 
@@ -150,13 +150,13 @@ try {
   globalThis.calls = [];
   await mount();
   await sleep(300);
-  assert.deepEqual(chips(), ['All', 'Food & drinks', 'Goods', 'Home sellers', 'Merchants'], 'from the kept copy');
+  assert.deepEqual(chips(), ['All', 'Food/drinks', 'Goods', 'Home sellers', 'Merchants'], 'from the kept copy');
   tab('Home sellers').click();
   await sleep(200);
   assert.equal(selected(), 'Home sellers');
   answer({ data: ['food', 'goods', 'home'], error: null });
   await sleep(400);
-  assert.deepEqual(chips(), ['All', 'Food & drinks', 'Goods']);
+  assert.deepEqual(chips(), ['All', 'Food/drinks', 'Goods']);
   assert.equal(selected(), 'All', 'Home sellers went: back to All');
   assert.equal(feedKinds().at(-1), null, 'and the listings are everything again');
   unmount();

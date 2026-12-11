@@ -67,7 +67,7 @@ const PAGE_SIZE = 24;
 
 const KINDS = [
   { key: 'all', label: N_('All') },
-  { key: 'food', label: N_('Food & drinks') },
+  { key: 'food', label: N_('Food/drinks') },
   { key: 'goods', label: N_('Goods') },
   { key: 'home', label: N_('Home sellers') },
   { key: 'merchants', label: N_('Merchants') },
@@ -96,7 +96,7 @@ function sameSearchFilters(a, b) {
 // Marked here (N_), shown through t().
 function industryLabel(industry) {
   const value = String(industry || '').toLowerCase();
-  if (/f.?b|cafe|restaurant|food|beverage/.test(value)) return N_('Food & drinks');
+  if (/f.?b|cafe|restaurant|food|beverage/.test(value)) return N_('Food/drinks');
   if (/retail|fashion|electronics/.test(value)) return N_('Retail');
   if (/service|beauty|wellness|health|education/.test(value)) return N_('Services');
   return N_('Merchant');

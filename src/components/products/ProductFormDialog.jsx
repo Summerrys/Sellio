@@ -391,9 +391,9 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     const errs = {};
     if (!formData.name?.trim()) errs.name = tenant?.seller_type === 'individual' ? t('Listing name is required') : t('Product name is required');
     if (!formData.price && formData.price !== 0) errs.price = t('Price is required');
-    // A home seller says what each listing is, for Explore's Food & drinks and Goods.
+    // A home seller says what each listing is, for Explore's Food/drinks and Goods.
     if (tenant?.seller_type === 'individual' && !['food', 'goods'].includes(formData.explore_kind)) {
-      errs.kind = t('Choose Food & drinks or Goods');
+      errs.kind = t('Choose Food/drinks or Goods');
     }
     // A business's new product goes in a category (its menu is by category); a home seller's
     // listing doesn't need one.

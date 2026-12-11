@@ -2937,7 +2937,7 @@ const shop = {
   "Back to top": "回到顶部",
   "What is it? *": "这是什么？*",
   "Buyers find it under this on Explore.": "买家会在“发现”的这个类别里找到它。",
-  "Choose Food & drinks or Goods": "请选择餐饮或商品"
+  "Choose Food/drinks or Goods": "请选择餐饮或商品"
 };
 const All = "全部";
 const Goods = "商品";
@@ -3059,7 +3059,7 @@ const Copied = "已复制";
 const Open = "打开";
 const explore = {
   All,
-  "Food & drinks": "餐饮",
+  "Food/drinks": "餐饮",
   Goods,
   "Home sellers": "居家卖家",
   Merchants,

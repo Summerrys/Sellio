@@ -139,7 +139,7 @@ try {
   passed('Search bar: a coloured ring with the search button inside it on the right; the location pin at the top left (by the search on a computer)');
 
   const tabs = [...tablist().querySelectorAll('[role="tab"]')];
-  assert.deepEqual(tabs.map((b) => b.textContent), ['All', 'Food & drinks', 'Goods', 'Home sellers', 'Merchants']);
+  assert.deepEqual(tabs.map((b) => b.textContent), ['All', 'Food/drinks', 'Goods', 'Home sellers', 'Merchants']);
   assert.deepEqual(tabs.map((b) => b.getAttribute('aria-selected')), ['true', 'false', 'false', 'false', 'false']);
   assert.ok(!tabs[0].className.includes('border'), 'words, not outlined pills');
   const lineOf = (b) => b.querySelector('span[aria-hidden="true"]');
