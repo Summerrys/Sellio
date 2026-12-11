@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Check, CircleCheck } from 'lucide-react';
 import { paymentLinkFor } from '@/lib/accountFlow';
-import { RUPIAH_NOTE, plansFor, rupiahAmount } from '@/lib/plans';
+import { RUPIAH_NOTE, plansFor, rupiahAmount, outletLine } from '@/lib/plans';
 import { usePlanRegion } from '@/lib/usePlanRegion';
 import PlanFootnotes from '@/components/subscription/PlanFootnotes';
 import { useBackToClose } from '@/lib/useBackToClose';
@@ -177,6 +177,7 @@ export default function AuthPricingModal({ onClose, prefilledEmail = '' }) {
                   </div>
                   {region === 'ID' && <p data-testid="plan-rupiah" style={{ fontSize: 11, color: '#475569', fontWeight: 500, marginBottom: 2 }}>{t(RUPIAH_NOTE, { amount: rupiahAmount(price) })}</p>}
                   {annual && <p style={{ fontSize: 11, color: '#16a34a', fontWeight: 500, marginBottom: 4 }}>{t('Save SGD {saving}', { saving })}</p>}
+                  <p data-testid="plan-outlets" style={{ fontSize: 11, color: '#7c3aed', fontWeight: 600, marginBottom: 6 }}>{outletLine(plan, annual, t, (amount) => `SGD ${amount}`)}</p>
                   <p style={{ fontSize: 11, color: '#64748b', marginBottom: 12 }}>{t(plan.description)}</p>
                   <ul style={{ flex: 1, marginBottom: 16, listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {plan.features.map((f) => (

@@ -1064,9 +1064,9 @@ const APP_LANGUAGES = [
 ];
 Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
 const LOADERS = {
-  zh: () => import("./assets/index-B5YqeZIC.js"),
-  ms: () => import("./assets/index-Bfv9-_qV.js"),
-  id: () => import("./assets/index-Djf2aRbr.js")
+  zh: () => import("./assets/index-DtHAEUvd.js"),
+  ms: () => import("./assets/index-C_76a6T3.js"),
+  id: () => import("./assets/index-Cwu1V0Wh.js")
 };
 const TRANSLATED = Object.keys(LOADERS);
 const CHOICE_KEY = "sellio_app_language";
@@ -1131,6 +1131,7 @@ const BUSINESS_PLANS = [
     name: "Starter",
     monthly: 39,
     yearly: 390,
+    outlets: { max: 1 },
     features: [
       N_("10 products"),
       N_("Up to 100 orders/month"),
@@ -1163,6 +1164,7 @@ const BUSINESS_PLANS = [
     name: "Growth",
     monthly: 79,
     yearly: 790,
+    outlets: { max: 3, extra: { monthly: 59, yearly: 590 } },
     features: [
       N_("Everything in Starter"),
       N_("50 products"),
@@ -1194,6 +1196,7 @@ const BUSINESS_PLANS = [
     name: "Professional",
     monthly: 119,
     yearly: 1190,
+    outlets: { max: 10, extra: { monthly: 89, yearly: 890 } },
     features: [
       N_("Everything in Growth"),
       N_("Unlimited products and orders"),
@@ -1245,6 +1248,7 @@ const INDONESIA = {
   growth: {
     monthly: 35,
     yearly: 350,
+    outlets: { max: 3, extra: { monthly: 26, yearly: 260 } },
     links: {
       monthly: "https://buy.stripe.com/8x228t2Uh4wz35Vd7G7bW0L",
       yearly: "https://buy.stripe.com/bJedRbfH30gjdKzgjS7bW0M"
@@ -1265,6 +1269,7 @@ const INDONESIA = {
   pro: {
     monthly: 56,
     yearly: 560,
+    outlets: { max: 10, extra: { monthly: 42, yearly: 420 } },
     links: {
       monthly: "https://buy.stripe.com/9B65kFbqN3sv9ujd7G7bW0N",
       yearly: "https://buy.stripe.com/28E14peCZ6EH8qfc3C7bW0O"
@@ -2140,7 +2145,9 @@ function PricingSection() {
       }
     ),
     /* @__PURE__ */ jsx("div", { className: "sellio-pricing-grid", children: landingPlans(region).map((plan) => {
+      var _a;
       const amount = annual ? plan.yearly : plan.monthly;
+      const extra = ((_a = plan.outlets) == null ? void 0 : _a.extra) ? annual ? plan.outlets.extra.yearly : plan.outlets.extra.monthly : null;
       const href = withReferral(annual ? plan.links.annual : plan.links.monthly, kept == null ? void 0 : kept.code, { typed: kept == null ? void 0 : kept.typed });
       return /* @__PURE__ */ jsxs("article", { className: "sellio-pricing-card " + (plan.badge ? "is-featured" : ""), style: { "--plan-accent": plan.accent }, children: [
         plan.badge && /* @__PURE__ */ jsx("span", { className: "sellio-plan-badge", children: plan.badge }),
@@ -2162,6 +2169,18 @@ function PricingSection() {
           plan.monthly * 12 - plan.yearly,
           " annually"
         ] }),
+        /* @__PURE__ */ jsx("p", { className: "sellio-plan-outlets", "data-testid": "plan-outlets", children: extra ? /* @__PURE__ */ jsxs(Fragment, { children: [
+          "+ SGD ",
+          extra,
+          "/",
+          annual ? "year" : "month",
+          " for each extra outlet",
+          /* @__PURE__ */ jsxs("small", { children: [
+            "Up to ",
+            plan.outlets.max,
+            " outlets"
+          ] })
+        ] }) : "1 outlet" }),
         /* @__PURE__ */ jsx("ul", { children: plan.features.map((feature) => /* @__PURE__ */ jsxs("li", { children: [
           /* @__PURE__ */ jsx(Check, {}),
           " ",
@@ -2181,10 +2200,10 @@ function PricingSection() {
       /* @__PURE__ */ jsx("a", { href: "/join", rel: "nofollow", style: { fontWeight: 700, textDecoration: "underline" }, children: "Open a free personal shop" }),
       ": up to 10 listings and 100 orders a month."
     ] }),
-    /* @__PURE__ */ jsxs("p", { className: "sellio-pricing-note", children: [
-      "Multi-outlet? ",
+    /* @__PURE__ */ jsxs("p", { className: "sellio-pricing-note", "data-testid": "plan-outlets-note", children: [
+      "Adding outlets? ",
       /* @__PURE__ */ jsx("a", { href: MULTI_OUTLET_URL, target: "_blank", rel: "noopener noreferrer", style: { fontWeight: 700, textDecoration: "underline" }, children: "Talk to us on WhatsApp" }),
-      "."
+      ". Each outlet has its plan's limits; for more than 10, ask about a yearly plan."
     ] }),
     !indonesia && /* @__PURE__ */ jsxs("p", { className: "sellio-pricing-note", children: [
       "Want us to set it up for you? Done-for-you setup is SGD ",

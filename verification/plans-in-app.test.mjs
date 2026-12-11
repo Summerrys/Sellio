@@ -335,13 +335,13 @@ try {
   };
   let home = await homeShop({ id: 'shop-1', name: 'Mei’s Bakes', owner_email: 'mei@bakes.sg', seller_type: 'individual', has_used_trial: false });
   assert.match(home.body, /^Upgrade to Business ?7 days free\. Your shop keeps its link, listings and orders\./);
-  assert.match(home.body, /Starter ?10 listings · 100 orders a month ?S\$39\/mo/, 'Starter: the same limits as free, said in its row');
-  assert.match(home.body, /Growth ?Popular ?50 listings · 1,000 orders a month ?S\$79\/mo/);
-  assert.match(home.body, /Professional ?Unlimited listings and orders ?S\$119\/mo/);
+  assert.match(home.body, /Starter ?10 listings · 100 orders a month ?1 outlet ?S\$39\/mo/, 'Starter: the same limits as free, said in its row');
+  assert.match(home.body, /Growth ?Popular ?50 listings · 1,000 orders a month ?Extra outlets S\$59\/mo each · up to 3 ?S\$79\/mo/);
+  assert.match(home.body, /Professional ?Unlimited listings and orders ?Extra outlets S\$89\/mo each · up to 10 ?S\$119\/mo/);
   assert.match(home.body, /Every plan: counter, kitchen display, tables & QR, staff logins and printing\. ?Compare plans/);
   assert.equal(home.fine, 'Then S$79 a month. If you stop paying, it goes back to a free home shop.', 'what it costs after the free week (Growth, picked first)');
   assert.deepEqual(home.buttons, ['Start 7 days free', 'Start 7 days free', 'Start 7 days free'], 'every plan starts with the free trial');
-  assert.equal(home.body.includes('Multi-outlet'), false, 'no business footnotes for a home shop');
+  assert.equal(home.body.includes('Adding outlets'), false, 'no business footnotes for a home shop');
   assert.equal(home.body.includes('Current Plan'), false, 'a home shop is on none of them');
   assert.equal(home.body.includes('coming soon'), false);
   assert.equal(home.urls.length, 3);

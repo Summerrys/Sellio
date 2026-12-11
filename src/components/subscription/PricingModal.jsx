@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useId, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Check, CircleCheck, Loader2, X } from 'lucide-react';
 import TenantContext from '@/components/tenant/TenantContext';
-import { BUSINESS_PLANS, INDONESIA_PAYMENT_NOTE, RUPIAH_NOTE, approxRupiah, plansFor, rupiahAmount, shopCheckoutLink } from '@/lib/plans';
+import { BUSINESS_PLANS, INDONESIA_PAYMENT_NOTE, RUPIAH_NOTE, approxRupiah, outletLine, plansFor, rupiahAmount, shopCheckoutLink } from '@/lib/plans';
 import { formatMoney } from '@/lib/money';
 import { usePlanRegion } from '@/lib/usePlanRegion';
 import { itemWords } from '@/lib/planFeatures';
@@ -297,6 +297,7 @@ export default function PricingModal({ open, onOpenChange, tenantId, currentTier
                     )}
                   </span>
                   <span className="block text-[11.5px] leading-snug text-slate-500">{t(LIMITS[p.key], { products: words.products })}</span>
+                  <span data-testid="plan-outlets" className="block text-[11px] font-semibold leading-snug text-purple-700">{outletLine(p, yearly, t, money)}</span>
                 </span>
                 <span className="text-right flex-shrink-0">
                   <span className="text-[15px] font-extrabold text-slate-900">{money(yearly ? p.yearly : p.monthly)}</span>

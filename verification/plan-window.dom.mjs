@@ -116,7 +116,10 @@ try {
   await click(radio('growth'));
   assert.equal(text(cta()), 'Your current plan');
   assert.equal(cta().disabled, true);
-  assert.match(text(document.body), /Multi-outlet\?/, 'a business keeps the multi-outlet line');
+  assert.match(text(document.body), /Adding outlets\? Talk to us on WhatsApp ?Each outlet has its plan’s limits\./, 'a business: how to add outlets');
+  assert.match(text(radio('starter')), /1 outlet/, 'each row says its outlets');
+  assert.match(text(radio('growth')), /Extra outlets S\$590\/yr each · up to 3/);
+  assert.match(text(radio('pro')), /Extra outlets S\$890\/yr each · up to 10/);
   passed('a business: Current on its plan, the next one up picked first, Move to … for a smaller plan');
 
   // An Indonesian shop (Alvin, 12 Nov 2026): Indonesia's prices and links, about what they come to
@@ -133,7 +136,9 @@ try {
   assert.equal(fine(), 'S$35 a month, about Rp496.000, charged in Rupiah.');
   assert.match(text(document.querySelector('[data-testid="plan-payment-note"]')), /^Paid by card, in Rupiah: Stripe converts at the day's rate/);
   assert.equal(text(document.body).includes('Done-for-you setup'), false, 'no setup visit in Indonesia');
-  assert.match(text(document.body), /Multi-outlet\?/);
+  assert.match(text(document.body), /Adding outlets\?/);
+  assert.match(text(radio('growth')), /Extra outlets S\$26\/mo each · up to 3/, "Indonesia's extra outlets");
+  assert.match(text(radio('pro')), /Extra outlets S\$42\/mo each · up to 10/);
   await click(cta());
   assert.equal(opened.at(-1), 'https://buy.stripe.com/dRmcN7gL75AD35Vd7G7bW0X?client_reference_id=shop-3&prefilled_email=sri%40warung.id', "Growth monthly: Indonesia's shop link");
   await click(billing('Yearly'));
@@ -147,7 +152,7 @@ try {
   await click(billing('Monthly'));
   assert.equal(fine(), 'Then S$35 a month, about Rp496.000, charged in Rupiah. If you stop paying, it goes back to a free home shop.');
   assert.ok(document.querySelector('[data-testid="plan-payment-note"]'));
-  assert.equal(text(document.body).includes('Multi-outlet'), false);
+  assert.equal(text(document.body).includes('Adding outlets'), false);
   await click(cta());
   assert.equal(opened.at(-1), 'https://buy.stripe.com/8x2bJ3eCZ0gj49Z2t27bW13?client_reference_id=shop-4&prefilled_email=ibu%40kue.id', "Growth monthly: Indonesia's free-week link");
   passed("an Indonesian shop: Indonesia's prices and links with about what they are in rupiah; no setup visit");

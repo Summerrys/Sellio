@@ -419,6 +419,8 @@ function PricingSection() {
         <div className="sellio-pricing-grid">
           {landingPlans(region).map((plan) => {
             const amount = annual ? plan.yearly : plan.monthly;
+            // Outlets (lib/plans.js): one included; Growth and Professional can have more.
+            const extra = plan.outlets?.extra ? (annual ? plan.outlets.extra.yearly : plan.outlets.extra.monthly) : null;
             const href = withReferral(annual ? plan.links.annual : plan.links.monthly, kept?.code, { typed: kept?.typed });
             return (
               <article key={plan.key} className={'sellio-pricing-card ' + (plan.badge ? 'is-featured' : '')} style={{ '--plan-accent': plan.accent }}>
@@ -427,6 +429,9 @@ function PricingSection() {
                 <div className="sellio-plan-price"><small>SGD</small><strong>{amount}</strong><span>/{annual ? 'year' : 'month'}</span></div>
                 {indonesia && <p className="sellio-plan-rupiah" data-testid="plan-rupiah">{rupiahNote(amount)}</p>}
                 {annual && <p className="sellio-plan-saving">Save SGD {plan.monthly * 12 - plan.yearly} annually</p>}
+                <p className="sellio-plan-outlets" data-testid="plan-outlets">
+                  {extra ? <>+ SGD {extra}/{annual ? 'year' : 'month'} for each extra outlet<small>Up to {plan.outlets.max} outlets</small></> : '1 outlet'}
+                </p>
                 <ul>{plan.features.map((feature) => <li key={feature}><Check /> {feature}</li>)}</ul>
                 <a href={href} target="_blank" rel="noopener noreferrer" className="sellio-button sellio-button--plan"><span className="sellio-plan-cta-long">Start Free Trial</span><span className="sellio-plan-cta-short" aria-hidden="true">Start</span><ArrowUpRight /></a>
               </article>
@@ -436,7 +441,7 @@ function PricingSection() {
         <p className="sellio-pricing-note">Eligible new merchants receive a seven-day trial. Sellio World, our marketplace map, is coming soon.</p>
         {indonesia && <p className="sellio-pricing-note" data-testid="plan-payment-note">{INDONESIA_PAYMENT_NOTE}</p>}
         <p className="sellio-pricing-note">Selling from home? <a href="/join" rel="nofollow" style={{ fontWeight: 700, textDecoration: 'underline' }}>Open a free personal shop</a>: up to 10 listings and 100 orders a month.</p>
-        <p className="sellio-pricing-note">Multi-outlet? <a href={MULTI_OUTLET_URL} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, textDecoration: 'underline' }}>Talk to us on WhatsApp</a>.</p>
+        <p className="sellio-pricing-note" data-testid="plan-outlets-note">Adding outlets? <a href={MULTI_OUTLET_URL} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, textDecoration: 'underline' }}>Talk to us on WhatsApp</a>. Each outlet has its plan's limits; for more than 10, ask about a yearly plan.</p>
         {!indonesia && <p className="sellio-pricing-note">Want us to set it up for you? Done-for-you setup is SGD {SETUP_OFFER.price} one-time: {SETUP_OFFER.includes}. <a href={SETUP_OFFER.url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, textDecoration: 'underline' }}>Book on WhatsApp</a>.</p>}
       </div>
     </section>

@@ -94,7 +94,10 @@ try {
   process.env.TZ = 'Asia/Singapore';
   await act(async () => root.render(React.createElement(AuthPricingModal, { onClose: () => {} })));
   assert.deepEqual(trialLinks(), BUSINESS_PLANS.map((p) => p.links.monthly));
-  assert.match(bodyText(), /Starter SGD 39 \/ month Perfect for small businesses/);
+  assert.match(bodyText(), /Starter SGD 39 \/ month 1 outlet Perfect for small businesses/);
+  assert.match(bodyText(), /Growth Most Popular SGD 79 \/ month Extra outlets SGD 59\/mo each · up to 3/, 'each card says what an extra outlet costs');
+  assert.match(bodyText(), /Professional SGD 119 \/ month Extra outlets SGD 89\/mo each · up to 10/);
+  assert.match(bodyText(), /Adding outlets\? Talk to us on WhatsApp ?Each outlet has its plan’s limits\./);
   assert.equal(bodyText().includes('Rupiah'), false);
   assert.match(bodyText(), /Done-for-you setup is SGD 149/);
   passed('a visitor in Singapore: the prices, links and setup visit as before');
@@ -106,6 +109,8 @@ try {
   const value = { tenantId: 'shop-3', tenant, user: { email: 'sri@warung.id' }, subscription: { status: 'cancelled', tier: 'starter' } };
   await act(async () => root.render(React.createElement(TenantContext.Provider, { value }, React.createElement(UpgradeWall, {}))));
   assert.match(bodyText(), /Starter Your previous plan SGD 18 \/ month about Rp255\.000, charged in Rupiah/);
+  assert.match(bodyText(), /Extra outlets SGD 26\/mo each · up to 3/, "Indonesia's extra outlets: 25% off its own prices");
+  assert.match(bodyText(), /Extra outlets SGD 42\/mo each · up to 10/);
   assert.match(bodyText(), /Paid by card, in Rupiah/);
   const resubscribe = [...document.querySelectorAll('button')].find((b) => text(b) === 'Resubscribe →');
   await click(resubscribe);

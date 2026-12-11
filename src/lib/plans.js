@@ -18,6 +18,23 @@ export function sellioWhatsAppUrl(text = '') {
 
 export const MULTI_OUTLET_URL = sellioWhatsAppUrl('Hi, I run more than one outlet and would like to talk about Sellio.');
 
+// Outlets (Alvin, 11 Dec 2026): every plan includes one outlet; Growth and Professional can have
+// more, each extra one cheaper than the plan, up to a limit (outlets.max). Each outlet has the
+// plan's limits. For now an outlet is added by talking to Sellio (MULTI_OUTLET_URL, WhatsApp);
+// adding one in the app comes later, and then the cards get a "How many outlets?" control.
+// More than 10 outlets: a yearly plan, quoted.
+export const ONE_OUTLET = N_('1 outlet');
+export const EXTRA_OUTLETS = {
+  monthly: N_('Extra outlets {price}/mo each · up to {max}'),
+  yearly: N_('Extra outlets {price}/yr each · up to {max}'),
+};
+// What a plan's card says about outlets, in the app's words: t(...) of the phrase and its blanks.
+export function outletLine(plan, yearly, t, money) {
+  const extra = plan?.outlets?.extra;
+  if (!extra) return t(ONE_OUTLET);
+  return t(yearly ? EXTRA_OUTLETS.yearly : EXTRA_OUTLETS.monthly, { price: money(yearly ? extra.yearly : extra.monthly), max: plan.outlets.max });
+}
+
 // Optional, booked over WhatsApp; Stripe link for the one-time payment is sent
 // once the visit is scheduled.
 export const SETUP_OFFER = {
@@ -43,6 +60,7 @@ export const BUSINESS_PLANS = [
     name: 'Starter',
     monthly: 39,
     yearly: 390,
+    outlets: { max: 1 },
     features: [
       N_('10 products'),
       N_('Up to 100 orders/month'),
@@ -75,6 +93,7 @@ export const BUSINESS_PLANS = [
     name: 'Growth',
     monthly: 79,
     yearly: 790,
+    outlets: { max: 3, extra: { monthly: 59, yearly: 590 } },
     features: [
       N_('Everything in Starter'),
       N_('50 products'),
@@ -106,6 +125,7 @@ export const BUSINESS_PLANS = [
     name: 'Professional',
     monthly: 119,
     yearly: 1190,
+    outlets: { max: 10, extra: { monthly: 89, yearly: 890 } },
     features: [
       N_('Everything in Growth'),
       N_('Unlimited products and orders'),
@@ -165,6 +185,7 @@ const INDONESIA = {
   growth: {
     monthly: 35,
     yearly: 350,
+    outlets: { max: 3, extra: { monthly: 26, yearly: 260 } },
     links: {
       monthly: 'https://buy.stripe.com/8x228t2Uh4wz35Vd7G7bW0L',
       yearly: 'https://buy.stripe.com/bJedRbfH30gjdKzgjS7bW0M',
@@ -185,6 +206,7 @@ const INDONESIA = {
   pro: {
     monthly: 56,
     yearly: 560,
+    outlets: { max: 10, extra: { monthly: 42, yearly: 420 } },
     links: {
       monthly: 'https://buy.stripe.com/9B65kFbqN3sv9ujd7G7bW0N',
       yearly: 'https://buy.stripe.com/28E14peCZ6EH8qfc3C7bW0O',

@@ -305,6 +305,9 @@
 .sellio-plan-price span { color: #85728e; }
 .sellio-plan-saving { min-height: 18px; margin: 0; color: #24966f; font-size: 11px; font-weight: 700; }
 .sellio-plan-rupiah { margin: 0 0 2px; color: #6b5a75; font-size: 11px; font-weight: 700; }
+/* Outlets (lib/plans.js): in the plan's own colour, under its price. */
+.sellio-plan-outlets { margin: 10px 0 0; padding: 8px 11px; border-radius: 12px; background: color-mix(in srgb, var(--plan-accent) 9%, #fff); color: color-mix(in srgb, var(--plan-accent) 78%, #2a1533); font-size: 12px; font-weight: 800; line-height: 1.35; }
+.sellio-plan-outlets small { display: block; margin-top: 2px; color: #85728e; font-size: 11px; font-weight: 700; }
 .sellio-pricing-card ul { display: grid; gap: 12px; padding: 23px 0 25px; margin: 0; list-style: none; }
 .sellio-pricing-card li { display: flex; gap: 8px; align-items: flex-start; color: #665470; font-size: 13px; }
 .sellio-pricing-card li svg { flex: 0 0 auto; width: 16px; color: var(--plan-accent); }
