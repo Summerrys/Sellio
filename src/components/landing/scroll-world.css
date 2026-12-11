@@ -423,6 +423,41 @@
 .sellio-landing--scrollworld .sellio-footer-links a:hover {
   color: #b83288;
 }
+/* Follow Sellio: the networks' marks in round buttons, in the footer's ink. A row of its own
+   under the three link columns; beside Support on phones (max-width: 520px below). */
+.sellio-landing--scrollworld .sellio-footer-links > .sellio-footer-follow {
+  grid-column: 1 / -1;
+}
+.sellio-landing--scrollworld .sellio-footer-links .sellio-footer-social {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sellio-landing--scrollworld .sellio-footer-links .sellio-footer-social a {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(116, 95, 126, .24);
+  border-radius: 50%;
+  background: #fff;
+  color: #3b1b49;
+  transition: color .2s ease, border-color .2s ease, transform .2s ease;
+}
+.sellio-landing--scrollworld .sellio-footer-links .sellio-footer-social a:hover {
+  border-color: rgba(184, 50, 136, .45);
+  color: #b83288;
+  transform: translateY(-1px);
+}
+.sellio-landing--scrollworld .sellio-footer-links .sellio-footer-social a:focus-visible {
+  outline: 2px solid #b83288;
+  outline-offset: 2px;
+}
+.sellio-landing--scrollworld .sellio-footer-links .sellio-footer-social svg {
+  width: 18px;
+  height: 18px;
+}
 .sellio-landing--scrollworld .sellio-footer-bottom {
   border-top-color: rgba(82,35,103,.1);
 }
@@ -864,8 +899,11 @@
     grid-template-columns: 1fr 1fr;
     gap: 28px 20px;
   }
-  .sellio-landing--scrollworld .sellio-footer-links > div:last-child {
+  .sellio-landing--scrollworld .sellio-footer-links > div:last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+  .sellio-landing--scrollworld .sellio-footer-links > .sellio-footer-follow {
+    grid-column: auto;
   }
   .sellio-landing--scrollworld .sellio-footer-bottom {
     gap: 8px;

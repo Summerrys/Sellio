@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { Sparkles, Check, MousePointer2, ChevronDown, ArrowRight, ShoppingBag, Utensils, BriefcaseBusiness, Compass, X, MapPin, MousePointerClick, ArrowLeft, Palette, Store, QrCode, Bell, Package, BarChart3, Users, BellRing, ChefHat, PackageCheck, HeartHandshake, Warehouse, Bot, ArrowUpRight, Map, Coins, MoveHorizontal, ArrowDown, Menu, ChevronRight, CircleDollarSign, ShieldCheck, Cookie } from "lucide-react";
 import { useReducedMotion, AnimatePresence, motion } from "framer-motion";
 import * as Dialog from "@radix-ui/react-dialog";
+import { SiTiktok, SiInstagram, SiFacebook } from "react-icons/si";
 import { createClient } from "@supabase/supabase-js";
 const SELLIO_ASSET_ROOT = "https://assets.apptelier.sg/sellio/landing".replace(/\/$/, "");
 const desktopImageRoot = "/assets/immersive-16x9";
@@ -47,9 +48,9 @@ const SCENES = [
   {
     id: "world",
     nav: "Sellio World",
-    eyebrow: "Sellio World · coming soon",
+    eyebrow: "POS, ordering & marketplace",
     title: "Commerce has a place to grow.",
-    body: "A marketplace map where F&B, Retail and Services merchants each get a district, a storefront and room to grow. Opening soon; your storefront and Sellio Explore work today.",
+    body: "Sellio is a POS, online ordering and marketplace app: shops run their counter, kitchen and storefront, and buyers find new and pre-loved items. Sellio World, one app to shop, sell and find places, comes next.",
     tags: ["F&B district", "Retail district", "Services district"],
     poster: "01-world.jpg",
     accent: "#e0449a",
@@ -1063,9 +1064,9 @@ const APP_LANGUAGES = [
 ];
 Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
 const LOADERS = {
-  zh: () => import("./assets/index-dU9QbSqQ.js"),
-  ms: () => import("./assets/index-HxtRFf4k.js"),
-  id: () => import("./assets/index-DwuZkaTN.js")
+  zh: () => import("./assets/index-Cm8dIe6j.js"),
+  ms: () => import("./assets/index-Dnr10Gpy.js"),
+  id: () => import("./assets/index-C3MIHEi7.js")
 };
 const TRANSLATED = Object.keys(LOADERS);
 const CHOICE_KEY = "sellio_app_language";
@@ -1355,6 +1356,8 @@ function landingPlans(region = "SG") {
 }
 const PLANS = landingPlans("SG");
 const FAQ_ITEMS = [
+  { question: "What is Sellio?", answer: "Sellio is a POS, online ordering and marketplace app in Singapore, Malaysia and Indonesia. Businesses run their counter, kitchen and storefront on it, and anyone can buy new or pre-loved items from shops and home sellers on Sellio Explore." },
+  { question: "Is this the same Sellio as other apps with that name?", answer: "No. Sellio at sellio.sg is operated by SELLIO PTE. LTD. (UEN 202201201M) in Singapore and built by Apptelier. It is not connected to other products or companies called Sellio, or with a similar name." },
   { question: "How do customers find my shop?", answer: "Through your own storefront link, your table QR codes and Sellio Explore, a public feed where anyone can browse items from Sellio shops without an account. Your shop is listed on Explore by default and you can switch it off in Settings." },
   { question: "What happens when a customer selects my storefront?", answer: "They land on your branded storefront, where they can browse your products and order directly from you." },
   { question: "Can my storefront keep its own branding?", answer: "Yes. Your storefront keeps its own colours, logo, products, imagery and content." },
@@ -1569,15 +1572,17 @@ function ChapterTransition({ children, className = "", label }) {
   );
 }
 const SITE_URL$1 = "https://sellio.sg/";
-const LANDING_DESCRIPTION = "Sellio connects branded storefronts, F&B ordering and merchant operations with an evolving sector-based marketplace world.";
+const LANDING_DESCRIPTION = "Sellio is a POS, online ordering and marketplace app: shops run their counter, kitchen and storefront, and buyers find new and pre-loved items.";
+const SELLIO_SUMMARY = "Sellio is a POS, online ordering and marketplace app in Singapore, Malaysia and Indonesia. Businesses run their counter, kitchen and storefront on it, and anyone can buy new or pre-loved items from shops and home sellers on Sellio Explore.";
 const ORG_ID = `${SITE_URL$1}#organization`;
 const WEBSITE_ID = `${SITE_URL$1}#website`;
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app";
-const SOCIAL_PROFILES = [
-  "https://www.facebook.com/sellio.sg",
-  "https://www.instagram.com/sellio.sg/",
-  "https://www.tiktok.com/@sellio.sg"
+const SOCIAL_LINKS = [
+  { name: "Facebook", url: "https://www.facebook.com/sellio.sg" },
+  { name: "Instagram", url: "https://www.instagram.com/sellio.sg/" },
+  { name: "TikTok", url: "https://www.tiktok.com/@sellio.sg" }
 ];
+const SOCIAL_PROFILES = SOCIAL_LINKS.map((link) => link.url);
 const ALTERNATE_NAMES = ["Sellio SG", "sellio.sg"];
 const APPTELIER = { "@type": "Organization", name: "Apptelier", url: "https://apptelier.sg/" };
 function landingSchemas() {
@@ -1593,7 +1598,7 @@ function landingSchemas() {
       url: SITE_URL$1,
       logo: { "@type": "ImageObject", url: `${SITE_URL$1}icons/sellio-pwa-512.png`, width: 512, height: 512 },
       image: `${SITE_URL$1}og/sellio-share.jpg`,
-      description: LANDING_DESCRIPTION,
+      description: SELLIO_SUMMARY,
       slogan: "Your business, beautifully online.",
       email: "sellio@apptelier.sg",
       address: { "@type": "PostalAddress", addressCountry: "SG" },
@@ -1612,7 +1617,7 @@ function landingSchemas() {
       name: "Sellio",
       alternateName: ALTERNATE_NAMES,
       url: SITE_URL$1,
-      description: LANDING_DESCRIPTION,
+      description: SELLIO_SUMMARY,
       inLanguage: "en-SG",
       publisher: { "@id": ORG_ID }
     },
@@ -1624,7 +1629,7 @@ function landingSchemas() {
       url: SITE_URL$1,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web, Android",
-      description: LANDING_DESCRIPTION,
+      description: SELLIO_SUMMARY,
       // The Android app on Google Play is this same app.
       installUrl: PLAY_STORE_URL,
       sameAs: [PLAY_STORE_URL],
@@ -1795,7 +1800,7 @@ function withReferral(link, code, { typed = false } = {}) {
 }
 const LOGO_URL$1 = "/branding/sellio-logo.webp";
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-const LANDING_TITLE = "Sellio — Storefronts, Operations & Marketplace for Modern Commerce";
+const LANDING_TITLE = "Sellio — POS, Online Ordering & Marketplace for Local Shops";
 const LANDING_SCHEMAS = landingSchemas();
 const NAV_ITEMS = [
   { label: "Sellio World", href: "#world" },
@@ -2211,6 +2216,7 @@ function FAQSection() {
     ] }, item.question)) })
   ] }) });
 }
+const SOCIAL_ICONS = { Facebook: SiFacebook, Instagram: SiInstagram, TikTok: SiTiktok };
 function Footer({ onCookieSettings }) {
   return /* @__PURE__ */ jsx("footer", { className: "sellio-landing-footer", children: /* @__PURE__ */ jsxs("div", { className: "sellio-container", children: [
     /* @__PURE__ */ jsxs("section", { className: "sellio-footer-launch", "aria-labelledby": "sellio-footer-launch-heading", children: [
@@ -2285,6 +2291,13 @@ function Footer({ onCookieSettings }) {
             /* @__PURE__ */ jsx("a", { href: "/terms", children: "Terms & Conditions" }),
             /* @__PURE__ */ jsx("a", { href: "https://apptelier.sg", target: "_blank", rel: "noopener noreferrer", children: "Apptelier Helpdesk" }),
             /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "Contact Sellio" })
+          ] }),
+          /* @__PURE__ */ jsxs("div", { className: "sellio-footer-follow", children: [
+            /* @__PURE__ */ jsx("strong", { children: "Follow Sellio" }),
+            /* @__PURE__ */ jsx("div", { className: "sellio-footer-social", children: SOCIAL_LINKS.map((link) => {
+              const Icon = SOCIAL_ICONS[link.name];
+              return /* @__PURE__ */ jsx("a", { href: link.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Sellio on ${link.name}`, title: link.name, children: /* @__PURE__ */ jsx(Icon, { "aria-hidden": "true", focusable: "false" }) }, link.name);
+            }) })
           ] })
         ] })
       ] })
@@ -3153,9 +3166,9 @@ const ROBOTS = "index, follow, max-image-preview:large, max-snippet:-1, max-vide
 const ROUTES = {
   "/": {
     Component: LandingPage,
-    title: "Sellio — Storefronts, Operations & Marketplace for Modern Commerce",
-    description: "Sellio connects branded storefronts, F&B ordering and merchant operations with an evolving sector-based marketplace world.",
-    socialDescription: "Open your storefront, run daily operations and grow into a sector-based marketplace world with Sellio.",
+    title: "Sellio — POS, Online Ordering & Marketplace for Local Shops",
+    description: "Sellio is a POS, online ordering and marketplace app: shops run their counter, kitchen and storefront, and buyers find new and pre-loved items.",
+    socialDescription: "Sellio is a POS, online ordering and marketplace app: shops run their counter, kitchen and storefront, and buyers find new and pre-loved items.",
     // In the HTML too, not only set by LandingPage in the browser, so search engines list
     // sellio.sg rather than the old address (Alvin, 6 Nov 2026). The website serves this page
     // only at "/" (public/_worker.js; other addresses get app.html or store.html).

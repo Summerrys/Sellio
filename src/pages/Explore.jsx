@@ -707,8 +707,8 @@ export default function Explore() {
     // Opened at this address on the website: its head is written already (public/_worker.js).
     if (hasEdgeHead()) return undefined;
     return applyPageMeta({
-      title: t('Explore shops and items · Sellio'),
-      description: t('Browse shops and home sellers on Sellio, and order from them directly.'),
+      title: t('Sellio Explore: new and pre-loved items from local shops and home sellers'),
+      description: t('Buy new and pre-loved items from shops and home sellers on Sellio, and chat with the seller before you buy.'),
       canonical: `${SITE}/explore`,
     });
   }, []);

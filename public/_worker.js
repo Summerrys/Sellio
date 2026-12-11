@@ -902,8 +902,8 @@ function listingView(data, { canonical }) {
 
 function exploreView(data, { canonical }) {
   const crumbs = [['Sellio', '/'], ['Explore', '/explore']];
-  const title = 'Explore shops and items · Sellio';
-  const description = withExamples('Browse shops and home sellers on Sellio and order from them directly, no account needed', data.shops.slice(0, 3).map((s) => s.name));
+  const title = 'Sellio Explore: new and pre-loved items from local shops and home sellers';
+  const description = withExamples('Buy new and pre-loved items from shops and home sellers on Sellio', data.shops.slice(0, 3).map((s) => s.name));
   const shopsHtml = data.shops.length
     ? `<section aria-labelledby="sellio-edge-shops"><h2 id="sellio-edge-shops">Shops on Sellio (${data.shops.length})</h2><ul>${data.shops.map((s) => `<li><a href="${esc(storePath(s.slug))}">${esc(s.name)}</a> – ${s.home ? 'home seller' : 'shop'}, ${esc(plural(s.count, 'item', 'items'))}</li>`).join('')}</ul></section>`
     : '';
@@ -911,7 +911,7 @@ function exploreView(data, { canonical }) {
     ? `<section aria-labelledby="sellio-edge-latest"><h2 id="sellio-edge-latest">Latest items</h2><ul>${data.items.map((item) => `<li><a href="${esc(listingPath(item.id))}">${esc(item.name)}</a>${item.price != null ? ` – ${esc(money(item.price, item.currency))}` : ''} from <a href="${esc(storePath(item.slug))}">${esc(item.shop || item.slug)}</a></li>`).join('')}</ul></section>`
     : '';
   const body = edgeBody(`${crumbsHtml(crumbs)}<h1>Explore shops and items on Sellio</h1>`
-    + '<p>Sellio Explore is a public feed of items from shops and home sellers on Sellio. Browse without an account, then order straight from the seller’s own storefront.</p>'
+    + '<p>Sellio Explore is a public feed of new and pre-loved items from shops and home sellers on Sellio. Browse without an account, then order straight from the seller’s own storefront.</p>'
     + `${shopsHtml}${itemsHtml}`
     + '<section aria-labelledby="sellio-edge-sell"><h2 id="sellio-edge-sell">Sell on Sellio</h2><p>Run a café, a shop or a business from home? <a href="/">See how Sellio works and what it costs</a>.</p></section>');
   const graph = [
@@ -952,7 +952,7 @@ function fallbackView(kind, canonical) {
   const words = {
     store: ['Sellio storefront', 'A shop on Sellio. Browse its items and order online.'],
     listing: ['An item on Sellio', 'An item from a shop on Sellio. Order it online.'],
-    explore: ['Explore shops and items · Sellio', 'Browse shops and home sellers on Sellio, and order from them directly.'],
+    explore: ['Sellio Explore: new and pre-loved items from local shops and home sellers', 'Buy new and pre-loved items from shops and home sellers on Sellio, and chat with the seller before you buy.'],
   }[kind];
   return { status: 200, head: headTags({ title: words[0], description: words[1], robots: PUBLIC_ROBOTS, canonical }), body: '', fallback: true };
 }

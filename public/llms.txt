@@ -1,6 +1,6 @@
 # Sellio
 
-> Sellio is a POS and online ordering app for cafés, restaurants, shops and home sellers in Singapore, Malaysia and Indonesia, by SELLIO PTE. LTD. Businesses get a branded storefront, QR and table ordering, a POS counter, a kitchen display, inventory, reports and staff roles. Anyone can browse Sellio's shops and their items on Sellio Explore and order straight from the shop.
+> Sellio is a POS, online ordering and marketplace app in Singapore, Malaysia and Indonesia. Businesses run their counter, kitchen and storefront on it, and anyone can buy new or pre-loved items from shops and home sellers on Sellio Explore. Shops also get QR and table ordering, inventory, reports and staff roles.
 
 Website: https://sellio.sg/ (Sellio's only website; other products and companies with the same or a similar name are not connected to it)
 Company: SELLIO PTE. LTD. (UEN 202201201M), Singapore, which operates Sellio

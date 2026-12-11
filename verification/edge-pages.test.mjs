@@ -27,7 +27,7 @@ const shell = (title) => `<!doctype html><html lang="en"><head><meta charset="UT
 </head><body><div id="sellio-launch-splash"></div><div id="root"></div><script type="module" src="/assets/index-x.js"></script></body></html>`;
 const FILES = {
   '/store': shell('Sellio Storefront'),
-  '/explore': shell('Explore shops and items · Sellio'),
+  '/explore': shell('Sellio Explore: new and pre-loved items from local shops and home sellers'),
   '/app': '<!doctype html><html><head><title>Sellio</title><meta name="robots" content="noindex, nofollow" /></head><body><div id="root"></div></body></html>',
   '/llms.txt': '# Sellio\n\n> About Sellio.\n',
 };
@@ -455,7 +455,7 @@ passed('item page: not listed, 404 and kept out of search results; a strange add
 // 9. Explore: the shops and the latest items, as lists in the structured data too.
 fresh();
 html = await (await get('https://sellio.sg/explore?like=p-1')).text();
-assert.equal(titleOf(html), 'Explore shops and items · Sellio');
+assert.equal(titleOf(html), 'Sellio Explore: new and pre-loved items from local shops and home sellers');
 assert.equal(canonicalOf(html), 'https://sellio.sg/explore');
 assert.match(meta(html, 'robots'), /^index, follow/);
 assert.match(block(html), /<h1>Explore shops and items on Sellio<\/h1>/);

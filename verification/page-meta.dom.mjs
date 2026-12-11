@@ -27,15 +27,15 @@ const head = (doc) => ({
   const { document } = new JSDOM('<!doctype html><html><head><title>Sellio</title><meta name="robots" content="noindex, nofollow"></head><body></body></html>').window;
   const before = head(document);
   const undo = applyPageMeta({
-    title: 'Explore shops and items · Sellio',
-    description: 'Browse shops and home sellers on Sellio, and order from them directly.',
+    title: 'Sellio Explore: new and pre-loved items from local shops and home sellers',
+    description: 'Buy new and pre-loved items from shops and home sellers on Sellio, and chat with the seller before you buy.',
     canonical: `${SITE}/explore`,
     robots: 'index, follow',
   }, document);
   assert.deepEqual(head(document), {
-    title: 'Explore shops and items · Sellio',
-    description: 'Browse shops and home sellers on Sellio, and order from them directly.',
-    ogTitle: 'Explore shops and items · Sellio',
+    title: 'Sellio Explore: new and pre-loved items from local shops and home sellers',
+    description: 'Buy new and pre-loved items from shops and home sellers on Sellio, and chat with the seller before you buy.',
+    ogTitle: 'Sellio Explore: new and pre-loved items from local shops and home sellers',
     ogUrl: 'https://sellio.sg/explore',
     canonical: 'https://sellio.sg/explore',
     robots: 'index, follow',

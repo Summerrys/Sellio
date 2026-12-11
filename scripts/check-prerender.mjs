@@ -84,6 +84,11 @@ for (const [path, [signature, canonical]] of Object.entries(routes)) {
     if (JSON.stringify(node('WebSite').alternateName) !== JSON.stringify(ALTERNATE_NAMES)) failures.push('/: WebSite alternateName is not Sellio\'s other names');
     if (JSON.stringify(node('Organization').alternateName) !== JSON.stringify(ALTERNATE_NAMES)) failures.push('/: Organization alternateName is not Sellio\'s other names');
     if (JSON.stringify(node('Organization').sameAs) !== JSON.stringify(SAME_AS)) failures.push('/: Organization sameAs is not the Play listing and Sellio\'s own profiles');
+    // The page itself links each profile (Follow Sellio in the footer), as structured data says.
+    for (const url of SAME_AS.slice(1)) {
+      if (!html.includes(`href="${url}"`)) failures.push(`/: no link to ${url} (Follow Sellio)`);
+    }
+    if (!html.includes('What is Sellio?')) failures.push('/: the "What is Sellio?" question is missing');
   }
   if (!/<script[^>]+type="module"[^>]+src="\/assets\//i.test(html)) failures.push(`${path}: client bundle missing`);
 }

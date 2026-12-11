@@ -146,7 +146,7 @@ try {
   await page.waitForTimeout(300);
   now = await headNow(page);
   assert.equal(now.edge, 0, 'No written tags left');
-  assert.equal(now.title, 'Explore shops and items · Sellio');
+  assert.equal(now.title, 'Sellio Explore: new and pre-loved items from local shops and home sellers');
   assert.deepEqual(now.canonical, ['https://sellio.sg/explore']);
   assert.equal(now.robots.length, 1);
   assert.match(now.robots[0], /^index, follow/);
@@ -161,7 +161,7 @@ try {
   await page.waitForTimeout(300);
   now = await headNow(page);
   assert.deepEqual(now.structured, ['CollectionPage', 'ItemList', 'ItemList', 'BreadcrumbList', 'WebSite', 'Organization']);
-  assert.match(now.description[0], /^Browse shops and home sellers on Sellio and order from them directly, no account needed, including Beijing Dumplings\.$/);
+  assert.match(now.description[0], /^Buy new and pre-loved items from shops and home sellers on Sellio, including Beijing Dumplings\.$/);
   await moveTo(page, '/store/beijing-dumplings');
   await page.locator('#root h1', { hasText: 'Beijing Dumplings' }).waitFor({ timeout: 20000 });
   await page.waitForTimeout(300);

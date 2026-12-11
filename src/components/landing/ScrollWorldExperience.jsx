@@ -14,9 +14,9 @@ const SCENES = [
   {
     id: 'world',
     nav: 'Sellio World',
-    eyebrow: 'Sellio World · coming soon',
+    eyebrow: 'POS, ordering & marketplace',
     title: 'Commerce has a place to grow.',
-    body: 'A marketplace map where F&B, Retail and Services merchants each get a district, a storefront and room to grow. Opening soon; your storefront and Sellio Explore work today.',
+    body: 'Sellio is a POS, online ordering and marketplace app: shops run their counter, kitchen and storefront, and buyers find new and pre-loved items. Sellio World, one app to shop, sell and find places, comes next.',
     tags: ['F&B district', 'Retail district', 'Services district'],
     poster: '01-world.jpg',
     accent: '#e0449a',

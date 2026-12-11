@@ -256,6 +256,8 @@ export const SUPPORTING_ICONS = {
 
 // The questions on the start page, and its FAQPage structured data (landingSchema.js).
 export const FAQ_ITEMS = [
+  { question: 'What is Sellio?', answer: 'Sellio is a POS, online ordering and marketplace app in Singapore, Malaysia and Indonesia. Businesses run their counter, kitchen and storefront on it, and anyone can buy new or pre-loved items from shops and home sellers on Sellio Explore.' },
+  { question: 'Is this the same Sellio as other apps with that name?', answer: 'No. Sellio at sellio.sg is operated by SELLIO PTE. LTD. (UEN 202201201M) in Singapore and built by Apptelier. It is not connected to other products or companies called Sellio, or with a similar name.' },
   { question: 'How do customers find my shop?', answer: 'Through your own storefront link, your table QR codes and Sellio Explore, a public feed where anyone can browse items from Sellio shops without an account. Your shop is listed on Explore by default and you can switch it off in Settings.' },
   { question: 'What happens when a customer selects my storefront?', answer: 'They land on your branded storefront, where they can browse your products and order directly from you.' },
   { question: 'Can my storefront keep its own branding?', answer: 'Yes. Your storefront keeps its own colours, logo, products, imagery and content.' },

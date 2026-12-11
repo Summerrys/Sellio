@@ -62,7 +62,7 @@ const edgeShell = (title) => template
   .replace(SEO_BLOCK, `<!-- SELLIO_EDGE_HEAD -->\n<title>${title}</title>\n<!-- /SELLIO_EDGE_HEAD -->`)
   .replace(ROOT, ROOT);
 await writeFile('dist/store.html', edgeShell('Sellio Storefront'));
-await writeFile('dist/explore.html', edgeShell('Explore shops and items · Sellio'));
+await writeFile('dist/explore.html', edgeShell('Sellio Explore: new and pre-loved items from local shops and home sellers'));
 
 for (const path of PRERENDER_ROUTES) {
   const { html, head } = renderRoute(path);

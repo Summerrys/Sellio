@@ -9,19 +9,23 @@ import { FAQ_ITEMS, PLANS } from './landingData';
 import { SETUP_OFFER, sellioWhatsAppUrl } from '@/lib/plans';
 
 export const SITE_URL = 'https://sellio.sg/';
-export const LANDING_DESCRIPTION = 'Sellio connects branded storefronts, F&B ordering and merchant operations with an evolving sector-based marketplace world.';
+// The search and share description (kept under Google's ~155 characters).
+export const LANDING_DESCRIPTION = 'Sellio is a POS, online ordering and marketplace app: shops run their counter, kitchen and storefront, and buyers find new and pre-loved items.';
+// What Sellio is, in full: the "What is Sellio?" answer on the page, so structured data says it too.
+export const SELLIO_SUMMARY = 'Sellio is a POS, online ordering and marketplace app in Singapore, Malaysia and Indonesia. Businesses run their counter, kitchen and storefront on it, and anyone can buy new or pre-loved items from shops and home sellers on Sellio Explore.';
 
 const ORG_ID = `${SITE_URL}#organization`;
 const WEBSITE_ID = `${SITE_URL}#website`;
 // Sellio's Android app on Google Play (the listing kept from Base44's build).
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app';
 // Sellio's own profiles elsewhere, which tell search engines and AI assistants which Sellio this is
-// (public/_worker.js lists the same).
-export const SOCIAL_PROFILES = [
-  'https://www.facebook.com/sellio.sg',
-  'https://www.instagram.com/sellio.sg/',
-  'https://www.tiktok.com/@sellio.sg',
+// (public/_worker.js lists the same). The footer links them under "Follow Sellio".
+export const SOCIAL_LINKS = [
+  { name: 'Facebook', url: 'https://www.facebook.com/sellio.sg' },
+  { name: 'Instagram', url: 'https://www.instagram.com/sellio.sg/' },
+  { name: 'TikTok', url: 'https://www.tiktok.com/@sellio.sg' },
 ];
+export const SOCIAL_PROFILES = SOCIAL_LINKS.map((link) => link.url);
 // Other names, in order of preference, for Google to show as the site's name when it won't use
 // "Sellio" alone (it usually won't give two sites the same name, and other products are called
 // Sellio). public/_worker.js lists the same.
@@ -41,7 +45,7 @@ export function landingSchemas() {
       url: SITE_URL,
       logo: { '@type': 'ImageObject', url: `${SITE_URL}icons/sellio-pwa-512.png`, width: 512, height: 512 },
       image: `${SITE_URL}og/sellio-share.jpg`,
-      description: LANDING_DESCRIPTION,
+      description: SELLIO_SUMMARY,
       slogan: 'Your business, beautifully online.',
       email: 'sellio@apptelier.sg',
       address: { '@type': 'PostalAddress', addressCountry: 'SG' },
@@ -60,7 +64,7 @@ export function landingSchemas() {
       name: 'Sellio',
       alternateName: ALTERNATE_NAMES,
       url: SITE_URL,
-      description: LANDING_DESCRIPTION,
+      description: SELLIO_SUMMARY,
       inLanguage: 'en-SG',
       publisher: { '@id': ORG_ID },
     },
@@ -72,7 +76,7 @@ export function landingSchemas() {
       url: SITE_URL,
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web, Android',
-      description: LANDING_DESCRIPTION,
+      description: SELLIO_SUMMARY,
       // The Android app on Google Play is this same app.
       installUrl: PLAY_STORE_URL,
       sameAs: [PLAY_STORE_URL],

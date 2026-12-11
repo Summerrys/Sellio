@@ -25,7 +25,9 @@ import ProductShowcase from './ProductShowcase';
 import WorldLayers from './WorldLayers';
 import ChapterTransition from './ChapterTransition';
 import { FAQ_ITEMS, landingPlans } from './landingData';
-import { LANDING_DESCRIPTION, PLAY_STORE_URL, SITE_URL, landingSchemas } from './landingSchema';
+import { LANDING_DESCRIPTION, PLAY_STORE_URL, SITE_URL, SOCIAL_LINKS, landingSchemas } from './landingSchema';
+// The networks' own marks (Simple Icons, CC0), linking to Sellio's profiles in the footer.
+import { SiFacebook, SiInstagram, SiTiktok } from 'react-icons/si';
 import StructuredData from '@/components/seo/StructuredData';
 import { INDONESIA_PAYMENT_NOTE, MULTI_OUTLET_URL, SETUP_OFFER, rupiahNote } from '@/lib/plans';
 import { usePlanRegion } from '@/lib/usePlanRegion';
@@ -42,7 +44,7 @@ import './motion-refinement.css';
 const LOGO_URL = '/branding/sellio-logo.webp';
 // Layout effect in the browser (no flash between prerender and page); plain effect in the prerender build.
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-const LANDING_TITLE = 'Sellio — Storefronts, Operations & Marketplace for Modern Commerce';
+const LANDING_TITLE = 'Sellio — POS, Online Ordering & Marketplace for Local Shops';
 // Sellio's structured data, in the page's own markup (so in the prerender too): landingSchema.js.
 const LANDING_SCHEMAS = landingSchemas();
 
@@ -447,6 +449,8 @@ function FAQSection() {
   );
 }
 
+const SOCIAL_ICONS = { Facebook: SiFacebook, Instagram: SiInstagram, TikTok: SiTiktok };
+
 function Footer({ onCookieSettings }) {
   return (
     <footer className="sellio-landing-footer">
@@ -478,6 +482,7 @@ function Footer({ onCookieSettings }) {
               <div><strong>Explore</strong><a href="#journey">Order journey</a><a href="#product">Merchant workspace</a><a href="#world">Sellio World</a><a href="#vision">Coins & progression</a></div>
               <div><strong>Merchants</strong><a href="#pricing">Plans & pricing</a><a href="/auth" rel="nofollow">Merchant Login</a><a href="/explore">Explore shops</a><a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">Sellio for Android</a></div>
               <div><strong>Support</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms &amp; Conditions</a><a href="https://apptelier.sg" target="_blank" rel="noopener noreferrer">Apptelier Helpdesk</a><a href="mailto:sellio@apptelier.sg">Contact Sellio</a></div>
+              <div className="sellio-footer-follow"><strong>Follow Sellio</strong><div className="sellio-footer-social">{SOCIAL_LINKS.map((link) => { const Icon = SOCIAL_ICONS[link.name]; return <a key={link.name} href={link.url} target="_blank" rel="noopener noreferrer" aria-label={`Sellio on ${link.name}`} title={link.name}><Icon aria-hidden="true" focusable="false" /></a>; })}</div></div>
             </div>
           </div>
         </div>
