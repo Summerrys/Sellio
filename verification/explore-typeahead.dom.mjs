@@ -50,6 +50,7 @@ globalThis.fakeClient = {
       return { data: !q ? fresh : q.includes('dumpling') ? dumplings : [], error: null };
     }
     if (name === 'explore_suggest') return { data: { suggestion: null, popular: [] }, error: null };
+    if (name === 'explore_kinds') return { data: ['food', 'goods', 'home', 'merchants'], error: null }; // every category has listings
     return { data: [], error: null };
   },
 };

@@ -1,12 +1,12 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useId } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { PackagePlus } from 'lucide-react';
+import { Package, PackagePlus, UtensilsCrossed } from 'lucide-react';
 import TagInput from './TagInput';
 import CategoryPicker from './CategoryPicker';
-import { useAppText } from '@/lib/appText';
+import { useAppText, N_ } from '@/lib/appText';
 
 // Words and photos (DescriptionEditor.jsx): its own chunk, loaded with the form. Can't load
 // (offline on the website): the plain box, as before.
@@ -24,6 +24,49 @@ function PlainDescription({ plainText, onChange, placeholder, editable }) {
   );
 }
 
+// What a home seller's listing is (Alvin, 11 Dec 2026, "option 1"): Explore's Food & drinks and
+// Goods go by it (products.explore_kind), so a home seller who sells both is found in both. A
+// business's items follow its industry instead, so businesses aren't asked.
+const KIND_OPTIONS = [
+  { key: 'food', label: N_('Food & drinks'), Icon: UtensilsCrossed },
+  { key: 'goods', label: N_('Goods'), Icon: Package },
+];
+const PRIMARY = 'rgb(var(--color-primary, 59 130 246))';
+
+function KindChoice({ value, onPick, error }) {
+  const { t } = useAppText();
+  const labelId = useId();
+  return (
+    <div data-testid="listing-kind">
+      <Label id={labelId}>{t('What is it? *')}</Label>
+      <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby={labelId}>
+        {KIND_OPTIONS.map(({ key, label, Icon }) => {
+          const on = value === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              data-kind={key}
+              onClick={() => onPick(key)}
+              className="h-12 rounded-xl border-2 text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors"
+              style={on
+                ? { borderColor: PRIMARY, background: 'rgb(var(--color-primary, 59 130 246) / 0.08)', color: PRIMARY }
+                : { borderColor: error ? '#fca5a5' : '#e2e8f0', background: '#fff', color: '#475569' }}
+            >
+              <Icon className="w-[18px] h-[18px]" aria-hidden="true" />{t(label)}
+            </button>
+          );
+        })}
+      </div>
+      {error
+        ? <p className="text-xs text-red-500 mt-1" role="alert">{error}</p>
+        : <p className="text-xs text-slate-500 mt-1.5">{t('Buyers find it under this on Explore.')}</p>}
+    </div>
+  );
+}
+
 export default function ProductFormBasic({ 
   formData, 
   onChange, 
@@ -36,7 +79,8 @@ export default function ProductFormBasic({
   onAdjustStock,
   trackInventory,
   onTrackInventoryChange,
-  listing = false, // a home seller's listing: listing words
+  listing = false, // a home seller's listing: listing words, and What is it?
+  onKindPick = (kind) => onChange({ explore_kind: kind }),
   tagDraftRef = null, // a tag still being typed (ProductFormDialog adds it on Save)
   // The category: an existing one (formData.category_id) or a new name, saved with the listing.
   newCategory = '',
@@ -73,6 +117,8 @@ export default function ProductFormBasic({
           <p className="text-xs text-red-500 mt-1">{errors.name}</p>
         )}
       </div>
+
+      {listing && <KindChoice value={formData.explore_kind || null} onPick={onKindPick} error={errors?.kind || null} />}
 
       <CategoryPicker
         categories={categories}

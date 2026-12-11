@@ -5,6 +5,8 @@
 //    paragraphs, the words alone;
 //  • a food and drinks shop's item has Food details, saved cleaned; other shops' items have none;
 //  • Save waits while a photo is still uploading;
+//  • a home seller says what each listing is (Food & drinks or Goods, for Explore): required, and
+//    saved with it; a business isn't asked (its items follow its industry);
 //  • photos taken out of the description, and uploads not kept, are removed from storage after
 //    Save; Cancel removes uploads that weren't saved; nothing outside the shop's descriptions
 //    folder is ever removed.
@@ -125,6 +127,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const settle = (ms = 60) => act(async () => { await sleep(ms); });
 const click = (el) => act(async () => { el.click(); await sleep(30); });
 const byText = (host, re) => [...host.querySelectorAll('button')].find((b) => re.test(b.textContent));
+// Typing into a React input: its value set the browser's way, then the input event.
+const type = (input, value) => act(async () => {
+  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, value);
+  input.dispatchEvent(new win.Event('input', { bubbles: true }));
+  await sleep(20);
+});
 
 async function open(product, tenant) {
   globalThis.tenantFixture = { tenant, tenantId: tenant.id, hasPermission: () => true, isOwner: true };
@@ -156,6 +164,7 @@ try {
   assert.ok(globalThis.editorProps.known(photoUrl('a.webp')), 'the item’s own photos can be pasted back');
   assert.ok(!globalThis.editorProps.known(photoUrl('x.webp', 't2')), 'another item’s photos can’t');
   assert.ok(form.host.querySelector('[data-testid="food-details"]'), 'a food and drinks shop’s item has Food details');
+  assert.equal(form.host.querySelector('[data-testid="listing-kind"]'), null, 'a business isn’t asked What is it?');
   globalThis.newPhoto = photoUrl('c.webp');
   globalThis.nextDoc = { version: 1, blocks: [para('Toasted', { bold: true }), photo('a.webp'), photo('c.webp')] };
   await click(form.host.querySelector('#rich'));
@@ -165,6 +174,7 @@ try {
   assert.deepEqual(update.description_doc, globalThis.nextDoc);
   assert.ok(!('description' in update), 'with a rich description the database writes the plain words');
   assert.deepEqual(update.food_info, { allergens: ['egg'], spice: 0 }, 'food details saved cleaned');
+  assert.ok(!('explore_kind' in update), 'a business’s item follows its industry: no kind saved');
   assert.deepEqual(globalThis.calls.filter((c) => c[0] === 'remove').map((c) => c[1]), [['t1/descriptions/b.webp']], 'the photo taken out goes; a and the new c stay');
   assert.ok(form.closed(), 'the form closes after saving');
   await form.unmount();
@@ -182,7 +192,7 @@ try {
   passed('Plain paragraphs save as plain words, with no rich description');
 
   // 3. Save waits for a photo still uploading.
-  form = await open(product(), RETAIL);
+  form = await open(product({ explore_kind: 'goods' }), RETAIL);
   assert.equal(form.host.querySelector('[data-testid="food-details"]'), null, 'no Food details for a shop that isn’t food and drinks');
   await click(form.host.querySelector('#uploading'));
   await click(byText(form.host, /^Save Changes$/));
@@ -201,7 +211,7 @@ try {
 
   // 3b. Home sellers don't get Food details (Alvin, 29 Nov 2026), even with a food industry left
   // from a business plan; an item with food details from then keeps the section to change them.
-  form = await open(product(), HOME_BAKER);
+  form = await open(product({ explore_kind: 'food' }), HOME_BAKER);
   assert.equal(form.host.querySelector('[data-testid="food-details"]'), null, 'no Food details for a home seller');
   await click(byText(form.host, /^Save Changes$/));
   await settle(150);
@@ -212,6 +222,38 @@ try {
   assert.ok(form.host.querySelector('[data-testid="food-details"]'), 'an item that has food details still shows them, to change or clear');
   await form.unmount();
   passed('Home sellers get no Food details (an item that already has them keeps the section)');
+
+  // 3c. What is it? (Alvin, 11 Dec 2026, "option 1"): a home seller says what each listing is,
+  // for Explore's Food & drinks and Goods. Save waits until it's picked.
+  form = await open(product(), RETAIL);
+  const kindBox = form.host.querySelector('[data-testid="listing-kind"]');
+  assert.ok(kindBox && /What is it\? \*/.test(kindBox.textContent), 'a home seller is asked What is it?');
+  assert.deepEqual([...kindBox.querySelectorAll('[role="radio"]')].map((b) => [b.dataset.kind, b.textContent, b.getAttribute('aria-checked')]),
+    [['food', 'Food & drinks', 'false'], ['goods', 'Goods', 'false']]);
+  assert.match(kindBox.textContent, /Buyers find it under this on Explore\./);
+  await click(byText(form.host, /^Save Changes$/));
+  await settle(80);
+  assert.equal(globalThis.calls.filter((c) => c[0] === 'update').length, 0, 'nothing saved until it is picked');
+  assert.match(kindBox.textContent, /Choose Food & drinks or Goods/);
+  await click(kindBox.querySelector('[data-kind="goods"]'));
+  assert.equal(kindBox.querySelector('[data-kind="goods"]').getAttribute('aria-checked'), 'true');
+  assert.doesNotMatch(kindBox.textContent, /Choose Food & drinks or Goods/, 'picking one clears the message');
+  await click(byText(form.host, /^Save Changes$/));
+  await settle(150);
+  assert.equal(globalThis.calls.find((c) => c[0] === 'update' && c[1] === 'products')[2].explore_kind, 'goods', 'saved with the listing');
+  await form.unmount();
+  // A new listing goes in with its kind.
+  form = await open(null, RETAIL);
+  await type(form.host.querySelector('input[placeholder*="Pandan chiffon cake"]'), 'Pandan chiffon cake');
+  await type(form.host.querySelector('input[type="number"]'), '18');
+  await click(form.host.querySelector('[data-testid="listing-kind"] [data-kind="food"]'));
+  await click(byText(form.host, /^Add listing$/));
+  await settle(1500); // the form shows the new SKU for 1.2 s before closing
+  const added = globalThis.calls.find((c) => c[0] === 'insert' && c[1] === 'products')?.[2];
+  assert.equal(added?.explore_kind, 'food', 'a new listing is saved with its kind');
+  assert.equal(added?.name, 'Pandan chiffon cake');
+  await form.unmount();
+  passed('Home sellers say what each listing is (Food & drinks or Goods): required and saved with it; businesses aren’t asked');
 
   // 4. Cancel removes uploads that weren't saved (and nothing the item already had).
   form = await open(product({ description_doc: { version: 1, blocks: [photo('a.webp')] } }), FNB);

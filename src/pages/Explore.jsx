@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, Plus, X, Loader2, RefreshCw, Store, ChevronRight, Heart, ScanLine } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,6 +18,7 @@ import { applyPageMeta, hasEdgeHead, SITE } from '@/lib/pageMeta';
 import LoadingShapes from '@/components/ui-custom/LoadingShapes';
 import { onReconnect, useOnline } from '@/lib/network';
 import { keepSnapshot, loadSnapshot } from '@/lib/offlineStore';
+import { kindsCopy, visibleKinds } from '@/lib/exploreKinds';
 import OfflineNote, { listNoteWords } from '@/components/ui-custom/OfflineNote';
 import ExploreNoResults from '@/components/explore/ExploreNoResults';
 import { SuggestionList, useExploreSuggestions, useSuggestionKeys } from '@/components/explore/ExploreSuggestions';
@@ -334,7 +335,7 @@ const CATEGORIES_ROW = 40; // the categories row's height (h-10)
 const SAFE_TOP = 'env(safe-area-inset-top, 0px)';
 const GRADIENT_TEXT = { background: BRAND_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', WebkitTextFillColor: 'transparent' };
 
-function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, hasShop, searching, onSearchStart, onSearchCancel, filters, onFilters, search, country, countryChoice, detected, onCountry, recent = [] }) {
+function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKind, signedIn, hasShop, searching, onSearchStart, onSearchCancel, filters, onFilters, search, country, countryChoice, detected, onCountry, recent = [] }) {
   const { t } = useAppText('explore');
   // Still finding where the visitor is: nothing beside the pin yet (not "All", then "SG")
   const countryPending = countryChoice === 'auto' && detected === undefined;
@@ -572,7 +573,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
           </div>
           {searching && (
             <div className="pt-1">
-              <FilterChips filters={filters} kinds={KINDS} onOpen={openSheet} />
+              <FilterChips filters={filters} kinds={kinds} onOpen={openSheet} />
             </div>
           )}
           {showList && (
@@ -585,7 +586,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
         <div data-testid="explore-categories" style={{ background: WASH }}>
           <div className="max-w-6xl mx-auto">
             <div className="flex items-stretch h-10 overflow-x-auto pl-0.5 pr-2 sm:pl-1.5" style={hideScrollbar} role="tablist" aria-label={t('Filter listings')}>
-              {KINDS.map(({ key, label }) => {
+              {kinds.map(({ key, label }) => {
                 const active = kind === key;
                 return (
                   <button
@@ -610,7 +611,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, onKind, signedIn, ha
         </div>
       )}
       {searching && (
-        <FilterSheet key={sheet.n} section={sheet.section} filters={filters} kinds={KINDS} search={search} onApply={onFilters} onClose={closeSheet} />
+        <FilterSheet key={sheet.n} section={sheet.section} filters={filters} kinds={kinds} search={search} onApply={onFilters} onClose={closeSheet} />
       )}
       <LocationSheet open={locating} choice={countryChoice} detected={detected} onPick={onCountry} onClose={closeLocation} />
     </>
@@ -672,6 +673,35 @@ export default function Explore() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // The categories on offer (lib/exploreKinds.js): those with something listed in the country
+  // on screen. The last answer for that country is kept on the device, so Explore opens with the
+  // right ones (and offline); none known yet, every category shows. A category no longer on
+  // offer goes back to All.
+  const [listedKinds, setListedKinds] = useState(() => loadSnapshot(kindsCopy(country))?.data ?? null);
+  useEffect(() => {
+    if (countryPending) return undefined;
+    let cancelled = false;
+    const copy = kindsCopy(country);
+    const kept = loadSnapshot(copy)?.data;
+    setListedKinds(Array.isArray(kept) ? kept : null);
+    (async () => {
+      try {
+        const supabase = await getSupabase();
+        const { data, error } = await supabase.rpc('explore_kinds', country ? { p_country: country } : {});
+        if (error) throw error;
+        if (cancelled || !Array.isArray(data)) return;
+        setListedKinds(data);
+        keepSnapshot(copy, data);
+      } catch (err) {
+        console.warn('Explore categories failed:', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [country, countryPending, reloadKey]);
+  const kinds = useMemo(() => visibleKinds(KINDS, listedKinds), [listedKinds]);
+  useEffect(() => {
+    if (!kinds.some((k) => k.key === kind)) setKind('all');
+  }, [kinds, kind]);
   // When the feed on screen was loaded, and whether it's the copy kept on the phone (the
   // first page of everything, for opening Explore with no connection: UX states, 4).
   const online = useOnline();
@@ -899,6 +929,7 @@ export default function Explore() {
         onQuery={setQuery}
         onSearchNow={runSearch}
         kind={kind}
+        kinds={kinds}
         onKind={setKind}
         signedIn={signedIn}
         hasShop={hasShop}

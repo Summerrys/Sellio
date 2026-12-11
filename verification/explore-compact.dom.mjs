@@ -38,6 +38,7 @@ globalThis.fakeClient = {
   rpc: async (name, args) => {
     globalThis.feedCalls.push([name, args]);
     if (name === 'explore_shops') return { data: [{ shop_id: 's1', shop_name: 'Perfect Five', shop_slug: 'perfect-five', item_count: 1 }], error: null };
+    if (name === 'explore_kinds') return { data: ['food', 'goods', 'home', 'merchants'], error: null }; // every category has listings
     return { data: items, error: null };
   },
 };

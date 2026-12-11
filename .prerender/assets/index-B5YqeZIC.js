@@ -2926,7 +2926,10 @@ const shop = {
   "Finish setting up your business": "完成生意设置",
   "Pick your industry type and add your branch, operating hours and tables.": "选择您的行业类型，并添加分店、营业时间和桌位。",
   "Orders, {count} new": "订单，{count} 个新订单",
-  "Back to top": "回到顶部"
+  "Back to top": "回到顶部",
+  "What is it? *": "这是什么？*",
+  "Buyers find it under this on Explore.": "买家会在“发现”的这个类别里找到它。",
+  "Choose Food & drinks or Goods": "请选择餐饮或商品"
 };
 const All = "全部";
 const Goods = "商品";

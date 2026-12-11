@@ -2926,7 +2926,10 @@ const shop = {
   "Finish setting up your business": "Selesaikan pengaturan usaha Anda",
   "Pick your industry type and add your branch, operating hours and tables.": "Pilih jenis usaha Anda, lalu tambahkan cabang, jam operasional, dan meja Anda.",
   "Orders, {count} new": "Pesanan, {count} baru",
-  "Back to top": "Kembali ke atas"
+  "Back to top": "Kembali ke atas",
+  "What is it? *": "Apa ini? *",
+  "Buyers find it under this on Explore.": "Pembeli menemukannya di kategori ini di Jelajahi.",
+  "Choose Food & drinks or Goods": "Pilih Makanan & minuman atau Barang"
 };
 const All = "Semua";
 const Goods = "Barang";

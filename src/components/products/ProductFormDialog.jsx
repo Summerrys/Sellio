@@ -211,6 +211,7 @@ const EMPTY_FORM = {
   is_active: true,
   is_featured: false,
   image_url: '',
+  explore_kind: null, // a home seller's listing: food or goods (Explore's categories)
 };
 
 function Section({ title, children, defaultOpen = true }) {
@@ -390,6 +391,10 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     const errs = {};
     if (!formData.name?.trim()) errs.name = tenant?.seller_type === 'individual' ? t('Listing name is required') : t('Product name is required');
     if (!formData.price && formData.price !== 0) errs.price = t('Price is required');
+    // A home seller says what each listing is, for Explore's Food & drinks and Goods.
+    if (tenant?.seller_type === 'individual' && !['food', 'goods'].includes(formData.explore_kind)) {
+      errs.kind = t('Choose Food & drinks or Goods');
+    }
     // A business's new product goes in a category (its menu is by category); a home seller's
     // listing doesn't need one.
     if (tenant?.seller_type !== 'individual' && !product?.id && !formData.category_id && !newCategory) {
@@ -442,6 +447,8 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
           is_active: formData.is_active ?? true,
           is_featured: formData.is_featured ?? false,
           track_inventory: formData.track_inventory === true,
+          // A business's items follow its industry on Explore: only a home seller's is set here.
+          ...(tenant?.seller_type === 'individual' ? { explore_kind: formData.explore_kind || null } : {}),
         };
         const { error } = await supabase.from('products').update(payload).eq('id', product.id);
         if (error) throw error;
@@ -474,6 +481,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
           // No category: saved without one (a home seller's listing; a business's new product
           // always has one, see validate).
           category_id: categoryId || null,
+          explore_kind: tenant?.seller_type === 'individual' ? (formData.explore_kind || null) : null,
           // Do NOT include sku — let DB trigger generate it
         };
         const { data: inserted, error } = await supabase.from('products').insert(payload).select('id, sku, tenant_id, stock_quantity, low_stock_threshold').single();
@@ -683,6 +691,10 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
               errors={errors}
               isEditMode={!!product?.id}
               listing={tenant?.seller_type === 'individual'}
+              onKindPick={(kind) => {
+                update({ explore_kind: kind });
+                setErrors((prev) => ({ ...prev, kind: undefined }));
+              }}
               tagDraftRef={tagDraftRef}
               newCategory={newCategory}
               onCategoryPick={(id) => {

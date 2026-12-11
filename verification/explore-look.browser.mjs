@@ -67,6 +67,7 @@ const mocks = {
       if (name === 'explore_feed') return { data: rows.map(pick).slice(args.p_offset || 0, (args.p_offset || 0) + (args.p_limit || 24)), error: null };
       if (name === 'explore_shops') return { data: shopRows.filter((s) => !args.p_country || s.country === args.p_country).map(pick), error: null };
       if (name === 'explore_suggest') return { data: { suggestion: null, popular: [] }, error: null };
+      if (name === 'explore_kinds') return { data: ['food', 'goods', 'home', 'merchants'], error: null }; // every category has listings
       return { data: [], error: null };
     }, from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) }) };
     export const getSupabase = async () => client;`,

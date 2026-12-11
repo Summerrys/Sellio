@@ -36,6 +36,7 @@ globalThis.fakeClient = {
   rpc: async (name, args) => {
     globalThis.calls.push([name, args]);
     if (name === 'explore_shops') return { data: [], error: null };
+    if (name === 'explore_kinds') return { data: ['food', 'goods', 'home', 'merchants'], error: null }; // every category has listings
     if (name === 'explore_suggest') {
       const q = String(args.p_search || '').toLowerCase();
       if (q === 'boom') return { data: null, error: { message: 'offline' } };
