@@ -23,6 +23,7 @@ import { ProfilePhotoEditor } from './ProfilePhoto';
 import { AppLanguageRow } from '@/components/ui-custom/AppLanguageSwitch';
 import { useAppText } from '@/lib/appText';
 import { formatAppDate } from '@/lib/appDates';
+import { useAppUser } from '@/lib/AppUserContext';
 
 // Whether this phone (the Android app, src/lib/pushNotifications.js) or this browser (the
 // website, src/lib/webPush.js) gets alerts, with Turn on while Sellio can still ask. The phone's
@@ -112,6 +113,8 @@ function SectionCard({ children, className = '' }) {
 
 export default function AccountProfileModal({ open, onClose, user, subscription: propSubscription, onOpenPricing, clearAppUser }) {
   const { t } = useAppText();
+  // The signed-in account this phone keeps (lib/AppUserContext.jsx): the name Me and this panel show.
+  const { updateAppUser } = useAppUser() || {};
   const { tenantId, isOwner, tenant, noStore, isLoading: shopLoading } = useTenant();
   const { subscription, tier } = useSubscription();
   const isPersonalShop = tenant?.seller_type === 'individual';
@@ -160,10 +163,17 @@ export default function AccountProfileModal({ open, onClose, user, subscription:
           const supabase = await getSupabase();
           const { data } = await supabase
             .from('app_users')
-            .select('phone, email_notifications, order_alerts')
+            .select('full_name, phone, email_notifications, order_alerts')
             .eq('id', user.id)
             .maybeSingle();
           if (data) {
+            // The name as saved, which this phone may have kept from an older sign-in (or it was
+            // changed on another device): shown here, and the rest of the app learns it too.
+            const savedName = (data.full_name || '').trim();
+            if (savedName && savedName !== (user.full_name || '')) {
+              setFullName(savedName);
+              updateAppUser?.({ full_name: savedName });
+            }
             setPhone(data.phone || '');
             setEmailNotifs(data.email_notifications !== false);
             setOrderAlerts(data.order_alerts !== false);
@@ -224,15 +234,28 @@ export default function AccountProfileModal({ open, onClose, user, subscription:
   // Legacy planBadge for header badge (none for an account without a shop)
   const planBadge = shopless ? null : (statusConfig ? `${tierLabel} · ${statusConfig.label}` : tierLabel);
 
+  // Saving the name (Alvin, 11 Dec 2026: "When I tried to update my profile, it was not saved"). It
+  // was saved, but Me and this panel kept showing the name this phone remembered from signing in;
+  // now they show the new one at once. An empty name isn't saved, and a save that changed no row
+  // says so instead of "Profile saved".
   const handleSaveProfile = async () => {
+    const name = fullName.trim();
+    if (!name) {
+      toast.error(t('Please enter your name.'));
+      return;
+    }
     setIsSavingProfile(true);
     try {
       const supabase = await getSupabase();
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('app_users')
-        .update({ full_name: fullName })
-        .eq('id', user.id);
+        .update({ full_name: name })
+        .eq('id', user.id)
+        .select('id');
       if (error) throw error;
+      if (!data?.length) throw new Error('No profile row was changed');
+      setFullName(name);
+      updateAppUser?.({ full_name: name });
       toast.success(t('Profile saved'));
     } catch (err) {
       showError(err, t('Couldn’t save your profile'), { t });

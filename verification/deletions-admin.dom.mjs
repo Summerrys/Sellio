@@ -128,7 +128,10 @@ try {
   const card = q('[data-testid="deletion-r-wait"]');
   assert.match(text(card), /Ailin/);
   assert.match(text(card), /Owner of Wanderlust/);
-  assert.match(text(card), /deletes \d+ May 2027 \(172 days left\)/);
+  // The date the page shows for 172 days from now, worked out the way the page does (it was "May
+  // 2027" when this was written, and turned into June on 11 Dec 2026)
+  const soonDay = new Date(soon).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Singapore' });
+  assert.ok(text(card).includes(`deletes ${soonDay} (172 days left)`), `deletes ${soonDay} (172 days left)`);
   assert.match(text(card), /“Too busy now”/);
   const done = q('[data-testid="deletions-done"]');
   assert.match(text(q('[data-testid="deletion-r-done"]')), /Deleted account\s*Evenon Malaysia · deleted 29 Nov 2026/);
