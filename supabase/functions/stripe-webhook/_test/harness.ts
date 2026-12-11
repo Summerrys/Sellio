@@ -37,9 +37,13 @@ export type World = {
   stripe: Record<string, Row>; // by API path: "invoices", "subscriptions", "payment_intents", "charges", ...
   stripeLists?: Record<string, (params: URLSearchParams) => Row[] | { data: Row[]; has_more: boolean }>; // GET /v1/<name>
   stripeCalls: string[];
+  // POSTs to Stripe with their form bodies, and an optional answer for them (an object, an Error
+  // for a Stripe error, or undefined for the default).
+  stripePosts: { path: string; form: URLSearchParams; idempotencyKey: string | null }[];
+  stripeAnswer?: (path: string, form: URLSearchParams) => Row | { error: Row; status: number } | undefined;
 };
 
-export function world(seed: { authEmail?: string | null; tables?: Record<string, Row[]>; stripe?: Record<string, Row>; rpcAnswer?: World["rpcAnswer"]; stripeLists?: World["stripeLists"] } = {}): World {
+export function world(seed: { authEmail?: string | null; tables?: Record<string, Row[]>; stripe?: Record<string, Row>; rpcAnswer?: World["rpcAnswer"]; stripeLists?: World["stripeLists"]; stripeAnswer?: World["stripeAnswer"] } = {}): World {
   return {
     authEmail: seed.authEmail ?? null,
     tables: { stripe_webhook_events: [], subscriptions: [], tenants: [], merchant_invites: [], ...seed.tables },
@@ -48,6 +52,8 @@ export function world(seed: { authEmail?: string | null; tables?: Record<string,
     stripe: { subscriptions: {}, invoices: {}, payment_intents: {}, charges: {}, customers: {}, ...seed.stripe },
     stripeLists: seed.stripeLists,
     stripeCalls: [],
+    stripePosts: [],
+    stripeAnswer: seed.stripeAnswer,
   };
 }
 
@@ -59,6 +65,9 @@ function rowsMatching(rows: Row[], params: URLSearchParams) {
   const filters = [...params].filter(([key]) => !["select", "order", "limit", "offset", "columns", "on_conflict"].includes(key));
   return rows.filter((row) =>
     filters.every(([key, value]) => {
+      const [column, jsonKey] = key.split("->>");
+      const cell = jsonKey ? row[column]?.[jsonKey] : row[key];
+      if (jsonKey && value.startsWith("eq.")) return cell != null && String(cell) === value.slice(3);
       if (value.startsWith("eq.")) return row[key] != null && String(row[key]) === value.slice(3);
       if (value === "is.null") return row[key] == null;
       if (value.startsWith("ilike.")) {
@@ -111,9 +120,16 @@ function answerSupabase(w: World, req: Request, url: URL, body: string | null) {
   throw new Error(`unexpected Supabase ${req.method} ${url}`);
 }
 
-function answerStripe(w: World, req: Request, url: URL) {
+function answerStripe(w: World, req: Request, url: URL, body: string | null = null) {
   w.stripeCalls.push(`${req.method} ${url.pathname}${url.search ? " " + decodeURIComponent(url.search.slice(1)) : ""}`);
   const [, resource, id, ...rest] = url.pathname.split("/").filter(Boolean);
+  if (req.method === "POST") {
+    const form = new URLSearchParams(body ?? "");
+    w.stripePosts.push({ path: url.pathname, form, idempotencyKey: req.headers.get("Idempotency-Key") });
+    const answer = w.stripeAnswer?.(url.pathname, form);
+    if (answer && "error" in answer && "status" in answer) return jsonResponse({ error: answer.error }, answer.status as number);
+    if (answer) return jsonResponse(answer);
+  }
   if (req.method === "GET" && resource === "invoices" && id && rest[0] === "lines") {
     const lines = w.stripe.invoices[id]?.lines?.all ?? w.stripe.invoices[id]?.lines?.data ?? [];
     return jsonResponse({ object: "list", url: `/v1/invoices/${id}/lines`, has_more: false, data: lines });
@@ -153,7 +169,7 @@ export function install(w: World) {
     const url = new URL(req.url);
     const body = req.method === "GET" || req.method === "HEAD" ? null : await req.text();
     if (url.host === "supabase.test") return answerSupabase(w, req, url, body);
-    if (url.host === "api.stripe.com") return answerStripe(w, req, url);
+    if (url.host === "api.stripe.com") return answerStripe(w, req, url, body);
     throw new Error("unexpected fetch " + req.url);
   };
 }

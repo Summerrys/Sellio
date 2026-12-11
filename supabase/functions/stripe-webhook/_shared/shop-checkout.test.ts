@@ -214,3 +214,42 @@ Deno.test("the check failing fails the event", async () => {
   const w = world({ checkError: "boom", subs: {} });
   await rejects(() => handleShopCheckout(w, input()), /Shop checkout check failed: boom/);
 });
+
+// Outlets (11 Dec 2026).
+Deno.test("a checkout from an extra outlet: held (its plan is the main's), admins told, nothing attached", async () => {
+  const w = world({
+    check: { ...owner, outletOf: "shop-main" },
+    existing: null,
+    subs: { sub_new: { id: "sub_new", status: "active" } },
+  });
+  const result = await handleShopCheckout(w, input());
+  assertEquals(result, { attached: false, reason: "outlet" });
+  assertEquals(w.synced.length, 0);
+  assert(w.calls.includes('update:sub_new:{"metadata":{"sellio_held":"outlet","sellio_shop":"shop-1"}}'));
+  const alert = w.calls.find((c) => c.startsWith("alert:"))!;
+  assert(alert.includes("Owner@Shop.SG paid for growth_monthly from an outlet of Kopi Corner"), alert);
+});
+
+Deno.test("a main with extra outlets changes its plan by checkout: attached, admins told to add the outlets", async () => {
+  const w = world({
+    check: { ...owner, openOutlets: 2 },
+    existing: "sub_old",
+    subs: { sub_new: { id: "sub_new", status: "active" }, sub_old: { id: "sub_old", status: "active" } },
+  });
+  const result = await handleShopCheckout(w, input());
+  assertEquals(result, { attached: true, via: "email", trialEnded: false, status: "active", previous: "cancelled", outletsLeftOff: true });
+  const alert = w.calls.find((c) => c.startsWith("alert:billing_outlets:"))!;
+  assert(alert.includes("Kopi Corner changed its plan by checkout and has 2 extra outlets"), alert);
+  assert(alert.includes("quantity 2"), alert);
+});
+
+Deno.test("a main without extra outlets changes its plan: no outlet alert", async () => {
+  const w = world({
+    check: { ...owner, openOutlets: 0 },
+    existing: "sub_old",
+    subs: { sub_new: { id: "sub_new", status: "active" }, sub_old: { id: "sub_old", status: "active" } },
+  });
+  const result = await handleShopCheckout(w, input());
+  assertEquals(result, { attached: true, via: "email", trialEnded: false, status: "active", previous: "cancelled" });
+  assert(!w.calls.some((c) => c.startsWith("alert:")));
+});

@@ -9,6 +9,7 @@ import {
   hasBeenPaid,
   mapStripeStatus,
   resolvePlan,
+  saveExtraOutlets,
   retrieveInvoice,
   retrieveSubscription,
   syncBillingState,
@@ -172,6 +173,7 @@ async function syncFromSubscription(options: {
       eventId: event.id,
     }),
   );
+  if (applied) await saveExtraOutlets(supabase, tenantId, plan?.extraOutlets);
 
   return {
     applied,

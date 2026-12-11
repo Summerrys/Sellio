@@ -11,7 +11,14 @@
 //    the plan is charged now.
 // 3. The new subscription replaces the shop's previous one, which ends. One that has already
 //    ended is fine (before, cancelling it failed the whole event and Stripe kept retrying).
+//
+// Outlets (Alvin, 11 Dec 2026): an extra outlet's plan is its main outlet's, so a checkout from an
+// outlet is held like a stranger's (the admins are told). A main with extra outlets that changes
+// its plan by checkout gets the new plan, but its extra outlets aren't on the new subscription:
+// the admins are told, to add them in Stripe (in the app, such a main changes its plan by
+// WhatsApp for now).
 import { mapStripeStatus, retrieveSubscription } from "./billing.ts";
+import { extraOutletCount } from "./outlets.ts";
 
 const ENDED = ["canceled", "incomplete_expired"];
 export const TRIAL_ENDED_MARK = "already_used";
@@ -41,7 +48,7 @@ async function holdCheckout(options: {
   payerEmail: string | null;
 }) {
   const { supabase, stripe, session, check, tenantId, subscriptionId, customerId, payerEmail } = options;
-  const reason = check?.found ? "payer_not_owner" : "shop_not_found";
+  const reason = check?.outletOf ? "outlet" : check?.found ? "payer_not_owner" : "shop_not_found";
   try {
     await stripe.subscriptions.update(subscriptionId, {
       metadata: { sellio_held: reason, sellio_shop: String(tenantId).slice(0, 100) },
@@ -51,7 +58,10 @@ async function holdCheckout(options: {
   }
   const plan = typeof session?.metadata?.plan === "string" ? session.metadata.plan : null;
   const payer = payerEmail ?? "Someone";
-  const message = check?.found
+  const message = reason === "outlet"
+    ? `${payer} paid${plan ? ` for ${plan}` : ""} from an outlet of ${check.name}. An outlet's plan is its main outlet's, ` +
+      `so it wasn't attached. Stripe subscription ${subscriptionId}.`
+    : check?.found
     ? `${payer} paid for ${check.name}${plan ? ` (${plan})` : ""} but isn't its owner (${check.ownerEmail ?? "no owner email"}). ` +
       `The plan wasn't attached to the shop. Stripe subscription ${subscriptionId}.`
     : `${payer} paid${plan ? ` for ${plan}` : ""} from a link naming a shop that doesn't exist. ` +
@@ -98,7 +108,7 @@ export async function handleShopCheckout(deps: {
     p_customer_id: customerId,
   });
   if (checkError) throw new Error("Shop checkout check failed: " + checkError.message);
-  if (!check?.found || !check?.matched) {
+  if (!check?.found || !check?.matched || check?.outletOf) {
     const reason = await holdCheckout({ supabase, stripe, session, check, tenantId, subscriptionId, customerId, payerEmail });
     return { attached: false, reason };
   }
@@ -131,5 +141,18 @@ export async function handleShopCheckout(deps: {
   }
 
   await sync(current);
-  return { attached: true, via: check.via, trialEnded: trialEndedHere, status, previous };
+
+  const openOutlets = Number(check?.openOutlets) || 0;
+  const outletsLeftOff = previous === "cancelled" && openOutlets > 0 && extraOutletCount(current) === 0;
+  if (outletsLeftOff) {
+    const { error } = await supabase.rpc("alert_sellio_admins", {
+      p_type: "billing_outlets",
+      p_title: "Extra outlets not on the new plan",
+      p_message: `${check.name} changed its plan by checkout and has ${openOutlets} extra outlet${openOutlets === 1 ? "" : "s"}. ` +
+        `They aren't on the new subscription ${subscriptionId}: add the Extra outlet item (quantity ${openOutlets}) in Stripe.`,
+      p_data: { tenant_id: tenantId, subscription_id: subscriptionId, open_outlets: openOutlets },
+    });
+    if (error) throw new Error("Admin alert failed: " + error.message);
+  }
+  return { attached: true, via: check.via, trialEnded: trialEndedHere, status, previous, ...(outletsLeftOff ? { outletsLeftOff } : {}) };
 }

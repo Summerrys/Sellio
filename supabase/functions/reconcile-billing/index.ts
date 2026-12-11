@@ -1,8 +1,9 @@
 // Reads the shop's subscription from Stripe and saves it (the app calls this when an owner
 // comes back from Stripe's billing page, and in a trial's last day). Owner or Sellio admin only.
 // Deploy with the paths from supabase/functions/: reconcile-billing/index.ts,
-// reconcile-billing/_shared/auth.ts and stripe-webhook/_shared/billing.ts (the webhook's billing
-// code, so both follow one grace rule), entrypoint reconcile-billing/index.ts, verify_jwt on.
+// reconcile-billing/_shared/auth.ts, stripe-webhook/_shared/billing.ts and
+// stripe-webhook/_shared/outlets.ts (the webhook's billing code, so both follow one grace rule),
+// entrypoint reconcile-billing/index.ts, verify_jwt on. An extra outlet's call reads its main's.
 import { authorizeTenantOwner } from "./_shared/auth.ts";
 import {
   buildSyncArgs,
@@ -14,6 +15,7 @@ import {
   resolvePlan,
   retrieveInvoice,
   retrieveSubscription,
+  saveExtraOutlets,
   syncBillingState,
   toIso,
 } from "../stripe-webhook/_shared/billing.ts";
@@ -34,16 +36,24 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json();
-    const tenantId = body?.tenantId;
-    if (typeof tenantId !== "string" || !tenantId) return json({ error: "tenantId is required" }, 400);
+    const shopId = body?.tenantId;
+    if (typeof shopId !== "string" || !shopId) return json({ error: "tenantId is required" }, 400);
 
-    const { admin } = await authorizeTenantOwner(req, tenantId);
-    const { data: local, error: localError } = await admin
+    const { admin } = await authorizeTenantOwner(req, shopId);
+    const readLocal = (id: string) => admin
       .from("subscriptions")
-      .select("stripe_subscription_id, grace_period_ends_at")
-      .eq("tenant_id", tenantId)
+      .select("stripe_subscription_id, grace_period_ends_at, billed_by_tenant_id")
+      .eq("tenant_id", id)
       .maybeSingle();
+    let { data: local, error: localError } = await readLocal(shopId);
     if (localError) throw new Error("Subscription lookup failed: " + localError.message);
+    // An extra outlet's plan is its main outlet's: that subscription is the one to read (the
+    // outlet's own record follows it in the database).
+    const tenantId: string = local?.billed_by_tenant_id ?? shopId;
+    if (tenantId !== shopId) {
+      ({ data: local, error: localError } = await readLocal(tenantId));
+      if (localError) throw new Error("Subscription lookup failed: " + localError.message);
+    }
     if (!local?.stripe_subscription_id) {
       return json({
         status: "no_subscription",
@@ -87,6 +97,7 @@ Deno.serve(async (req: Request) => {
         eventId: null,
       }),
     );
+    await saveExtraOutlets(admin, tenantId, plan.extraOutlets);
 
     const { data: synced, error: syncedError } = await admin
       .from("subscriptions")

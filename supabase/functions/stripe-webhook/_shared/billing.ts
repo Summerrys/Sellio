@@ -1,4 +1,5 @@
 import Stripe from "npm:stripe@22.5.0";
+import { extraOutletCount, planItem } from "./outlets.ts";
 
 export const PRICE_ID_TO_PLAN: Record<string, string> = {
   "price_1TZ6uJRF2IZPNHjucnNiycve": "starter_monthly",
@@ -50,7 +51,7 @@ export function toIso(seconds: unknown): string | null {
 }
 
 export function getSubPeriod(subscription: any) {
-  const item = subscription?.items?.data?.[0];
+  const item = planItem(subscription);
   return {
     start: toIso(subscription?.current_period_start ?? item?.current_period_start),
     end: toIso(subscription?.current_period_end ?? item?.current_period_end),
@@ -84,8 +85,10 @@ function normalizeTier(value: unknown): string | null {
   return ["starter", "growth", "pro"].includes(normalized) ? normalized : null;
 }
 
+// The plan on a subscription: its plan item's price (a shop with extra outlets has an "Extra
+// outlet" item too: see outlets.ts), and how many extra outlets it pays for.
 export async function resolvePlan(stripe: Stripe, subscription: any) {
-  const item = subscription?.items?.data?.[0];
+  const item = planItem(subscription);
   let price: any = item?.price ?? item?.plan ?? null;
   const priceId = typeof price === "string" ? price : price?.id ?? null;
 
@@ -117,6 +120,7 @@ export async function resolvePlan(stripe: Stripe, subscription: any) {
     maxProducts: limits?.max_products ?? null,
     maxOrders: limits?.max_orders ?? null,
     maxRoles: limits?.max_roles ?? null,
+    extraOutlets: extraOutletCount(subscription),
   };
 }
 
@@ -297,4 +301,15 @@ export async function syncBillingState(supabase: any, args: Record<string, unkno
   const { data, error } = await supabase.rpc("sync_stripe_billing_state", args);
   if (error) throw new Error("Atomic billing sync failed: " + error.message);
   return data === true;
+}
+
+// How many extra outlets the shop's subscription pays for (its own record, not an outlet's).
+export async function saveExtraOutlets(supabase: any, tenantId: string, count: unknown) {
+  const extraOutlets = Number.isInteger(count) && (count as number) >= 0 ? count as number : 0;
+  const { error } = await supabase
+    .from("subscriptions")
+    .update({ extra_outlets: extraOutlets })
+    .eq("tenant_id", tenantId)
+    .is("billed_by_tenant_id", null);
+  if (error) throw new Error("Extra outlets update failed: " + error.message);
 }
