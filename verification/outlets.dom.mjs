@@ -161,6 +161,7 @@ assert.match(document.querySelector('[data-testid="outlet-price-next"]').textCon
 assert.match(text(), /Professional S\$119 \+ 2 extra outlets × S\$89/);
 assert.ok(globalThis.calls.some(([kind, name, body]) => kind === 'fn' && name === 'add-outlet' && body.preview === true && body.tenantId === 't2'));
 assert.ok(document.querySelector('[data-testid="add-outlet-submit"]').disabled, 'no name yet: disabled');
+assert.match(document.querySelector('[data-testid="outlet-stock-note"]').textContent, /Stock starts at 0 here: items that track stock show sold out until you count them in Inventory/);
 type(document.querySelector('[data-testid="outlet-name"]'), 'Jurong East');
 type(document.querySelector('[data-testid="outlet-address"]'), 'JEM, #B1-12');
 await wait(30);
@@ -183,6 +184,8 @@ ok('Add outlet: Stripe’s price (today, next bill), then add-outlet with the na
 // one); after no answer (offline) the next press repeats the request, so nothing is added or
 // charged twice. An empty menu sends no outlet to copy.
 click(document.querySelector('[data-menu="empty"]'));
+await wait(20);
+assert.equal(document.querySelector('[data-testid="outlet-stock-note"]'), null, 'an empty menu: no stock note');
 globalThis.addAnswer = async () => ({ data: null, error: { message: 'Failed to send a request to the Edge Function' } });
 click(document.querySelector('[data-testid="add-outlet-submit"]'));
 await until(() => /offline/.test(document.querySelector('[data-testid="add-outlet-error"]')?.textContent || ''), 'the offline note');

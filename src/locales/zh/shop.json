@@ -1981,6 +1981,7 @@
   "Items, prices, options and categories. Change them anytime.": "商品、价格、选项和分类，随时可以修改。",
   "Start with an empty menu": "从空白菜单开始",
   "Add items yourself or scan a menu.": "自己添加商品，或扫描菜单。",
+  "Stock starts at 0 here: items that track stock show sold out until you count them in Inventory.": "这里的库存从 0 开始：会追踪库存的商品显示售罄，直到您在库存里点数。",
   "Staff, tables and printers are set up in each outlet’s Settings.": "员工、桌位和打印机在各分店的设置中配置。",
   "Working out the price…": "正在计算价格…",
   "Extra outlet on {plan}": "{plan} 额外分店",

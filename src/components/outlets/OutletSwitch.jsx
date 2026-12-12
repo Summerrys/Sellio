@@ -289,6 +289,11 @@ export function AddOutletSheet({ open, onClose, info, tenantId, currentLabel }) 
               })}
             </div>
           </div>
+          {menu === 'copy' && (
+            <p className="flex items-start gap-1.5 text-[12px] leading-snug text-slate-500" data-testid="outlet-stock-note">
+              <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />{t('Stock starts at 0 here: items that track stock show sold out until you count them in Inventory.')}
+            </p>
+          )}
           <p className="flex items-start gap-1.5 text-[12px] leading-snug text-slate-500">
             <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />{t('Staff, tables and printers are set up in each outlet’s Settings.')}
           </p>

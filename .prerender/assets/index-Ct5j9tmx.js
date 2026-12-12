@@ -2972,6 +2972,7 @@ const shop = {
   "Items, prices, options and categories. Change them anytime.": "Item, harga, pilihan dan kategori. Tukar bila-bila masa.",
   "Start with an empty menu": "Mula dengan menu kosong",
   "Add items yourself or scan a menu.": "Tambah item sendiri atau imbas menu.",
+  "Stock starts at 0 here: items that track stock show sold out until you count them in Inventory.": "Stok bermula pada 0 di sini: item yang menjejak stok dipaparkan habis dijual sehingga anda mengiranya dalam Inventori.",
   "Staff, tables and printers are set up in each outlet’s Settings.": "Kakitangan, meja dan pencetak disediakan dalam Tetapan setiap cawangan.",
   "Working out the price…": "Mengira harga…",
   "Extra outlet on {plan}": "Cawangan tambahan pada {plan}",

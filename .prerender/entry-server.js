@@ -1064,9 +1064,9 @@ const APP_LANGUAGES = [
 ];
 Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
 const LOADERS = {
-  zh: () => import("./assets/index-BMItZIMK.js"),
-  ms: () => import("./assets/index-B68ln2uy.js"),
-  id: () => import("./assets/index-BLDoaByF.js")
+  zh: () => import("./assets/index-DF_hRKIO.js"),
+  ms: () => import("./assets/index-Ct5j9tmx.js"),
+  id: () => import("./assets/index-CG4lHVtc.js")
 };
 const TRANSLATED = Object.keys(LOADERS);
 const CHOICE_KEY = "sellio_app_language";
