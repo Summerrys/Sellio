@@ -41,9 +41,13 @@ export type World = {
   // for a Stripe error, or undefined for the default).
   stripePosts: { path: string; form: URLSearchParams; idempotencyKey: string | null }[];
   stripeAnswer?: (path: string, form: URLSearchParams) => Row | { error: Row; status: number } | undefined;
+  // Storage API calls (copy, remove), and an optional answer for them.
+  storageCalls: StorageCall[];
+  storageAnswer?: (call: StorageCall) => { status: number; body: unknown } | undefined;
 };
+export type StorageCall = { method: string; path: string; body: any };
 
-export function world(seed: { authEmail?: string | null; tables?: Record<string, Row[]>; stripe?: Record<string, Row>; rpcAnswer?: World["rpcAnswer"]; stripeLists?: World["stripeLists"]; stripeAnswer?: World["stripeAnswer"] } = {}): World {
+export function world(seed: { authEmail?: string | null; tables?: Record<string, Row[]>; stripe?: Record<string, Row>; rpcAnswer?: World["rpcAnswer"]; stripeLists?: World["stripeLists"]; stripeAnswer?: World["stripeAnswer"]; storageAnswer?: World["storageAnswer"] } = {}): World {
   return {
     authEmail: seed.authEmail ?? null,
     tables: { stripe_webhook_events: [], subscriptions: [], tenants: [], merchant_invites: [], ...seed.tables },
@@ -54,6 +58,8 @@ export function world(seed: { authEmail?: string | null; tables?: Record<string,
     stripeCalls: [],
     stripePosts: [],
     stripeAnswer: seed.stripeAnswer,
+    storageCalls: [],
+    storageAnswer: seed.storageAnswer,
   };
 }
 
@@ -90,6 +96,19 @@ function answerSupabase(w: World, req: Request, url: URL, body: string | null) {
     return w.authEmail && bearer.startsWith("Bearer ") && bearer !== "Bearer anon-test"
       ? jsonResponse({ id: "user_1", aud: "authenticated", role: "authenticated", email: w.authEmail })
       : jsonResponse({ code: 401, error_code: "no_authorization", msg: "This endpoint requires a valid Bearer token" }, 401);
+  }
+  if (url.pathname.startsWith("/storage/v1/")) {
+    const call: StorageCall = { method: req.method, path: url.pathname.slice("/storage/v1".length), body: body ? JSON.parse(body) : null };
+    w.storageCalls.push(call);
+    const answer = w.storageAnswer?.(call);
+    if (answer) return jsonResponse(answer.body, answer.status);
+    if (call.method === "POST" && call.path === "/object/copy") {
+      return jsonResponse({ Key: `${call.body.bucketId}/${call.body.destinationKey}` });
+    }
+    if (call.method === "DELETE" && call.path.startsWith("/object/")) {
+      return jsonResponse((call.body?.prefixes ?? []).map((name: string) => ({ name })));
+    }
+    throw new Error(`unexpected Storage ${req.method} ${url}`);
   }
   const path = url.pathname.replace(/^\/rest\/v1\//, "");
   if (path.startsWith("rpc/")) {

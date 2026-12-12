@@ -11,10 +11,17 @@
 //   {"action":"remove_leftover_files","requestId":"…"}      dry run: the files a deleted account
 //                                                           left in storage (default)
 //   {"action":"remove_leftover_files","requestId":"…","dryRun":false}  removes them
+//   {"action":"remove_unused_pictures"}                     dry run: the pictures nothing uses,
+//                                                           a day old or more (default)
+//   {"action":"remove_unused_pictures","dryRun":false}      removes them (the daily clean-up;
+//                                                           "minAgeHours", "limit", "maxShare")
+//   {"action":"remove_files","files":[{"bucket":…,"name":…}]}           dry run: lists them
+//   {"action":"remove_files","files":[…],"dryRun":false}    removes exactly those files
 import { createClient } from "npm:@supabase/supabase-js@2.112.3";
 import Stripe from "npm:stripe@22.5.0";
 import { removeAccount, removeLeftoverFiles } from "../_shared/account-removal.ts";
 import { previewShopRemoval, removeShop } from "../_shared/shop-removal.ts";
+import { listedFiles, removeListedFiles, removeUnusedPictures } from "../_shared/picture-cleanup.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -33,7 +40,10 @@ Deno.serve(async (req) => {
   if (hookError) return json({ error: "FAILED" }, 500);
   if (valid !== true) return json({ error: "FORBIDDEN" }, 403);
 
-  let body: { action?: unknown; tenantId?: unknown; requestId?: unknown; dryRun?: unknown };
+  let body: {
+    action?: unknown; tenantId?: unknown; requestId?: unknown; dryRun?: unknown; files?: unknown;
+    minAgeHours?: unknown; limit?: unknown; maxShare?: unknown;
+  };
   try {
     body = await req.json();
   } catch {
@@ -70,6 +80,37 @@ Deno.serve(async (req) => {
     } catch (error) {
       const message = String((error as Error)?.message ?? error).slice(0, 500);
       console.error("account-purge failed", requestId, message);
+      return json({ ok: false, error: "FAILED", detail: message }, 500);
+    }
+  }
+
+  if (body?.action === "remove_unused_pictures") {
+    try {
+      const result = await removeUnusedPictures(admin, {
+        dryRun: body.dryRun !== false,
+        minAgeHours: typeof body.minAgeHours === "number" ? body.minAgeHours : undefined,
+        limit: typeof body.limit === "number" ? body.limit : undefined,
+        maxShare: typeof body.maxShare === "number" ? body.maxShare : undefined,
+      });
+      console.log("account-purge remove_unused_pictures", result.ok ? "done" : result.error, result.count, "of", result.total);
+      return json(result, result.ok ? 200 : 409);
+    } catch (error) {
+      const message = String((error as Error)?.message ?? error).slice(0, 500);
+      console.error("account-purge failed", "remove_unused_pictures", message);
+      return json({ ok: false, error: "FAILED", detail: message }, 500);
+    }
+  }
+
+  if (body?.action === "remove_files") {
+    const files = listedFiles(body.files);
+    if (!files) return json({ error: "BAD_REQUEST" }, 400);
+    try {
+      const result = await removeListedFiles(admin, files, body.dryRun !== false);
+      console.log("account-purge remove_files", result.ok ? "done" : result.error, files.length);
+      return json(result, result.ok ? 200 : 409);
+    } catch (error) {
+      const message = String((error as Error)?.message ?? error).slice(0, 500);
+      console.error("account-purge failed", "remove_files", message);
       return json({ ok: false, error: "FAILED", detail: message }, 500);
     }
   }

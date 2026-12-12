@@ -44,6 +44,8 @@ function shop(options: {
   createOutlet?: Row | Error;
   closeOutlet?: Row | Error;
   stripeAnswer?: World["stripeAnswer"];
+  storageAnswer?: World["storageAnswer"];
+  pictures?: { from: string; to: string }[] | Error;
   tenants?: Row[];
 } = {}) {
   const outletInfo = info(options.info);
@@ -68,6 +70,10 @@ function shop(options: {
       }
       if (fn === "create_outlet") return options.createOutlet ?? { id: "outlet_new", slug: "kopi-corner-jurong-east", outletName: args.p_outlet_name, items: 3, created: true };
       if (fn === "close_outlet") return options.closeOutlet ?? { closed: true, already: false };
+      if (fn === "outlet_picture_plan") {
+        if (options.pictures instanceof Error) return options.pictures;
+        return { outletId: "outlet_new", pictures: options.pictures ?? [] };
+      }
       if (fn === "alert_sellio_admins") return 2;
       return undefined;
     },
@@ -75,6 +81,7 @@ function shop(options: {
       subscriptions: { sub_1: options.subscription ?? sub({ extra: 1 }) },
       prices: { [EXTRA]: extraPrice },
     },
+    storageAnswer: options.storageAnswer,
     stripeAnswer: options.stripeAnswer ?? ((path, form) => {
       if (path === "/v1/invoices/create_preview") {
         return form.get("subscription_details[proration_behavior]") === "always_invoice"
@@ -260,4 +267,75 @@ Deno.test("remove-outlet: the main, a closed outlet, a retry, a stranger", async
   w = shop({ email: "someone@else.com" });
   assertEquals((await remove(w, { outletId: "outlet_1" })).status, 403);
   assert(w.stripePosts.length === 0);
+});
+
+const PICTURES = [
+  { from: "main_1/logo/1.webp", to: "outlet_new/logo/1.webp" },
+  { from: "main_1/products/a.jpg", to: "outlet_new/products/a.jpg" },
+  { from: "main_1/descriptions/d.webp", to: "outlet_new/descriptions/d.webp" },
+];
+const copies = (w: World) => w.storageCalls.filter((c) => c.method === "POST" && c.path === "/object/copy");
+
+Deno.test("add-outlet copies the pictures the new outlet will show into its own folder, after the charge and before it's made", async () => {
+  const w = shop({ pictures: PICTURES });
+  const result = await add(w, { tenantId: "main_1", name: "Jurong East", copyMenuFrom: "main_1", requestId: "outlet-req-pictures-1" });
+  assertEquals(result.status, 200);
+  assertEquals(result.body.pictures, { copied: 3, failed: 0 });
+  assertEquals(rpc(w, "outlet_picture_plan").map((r) => r.args), [{ p_main: "main_1", p_copy_menu_from: "main_1", p_request_id: "outlet-req-pictures-1" }]);
+  assertEquals(copies(w).map((c) => c.body), PICTURES.map(({ from, to }) => ({ bucketId: "product-images", sourceKey: from, destinationKey: to })));
+  // In order: charged, pictures planned and copied, then made.
+  const order = w.rpcs.map((r) => r.fn).filter((fn) => ["outlet_picture_plan", "create_outlet"].includes(fn));
+  assertEquals(order, ["outlet_picture_plan", "create_outlet"]);
+  assertEquals(posts(w, "/v1/subscriptions/sub_1").length, 1);
+  assertEquals(rpc(w, "alert_sellio_admins").length, 0);
+});
+
+Deno.test("add-outlet: a picture copied by an earlier try counts as copied; one that fails keeps its original and the admins are told", async () => {
+  const w = shop({
+    pictures: PICTURES,
+    storageAnswer: (call) => {
+      if (call.body?.sourceKey === "main_1/logo/1.webp") return { status: 400, body: { statusCode: "409", error: "Duplicate", message: "The resource already exists" } };
+      if (call.body?.sourceKey === "main_1/products/a.jpg") return { status: 500, body: { statusCode: "500", error: "internal", message: "storage is down" } };
+      return undefined;
+    },
+  });
+  const result = await add(w, { tenantId: "main_1", name: "Jurong East", copyMenuFrom: "main_1", requestId: "outlet-req-pictures-2" });
+  assertEquals(result.status, 200, "the outlet is still made");
+  assertEquals(result.body.pictures, { copied: 2, failed: 1 });
+  assertEquals(rpc(w, "create_outlet").length, 1);
+  const alerts = rpc(w, "alert_sellio_admins");
+  assertEquals(alerts.length, 1);
+  assertEquals(alerts[0].args.p_type, "outlet_pictures");
+  assertEquals(alerts[0].args.p_title, "Outlet pictures not copied");
+  assertEquals(alerts[0].args.p_data.failed.map((f: Row) => f.from), ["main_1/products/a.jpg"]);
+});
+
+Deno.test("add-outlet: no picture plan (the database refused): the outlet is made with the original links", async () => {
+  const w = shop({ pictures: new Error("boom") });
+  const result = await add(w, { tenantId: "main_1", name: "Jurong East", requestId: "outlet-req-pictures-3" });
+  assertEquals(result.status, 200);
+  assertEquals(result.body.pictures, { copied: 0, failed: 0 });
+  assertEquals(copies(w), []);
+  assertEquals(rpc(w, "create_outlet").length, 1);
+});
+
+Deno.test("add-outlet: a preview, a declined card or a retry of a made outlet copies nothing", async () => {
+  let w = shop({ pictures: PICTURES });
+  await add(w, { tenantId: "main_1", preview: true });
+  assertEquals([rpc(w, "outlet_picture_plan").length, copies(w).length], [0, 0]);
+
+  w = shop({
+    pictures: PICTURES,
+    stripeAnswer: (path) => path === "/v1/subscriptions/sub_1"
+      ? { error: { type: "card_error", code: "card_declined", message: "Your card was declined." }, status: 402 }
+      : undefined,
+  });
+  const declined = await add(w, { tenantId: "main_1", name: "Jurong East", requestId: "outlet-req-pictures-4" });
+  assertEquals(declined.status, 402);
+  assertEquals([rpc(w, "outlet_picture_plan").length, copies(w).length], [0, 0]);
+
+  w = shop({ pictures: PICTURES });
+  const again = await add(w, { tenantId: "main_1", name: "Tampines", requestId: "req-earlier-1" });
+  assertEquals(again.body.outlet.created, false);
+  assertEquals([rpc(w, "outlet_picture_plan").length, copies(w).length], [0, 0]);
 });

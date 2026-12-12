@@ -1,6 +1,7 @@
--- Outlets (supabase/migrations/*_outlets.sql), run live and rolled back: it ends with an
--- exception, so nothing it makes stays. Pass: the error reads "OUTLET TESTS PASSED".
--- No DELETE here (the connector would ask to confirm).
+-- Outlets (supabase/migrations/*_outlets.sql, *_outlet_pictures.sql), run live and rolled back: it
+-- ends with an exception, so nothing it makes stays. Pass: the error reads "OUTLET TESTS PASSED".
+-- No DELETE here (the connector would ask to confirm). The pictures in storage are stand-in rows in
+-- storage.objects (no files), rolled back with the rest.
 do $$
 declare
   v_main text := 'outlet-test-main-' || substr(md5(random()::text), 1, 8);
@@ -17,6 +18,8 @@ declare
   v_failed boolean;
   v_hint text;
   v_mine jsonb;
+  v_new text;
+  v_plan jsonb;
 begin
   -- A Professional shop in its trial, like Kopi's Yard (no welcome email: billing_status none).
   insert into public.app_users (email, full_name, role, onboarding_completed, tenant_id) values (v_email, 'Outlet Tester', 'manager', true, null);
@@ -55,11 +58,33 @@ begin
     (v_main, v_p1, 'Large', 'size', 0.5), (v_main, v_p2, 'Iced', 'other', 0.3);
   insert into public.inventory_items (tenant_id, product_id, current_stock, low_stock_threshold, unit, par_level)
   values (v_main, v_p1, 40, 7, 'cups', 30);
+  insert into public.suppliers (tenant_id, name, phone, product_categories) values (v_main, 'Bean Co', '+6561234567', array['coffee']);
+
+  -- The main's pictures in storage; what add-outlet would copy for request req-1.
+  insert into storage.objects (bucket_id, name) values
+    ('product-images', v_main || '/logo/logo.png'), ('product-images', v_main || '/payment-qr/qr.png'),
+    ('product-images', v_main || '/banner/b.jpg'), ('product-images', v_main || '/products/kopi.jpg'),
+    ('product-images', v_main || '/products/kopi-2.jpg'), ('product-images', v_main || '/descriptions/pour.jpg');
+  v_new := app.outlet_id_for(v_main, 'req-1');
+  assert v_new ~ '^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$', 'outlet id ' || coalesce(v_new, 'null');
+  v_plan := public.outlet_picture_plan(v_main, v_main, 'req-1');
+  assert v_plan ->> 'outletId' = v_new, 'plan for the same outlet: ' || v_plan::text;
+  assert (select array_agg(p ->> 'from' order by p ->> 'from') from jsonb_array_elements(v_plan -> 'pictures') p)
+       = array[v_main || '/banner/b.jpg', v_main || '/descriptions/pour.jpg', v_main || '/logo/logo.png',
+               v_main || '/payment-qr/qr.png', v_main || '/products/kopi-2.jpg', v_main || '/products/kopi.jpg'],
+    'every picture the outlet will show: ' || v_plan::text;
+  assert exists (select 1 from jsonb_array_elements(v_plan -> 'pictures') p
+                  where p ->> 'from' = v_main || '/products/kopi.jpg' and p ->> 'to' = v_new || '/products/kopi.jpg'), 'same name, its folder';
+  -- add-outlet copies them; here all but the extra photo and the banner (a failed copy).
+  insert into storage.objects (bucket_id, name) values
+    ('product-images', v_new || '/logo/logo.png'), ('product-images', v_new || '/payment-qr/qr.png'),
+    ('product-images', v_new || '/products/kopi.jpg'), ('product-images', v_new || '/descriptions/pour.jpg');
 
   -- 1. Adding an outlet with a copy of the main's menu.
   v_res := public.create_outlet(v_main, '  Jurong   East ', 'JEM, #B1-12', v_main, v_email, 'req-1');
   assert (v_res ->> 'created')::boolean, 'created: ' || v_res::text;
   v_outlet := v_res ->> 'id';
+  assert v_outlet = v_new, 'the id add-outlet copied the pictures for';
   assert v_res ->> 'outletName' = 'Jurong East', 'name tidied: ' || v_res::text;
   assert (v_res ->> 'items')::int = 3, 'three items copied: ' || v_res::text;
 
@@ -72,7 +97,8 @@ begin
   assert v_row.status = 'trial' and v_row.billing_status = 'trial' and v_row.plan = 'pro', 'plan state from main: ' || v_row.status || '/' || v_row.billing_status || '/' || v_row.plan;
   assert v_row.owner_email = v_email and v_row.stripe_customer_id is null, 'owner, no Stripe customer';
   assert v_row.settings ->> 'branch_name' = 'Jurong East' and (v_row.settings ->> 'tax_rate')::int = 9, 'settings: ' || v_row.settings::text;
-  assert v_row.payment_qr_url = v_prefix || v_main || '/payment-qr/qr.png', 'payment QR copied';
+  assert v_row.payment_qr_url = v_prefix || v_new || '/payment-qr/qr.png', 'payment QR: its own copy';
+  assert v_row.logo_url = v_prefix || v_new || '/logo/logo.png', 'logo: its own copy';
   assert app.tenant_plan(v_outlet) = 'pro', 'outlet plan pro';
   assert app.can_sell(v_outlet), 'outlet can sell';
 
@@ -91,6 +117,10 @@ begin
   assert v_n = 1, 'only the owner';
   assert (select primary_color from public.theme_configs where tenant_id = v_outlet) = '#123456', 'theme copied';
   assert (select banner_headline from public.storefront_configs where tenant_id = v_outlet) = 'Hello', 'store page copied';
+  assert (select banner_bg_image_url from public.storefront_configs where tenant_id = v_outlet) = v_prefix || v_main || '/banner/b.jpg',
+    'a picture whose copy failed keeps its original link';
+  assert (select count(*) from public.suppliers where tenant_id = v_outlet and name = 'Bean Co' and product_categories = array['coffee']) = 1,
+    'suppliers copied';
   select count(*) into v_n from public.business_hours where tenant_id = v_outlet;
   assert v_n = 2, 'hours copied';
 
@@ -100,12 +130,13 @@ begin
    where p.tenant_id = v_outlet and c.tenant_id = v_outlet;
   assert v_n = 3, 'items in the outlet''s own categories';
   select * into v_row from public.products where tenant_id = v_outlet and name = 'Kopi O';
-  assert v_row.stock_quantity = 0 and v_row.track_inventory = false, 'no stock carried over';
-  assert v_row.image_url = v_prefix || v_main || '/products/kopi.jpg', 'same photo file';
+  assert v_row.stock_quantity = 0 and v_row.track_inventory, 'stock at 0, still tracked';
+  assert v_row.image_url = v_prefix || v_new || '/products/kopi.jpg', 'item photo: its own copy';
+  assert v_row.images = jsonb_build_array(v_prefix || v_main || '/products/kopi-2.jpg'), 'extra photo whose copy failed: the original';
   assert v_row.description = 'Strong and black.' || E'\n' || 'No sugar' or v_row.description like 'Strong and black.%', 'description text: ' || coalesce(v_row.description, 'null');
-  assert not exists (select 1 from jsonb_array_elements(v_row.description_doc -> 'blocks') b where b.value ->> 'type' = 'photo'), 'description photo dropped';
-  assert jsonb_array_length(v_row.description_doc -> 'blocks') = 2, 'other blocks kept in order: ' || v_row.description_doc::text;
-  assert (v_row.description_doc -> 'blocks' -> 1 ->> 'type') = 'bullets', 'order kept';
+  assert jsonb_array_length(v_row.description_doc -> 'blocks') = 3, 'every block, in order: ' || v_row.description_doc::text;
+  assert (v_row.description_doc -> 'blocks' -> 1 ->> 'url') = v_prefix || v_new || '/descriptions/pour.jpg', 'description photo: its own copy';
+  assert (v_row.description_doc -> 'blocks' -> 2 ->> 'type') = 'bullets', 'order kept';
   select count(*) into v_n from public.product_variants v join public.products p on p.id = v.product_id
    where v.tenant_id = v_outlet and p.tenant_id = v_outlet;
   assert v_n = 2, 'options copied to the outlet''s items';
@@ -120,6 +151,12 @@ begin
 
   -- No welcome email for an outlet.
   assert not exists (select 1 from app.welcome_emails w where w.tenant_id = v_outlet), 'no welcome email for the outlet';
+
+  -- Removing the main (shop_files) would keep the pictures its outlet still shows; its own go.
+  assert not exists (select 1 from app.shop_files(v_main) f
+                      where f.name in (v_main || '/products/kopi-2.jpg', v_main || '/banner/b.jpg')), 'pictures the outlet shows stay';
+  assert exists (select 1 from app.shop_files(v_main) f where f.name = v_main || '/products/kopi.jpg'), 'the main''s own pictures go';
+  assert exists (select 1 from app.shop_files(v_outlet) f where f.name = v_new || '/products/kopi.jpg'), 'the outlet''s copies are its own files';
 
   -- 2. A retry of the same request: the same outlet.
   v_res2 := public.create_outlet(v_main, 'Jurong East', 'JEM, #B1-12', v_main, v_email, 'req-1');

@@ -7,6 +7,10 @@
 //     changes nothing (error_if_incomplete). If making the outlet fails, the charge is undone: the
 //     item goes back and the payment is refunded. In a free trial nothing is charged now; the
 //     outlet is billed with the plan when the trial ends.
+//   Before it's made, the outlet gets its own copies of the pictures it will show (12 Dec 2026:
+//     public.outlet_picture_plan, copied into its folder through the Storage API; create_outlet
+//     then links to them). A picture that can't be copied keeps its original link, and Sellio's
+//     admins are told.
 // tenantId may be the main or any of its outlets. The main's owner (or a Sellio admin) only.
 // Deploy with the paths from supabase/functions/: add-outlet/index.ts,
 // reconcile-billing/_shared/auth.ts, stripe-webhook/_shared/billing.ts and
@@ -61,14 +65,47 @@ async function outletNames(admin: any, mainId: string) {
     .filter(Boolean);
 }
 
-async function alertAdmins(admin: any, title: string, message: string, data: Record<string, unknown>) {
+async function alertAdmins(admin: any, title: string, message: string, data: Record<string, unknown>, type = "billing_outlets") {
   const { error } = await admin.rpc("alert_sellio_admins", {
-    p_type: "billing_outlets",
+    p_type: type,
     p_title: title,
     p_message: message,
     p_data: data,
   });
   if (error) console.error("Admin alert failed:", error.message);
+}
+
+// The new outlet's own copies of the pictures it will show, made before it is (so its rows only
+// ever link to files that are there). "Already exists" is a copy made by an earlier try of the
+// same request. Copies that fail leave the original links in place; the admins are told.
+const PICTURE_BATCH = 8;
+export async function copyOutletPictures(admin: any, mainId: string, copyMenuFrom: string | null, requestId: string) {
+  const { data: plan, error } = await admin.rpc("outlet_picture_plan", {
+    p_main: mainId,
+    p_copy_menu_from: copyMenuFrom,
+    p_request_id: requestId,
+  });
+  if (error) {
+    console.warn("add-outlet: no picture plan (the outlet links to the originals):", error.message);
+    return { copied: 0, failed: 0 };
+  }
+  const pictures: { from: string; to: string }[] = Array.isArray(plan?.pictures) ? plan.pictures : [];
+  const failed: { from: string; to: string; error: string }[] = [];
+  let copied = 0;
+  for (let i = 0; i < pictures.length; i += PICTURE_BATCH) {
+    await Promise.all(pictures.slice(i, i + PICTURE_BATCH).map(async ({ from, to }) => {
+      const { error: copyError } = await admin.storage.from("product-images").copy(from, to);
+      if (!copyError || /already exists|duplicate/i.test(String(copyError.message ?? ""))) copied += 1;
+      else failed.push({ from, to, error: String(copyError.message ?? copyError).slice(0, 200) });
+    }));
+  }
+  if (failed.length) {
+    await alertAdmins(admin, "Outlet pictures not copied",
+      `${failed.length} of ${pictures.length} pictures couldn't be copied to a new outlet of ${mainId}. ` +
+        "It shows the originals instead (a description photo is left out).",
+      { main_id: mainId, request_id: requestId, failed: failed.slice(0, 20) }, "outlet_pictures");
+  }
+  return { copied, failed: failed.length };
 }
 
 // The charge for an outlet that couldn't be made, taken back: the item as it was (no proration)
@@ -245,6 +282,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const pictures = await copyOutletPictures(admin, mainId, copyMenuFrom, requestId);
     const { data: made, error: makeError } = await admin.rpc("create_outlet", {
       p_main: mainId,
       p_outlet_name: name,
@@ -273,6 +311,7 @@ Deno.serve(async (req: Request) => {
       charged: chargedBefore || trial ? 0 : money(invoice?.amount_paid) ?? 0,
       trial,
       extraOutlets,
+      pictures,
     });
   } catch (error: any) {
     if (error instanceof Response) {
