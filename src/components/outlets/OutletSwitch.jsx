@@ -17,9 +17,8 @@ import {
   OUTLETS_KEY, addOutlet, newRequestId, outletError, outletLabel, previewOutlet, sgd, showsOutlets,
   useOutlets, useSwitchOutlet,
 } from '@/lib/outlets';
+import { SHOP } from './shopColour';
 
-export const BRAND = 'linear-gradient(135deg, #fb923c, #e0449a 55%, #8b2fc9)';
-export const PICKED = '#8b2fc9';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function CloseButton({ onClick, label }) {
@@ -59,7 +58,7 @@ function UpsellBox({ info, plans, onSeePlans, t }) {
   // A business with outlets changes its plan with us for now (its outlets move with it).
   const byWhatsApp = multi || info.plan === 'pro' || !onSeePlans;
   return (
-    <div className="mt-3 rounded-[14px] px-3.5 py-3" style={{ background: '#faf5ff', border: '1.5px solid #e9d5ff' }} data-testid="outlets-upgrade">
+    <div className="mt-3 rounded-[14px] px-3.5 py-3" style={{ background: SHOP.tint, border: `1.5px solid ${SHOP.edge}` }} data-testid="outlets-upgrade">
       <p className="text-[13px] font-bold text-slate-900">{title}</p>
       <p className="mt-0.5 text-[12px] leading-snug text-slate-600">{body}</p>
       {byWhatsApp ? (
@@ -110,9 +109,9 @@ export function OutletsSheet({ open, onClose, info, tenantId, onAdd, onSeePlans 
               <button key={outlet.id} type="button" role="listitem" data-outlet={outlet.id} aria-current={here ? 'true' : undefined}
                 onClick={() => (here ? onClose() : go(outlet.id))} disabled={!!switching}
                 className="w-full flex items-center gap-3 rounded-[14px] bg-white px-3 py-2.5 text-left"
-                style={{ border: here ? `2px solid ${PICKED}` : '1.5px solid #e2e8f0', background: here ? '#faf5ff' : '#fff', padding: here ? '9.5px 11.5px' : undefined }}>
-                <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: here ? '#f3e8ff' : '#f1f5f9' }}>
-                  <Store className="w-[18px] h-[18px]" style={{ color: here ? PICKED : '#64748b' }} />
+                style={{ border: here ? `2px solid ${SHOP.line}` : '1.5px solid #e2e8f0', background: here ? SHOP.tint : '#fff', padding: here ? '9.5px 11.5px' : undefined }}>
+                <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: here ? SHOP.tile : '#f1f5f9' }}>
+                  <Store className="w-[18px] h-[18px]" style={{ color: here ? SHOP.ink : '#64748b' }} />
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-[14px] font-bold text-slate-900 truncate">{outletLabel(outlet, t)}</span>
@@ -121,8 +120,8 @@ export function OutletsSheet({ open, onClose, info, tenantId, onAdd, onSeePlans 
                 {here
                   ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700">{t('You’re here')}</span>
                   : switching === outlet.id
-                    ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: PICKED }} />
-                    : <span className="text-[12px] font-bold" style={{ color: PICKED }}>{t('Switch')}</span>}
+                    ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: SHOP.ink }} />
+                    : <span className="text-[12px] font-bold" style={{ color: SHOP.ink }}>{t('Switch')}</span>}
               </button>
             );
           })}
@@ -130,12 +129,12 @@ export function OutletsSheet({ open, onClose, info, tenantId, onAdd, onSeePlans 
         {info.isOwner && (info.canAdd ? (
           <button type="button" onClick={onAdd} data-testid="add-outlet"
             className="mt-3 w-full flex items-center gap-3 rounded-[14px] px-3 py-3 text-left"
-            style={{ border: `1.5px dashed ${PICKED}`, background: '#fff' }}>
-            <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: BRAND }}>
-              <Plus className="w-[18px] h-[18px] text-white" />
+            style={{ border: `1.5px dashed ${SHOP.line}`, background: '#fff' }}>
+            <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: SHOP.fill }}>
+              <Plus className="w-[18px] h-[18px]" style={{ color: SHOP.onFill }} />
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[14px] font-bold" style={{ color: PICKED }}>{t('Add outlet')}</span>
+              <span className="block text-[14px] font-bold" style={{ color: SHOP.ink }}>{t('Add outlet')}</span>
               <span className="block text-[11.5px] leading-snug text-slate-500">
                 {info.max
                   ? t('{plan}: up to {max} outlets · {count} of {max} used', { plan: planName, max: info.max, count: info.count })
@@ -237,8 +236,8 @@ export function AddOutletSheet({ open, onClose, info, tenantId, currentLabel }) 
     <>
       {error && <p role="alert" data-testid="add-outlet-error" className="mb-2 text-center text-[12.5px] font-semibold text-red-600">{error}</p>}
       <button type="button" onClick={submit} disabled={busy || !trimmed || !preview} data-testid="add-outlet-submit"
-        className="w-full h-12 rounded-[13px] text-[15px] font-extrabold text-white inline-flex items-center justify-center gap-2 disabled:opacity-60"
-        style={{ background: BRAND }}>
+        className="w-full h-12 rounded-[13px] text-[15px] font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+        style={{ background: SHOP.fill, color: SHOP.onFill }}>
         {busy && <Loader2 className="w-4 h-4 animate-spin" />}{cta}
       </button>
       <p className="mt-2 text-center text-[11.5px] leading-snug text-slate-400">
@@ -276,9 +275,9 @@ export function AddOutletSheet({ open, onClose, info, tenantId, currentLabel }) 
                 return (
                   <button key={key} type="button" role="radio" aria-checked={on} data-menu={key} onClick={() => setMenu(key)}
                     className="w-full flex items-start gap-3 rounded-[14px] bg-white px-3 py-2.5 text-left"
-                    style={{ border: on ? `2px solid ${PICKED}` : '1.5px solid #e2e8f0', background: on ? '#faf5ff' : '#fff', padding: on ? '9.5px 11.5px' : undefined }}>
-                    <span aria-hidden="true" className="mt-0.5 w-[18px] h-[18px] rounded-full flex-shrink-0 flex items-center justify-center" style={{ border: `2px solid ${on ? PICKED : '#cbd5e1'}` }}>
-                      {on && <span className="w-2 h-2 rounded-full" style={{ background: PICKED }} />}
+                    style={{ border: on ? `2px solid ${SHOP.line}` : '1.5px solid #e2e8f0', background: on ? SHOP.tint : '#fff', padding: on ? '9.5px 11.5px' : undefined }}>
+                    <span aria-hidden="true" className="mt-0.5 w-[18px] h-[18px] rounded-full flex-shrink-0 flex items-center justify-center" style={{ border: `2px solid ${on ? SHOP.line : '#cbd5e1'}` }}>
+                      {on && <span className="w-2 h-2 rounded-full" style={{ background: SHOP.line }} />}
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-[14px] font-bold text-slate-900">{title}</span>

@@ -18,6 +18,7 @@ import { useAppText } from '@/lib/appText';
 import { plansFor } from '@/lib/plans';
 import { usePlanRegion } from '@/lib/usePlanRegion';
 import { OUTLETS_KEY, outletError, outletLabel, removeOutlet, sgd, showsOutlets, useOutlets, useSwitchOutlet } from '@/lib/outlets';
+import { SHOP } from './shopColour';
 
 function OutletRow({ outlet, here, price, cycle, onSaved, onRemove, t }) {
   const [name, setName] = useState(outlet.outletName || '');
@@ -57,7 +58,7 @@ function OutletRow({ outlet, here, price, cycle, onSaved, onRemove, t }) {
       <div className="flex items-center gap-2">
         <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0" />
         <p className="flex-1 min-w-0 text-sm font-semibold text-slate-900 truncate">{outletLabel(outlet, t)}</p>
-        {outlet.main && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700">{t('Main outlet')}</span>}
+        {outlet.main && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: SHOP.soft, color: SHOP.ink }}>{t('Main outlet')}</span>}
         {here && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700">{t('You’re here')}</span>}
       </div>
       <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('Outlet name')} aria-label={t('Outlet name')} />

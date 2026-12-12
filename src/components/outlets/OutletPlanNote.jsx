@@ -8,6 +8,7 @@ import { useAppText } from '@/lib/appText';
 import { outsideLinkProps } from '@/lib/nativeApp';
 import { MULTI_OUTLET_URL } from '@/lib/plans';
 import { outletLabel, useSwitchOutlet } from '@/lib/outlets';
+import { SHOP } from './shopColour';
 
 // Which case a shop is in: 'outlet' (an extra outlet), 'main' (a main with outlets), or null.
 export function outletPlanCase(shop, info) {
@@ -44,8 +45,8 @@ export default function OutletPlanNote({ shop, info, className = '' }) {
         </p>
         {main?.id && (
           <button type="button" onClick={go} disabled={switching} data-testid="outlet-plan-switch"
-            className="mt-3 h-11 px-4 rounded-xl text-sm font-bold text-white inline-flex items-center gap-2 disabled:opacity-60"
-            style={{ background: 'linear-gradient(135deg, #fb923c, #e0449a 55%, #8b2fc9)' }}>
+            className="mt-3 h-11 px-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 disabled:opacity-60"
+            style={{ background: SHOP.fill, color: SHOP.onFill }}>
             {switching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Store className="w-4 h-4" />}
             {t('Switch to {name}', { name: mainName })}
           </button>
