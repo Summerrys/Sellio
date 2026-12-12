@@ -3,8 +3,9 @@ import { Menu } from 'lucide-react';
 import { useAppText } from '@/lib/appText';
 
 // The shop's side menu on Explore's pages (Alvin, 10 Nov 2026: a home seller's Listings and Chat
-// "should also show the side menu hamburger so users can navigate using it"). Layout gives the
-// opener to a free home shop's owner on Explore; anyone else gets none, so no button shows.
+// "should also show the side menu hamburger so users can navigate using it"; 12 Dec 2026: a
+// business's Chat too). Layout gives the opener to a shop's owner on Explore; anyone else (a
+// buyer without a shop) gets none, so no button shows.
 export const ShopMenuContext = createContext(null);
 
 export function ShopMenuButton() {

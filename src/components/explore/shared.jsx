@@ -136,8 +136,8 @@ export function HeaderActions({ children, ...props }) {
 }
 
 // A compact page header for Explore's tabs: clear of the phone's status bar.
-// shopMenu: the shop's side menu button before the title, for a free home shop's owner (Listings
-// and Chat: ShopMenuButton shows only where Layout offers the menu).
+// shopMenu: the shop's side menu button before the title, for a shop's owner, a home seller's or
+// a business's (Listings and Chat: ShopMenuButton shows only where Layout offers the menu).
 export function ExploreTabHeader({ title, right = null, children = null, shopMenu = false }) {
   return (
     <header data-app-header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>

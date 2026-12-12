@@ -633,10 +633,11 @@ function AppLayout({ children, currentPageName }) {
   const workspaceShown = !(currentPageName === 'Explore' && staffAccount) &&
     !publicPages.includes(currentPageName) && !isLoading &&
     !(noStore && currentPageName !== 'Onboarding') && !isLocked;
-  // A free home shop's owner on Explore's pages: the shop's side menu there too, from the menu
-  // button on Listings and Chat (Alvin, 10 Nov 2026), with the profile and plan windows its
-  // footer opens.
-  const exploreShopMenu = currentPageName === 'Explore' && freeShopNav && isOwner && !!displayUser && !!tenantId && !staffAccount;
+  // A shop's owner on Explore's pages: the shop's side menu there too, from the menu button on
+  // Listings and Chat, with the profile and plan windows its footer opens. A free home shop's
+  // (Alvin, 10 Nov 2026) and a business's (12 Dec 2026: its Chat, Explore's since 30 Nov, has the
+  // menu button as a home seller's does). Staff logins have no Explore.
+  const exploreShopMenu = currentPageName === 'Explore' && isOwner && !!displayUser && !!tenantId && !staffAccount;
   const openShopMenu = useCallback(() => setMobileOpen(true), []);
   useBackToClose(mobileOpen && (workspaceShown || exploreShopMenu), () => setMobileOpen(false));
   // In the last 12 hours the reminder stays up until a plan is chosen (Choose a Plan). Sellio's

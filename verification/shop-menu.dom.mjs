@@ -191,11 +191,27 @@ try {
   await close();
   passed('Listings has the button too, Manage listings lit up there; a tap beside the menu closes it');
 
-  // Not a home shop's owner: no button.
-  globalThis.tenantState = home({ hasPermission: () => true });
+  // A business (it has the counter): its owner's Chat is Explore's too since 30 Nov 2026, so it
+  // has the same button (Alvin, 12 Dec 2026: "It should be consistent"), opening its own menu.
+  globalThis.tenantState = home({
+    tenant: { id: 'biz-1', name: 'Kopi Corner', slug: 'kopi-corner', seller_type: 'merchant', industry: 'fnb', plan: 'pro' },
+    tenantId: 'biz-1', hasPermission: () => true,
+  });
   close = await show('/explore/chats', 'Chats');
-  assert.equal(menuButton(), null, 'a business (it has the counter): its own bar, no menu here');
+  assert.ok(menuButton(), "the menu button on a business's Chat");
+  assert.ok(menuButton().compareDocumentPosition(document.querySelector('h1')) & win.Node.DOCUMENT_POSITION_FOLLOWING, 'before the title');
+  await click(menuButton());
+  assert.ok(drawer(), 'a tap opens the menu');
+  assert.match(text(drawer()), /Kopi Corner/);
+  for (const label of ['Dashboard', 'Categories', 'Orders', 'Chats', 'Inventory', 'Tables & QR', 'Settings', 'Explore']) assert.ok(link(label), label);
+  assert.equal(link('Chats').getAttribute('href'), '/Chats', "a business's Chats is still its shop's Chats page");
+  await click(link('Dashboard'));
+  assert.equal(drawer(), null);
+  assert.equal(where, '/Dashboard', 'the menu takes the owner to the Dashboard');
   await close();
+  passed("a business's Chat has the same menu button, opening the business's menu");
+
+  // Not a shop's owner: no button.
   globalThis.tenantState = home({ tenant: null, tenantId: null, isOwner: false, noStore: true, tenantUser: null, hasPermission: () => false });
   globalThis.appUserState = { appUser: { id: 'u-2', email: 'buyer@example.com', full_name: 'Jia Hui', role: 'user' }, clearAppUser() {} };
   close = await show('/explore/chats', 'Chats');
@@ -206,12 +222,12 @@ try {
   close = await show('/explore/chats', 'Chats');
   assert.equal(menuButton(), null, 'not the owner');
   await close();
-  passed('no menu button for a business, a buyer, or someone who isn’t the owner');
+  passed('no menu button for a buyer, or someone who isn’t the owner');
 
   // The wiring that stays in the source: Back closes it on Explore too; the profile and plan
   // windows its footer opens are there; ExploreChats and ExploreListings ask for the button.
   const layout = await readFile(path.join(process.cwd(), 'src/Layout.jsx'), 'utf8');
-  assert.match(layout, /const exploreShopMenu = currentPageName === 'Explore' && freeShopNav && isOwner && !!displayUser && !!tenantId && !staffAccount;/);
+  assert.match(layout, /const exploreShopMenu = currentPageName === 'Explore' && isOwner && !!displayUser && !!tenantId && !staffAccount;/);
   assert.match(layout, /useBackToClose\(mobileOpen && \(workspaceShown \|\| exploreShopMenu\), \(\) => setMobileOpen\(false\)\);/);
   assert.match(layout, /<ShopMenuContext\.Provider value=\{exploreShopMenu \? openShopMenu : null\}>[\s\S]*?\{exploreShopMenu && mobileOpen && menuDrawer\(true\)\}[\s\S]*?<AccountProfileModal[\s\S]*?onOpenPricing=\{\(\) => setShowPricingModal\(true\)\}[\s\S]*?<PricingModal open=\{showPricingModal\}/);
   for (const [file, title] of [['src/components/explore/ExploreChats.jsx', 'Chats'], ['src/components/explore/ExploreListings.jsx', 'My listings']]) {
