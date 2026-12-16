@@ -1,7 +1,7 @@
 // announce-email: sends Admin → Announcements by email (17 Dec 2026), to the people an
 // announcement went to who take emails, and an admin's "Test to me".
 //
-// Only the database calls it (supabase/pending/announcements.sql, once applied): when an
+// Only the database calls it (supabase/migrations/20261216200934_announcements.sql): when an
 // announcement goes out with email, or a test asks for one, app.announcement_email_post posts
 // {"send": 10} through pg_net with the welcome emails' secret from Vault in the x-sellio-welcome
 // header, and the job "sellio-announcements" posts again each minute while emails are waiting.

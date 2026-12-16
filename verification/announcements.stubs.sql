@@ -1,4 +1,4 @@
--- Local stand-ins for what supabase/pending/announcements.sql uses, for
+-- Local stand-ins for what supabase/migrations/20261216200934_announcements.sql uses, for
 -- verification/announcements.test.mjs (PGlite). Tables are cut to the columns it reads; functions
 -- that exist in production are copied from it (17 Dec 2026): app.jwt_email, app.is_sellio_admin,
 -- app.welcome_email_secret_ok and app.notification_push as it was before the migration. pg_net,

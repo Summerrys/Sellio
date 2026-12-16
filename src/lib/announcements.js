@@ -1,5 +1,5 @@
 // Admin → Announcements (17 Dec 2026) and "Offers & news": the database's functions
-// (supabase/pending/announcements.sql) and what the pages work out from their answers.
+// (supabase/migrations/20261216200934_announcements.sql) and what the pages work out from their answers.
 // The admin page is English only (it's for Sellio's own team); the account panel's switch and the
 // unsubscribe page are in the app's languages.
 import { getSupabase } from '@/lib/supabaseClient';

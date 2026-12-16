@@ -1,4 +1,4 @@
-// Admin → Announcements (17 Dec 2026): supabase/pending/announcements.sql on a local Postgres
+// Admin → Announcements (17 Dec 2026): supabase/migrations/20261216200934_announcements.sql on a local Postgres
 // (PGlite, in WebAssembly), with stand-ins for Supabase's auth, Vault, pg_net and pg_cron
 // (verification/announcements.stubs.sql), then verification/announcements.sql, which checks who
 // it goes to, reach, "Test to me", sending now and later, the 3-day limit, quiet hours, Offers &
@@ -15,7 +15,7 @@ const app = process.cwd();
 const require = createRequire(path.join(process.argv[2] || app, 'package.json'));
 const { PGlite } = require('@electric-sql/pglite');
 const read = (file) => readFileSync(path.resolve(app, file), 'utf8');
-const MIGRATION = process.env.ANNOUNCEMENTS_SQL || 'supabase/pending/announcements.sql';
+const MIGRATION = process.env.ANNOUNCEMENTS_SQL || 'supabase/migrations/20261216200934_announcements.sql';
 
 // Run twice: as the clock is, and as if it were daytime in Singapore ("now" is never in quiet
 // hours, so "Send now" goes at once); the quiet-hours checks use fixed times either way.

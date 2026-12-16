@@ -1,4 +1,4 @@
--- Checks supabase/pending/announcements.sql (Admin → Announcements) on the people of
+-- Checks supabase/migrations/20261216200934_announcements.sql (Admin → Announcements) on the people of
 -- verification/announcements.stubs.sql. Run by verification/announcements.test.mjs (PGlite), inside
 -- a transaction that's rolled back: it ends by raising its results ("TEST RESULTS {...}").
 create temp table t_results (n serial, name text, ok boolean, detail text);
