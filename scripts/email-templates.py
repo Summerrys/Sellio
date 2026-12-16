@@ -63,11 +63,9 @@ WARN_INK = '#92400e'
 SITE = 'https://sellio.sg'
 LOGO = f'{SITE}/branding/sellio-logo-email.png'   # 144x168, shown at 55x64
 SUPPORT = 'hello@sellio.sg'
-# The company behind Sellio, in every email's footer: its registered name and registration number
-# (Companies Act 1967 s144; Alvin, 29 Nov 2026). The same in every language: the name must be in
-# romanised letters.
-COMPANY = 'SELLIO PTE. LTD. · UEN 202201201M · Singapore'
-COMPANY_HTML = COMPANY.replace('UEN ', 'UEN&nbsp;')   # the number never parted from its label
+# No company line in the footers (Alvin, 16 Dec 2026: off every email). It had been added on
+# 29 Nov 2026 for Companies Act 1967 s144, which asks for the company's name and registration
+# number on its business letters, notices and publications.
 CODE_BG = '#fff7ed'
 CODE_LINE = '#fed7aa'
 MONO = "'SF Mono',Menlo,Consolas,'Courier New',monospace"
@@ -199,7 +197,7 @@ def page(t):
 {copy_link(t, text)}
 </td></tr>
 <tr><td style="padding:16px 32px 24px 32px;border-top:1px solid {LINE};">
-<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">Sent by <strong>Sellio</strong> · Powered by Apptelier<br>{COMPANY_HTML}<br>Need help? <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a></p>
+<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">Sent by <strong>Sellio</strong> · Powered by Apptelier<br>Need help? <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a></p>
 </td></tr>
 </table>
 </td></tr>
@@ -229,7 +227,6 @@ HEAD_INK = '#1e293b'
 BRAND_PINK = '#e0449a'
 CARD_LINE = '#e2e8f0'
 PLAY = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app'
-PLAY_LEGAL = 'Google Play and the Google Play logo are trademarks of Google LLC.'
 WHATSAPP = '+65 8962 7927'   # src/lib/plans.js SELLIO_WHATSAPP
 WELCOME_TOP = f'{SITE}/branding/welcome/top.png'   # 1120x542, shown 560 wide
 WELCOME_LANGS = {'en': 'en', 'zh': 'zh-Hans', 'ms': 'ms', 'id': 'id'}
@@ -524,7 +521,95 @@ def welcome_page(kind, lang='en', paid=False):
 <p style="margin:22px 0 26px 0;{text}font-size:15px;line-height:24px;color:{BODY};">{words['reply']}<br><br>{words['cheers']}<br><strong style="color:{INK};">{words['team']}</strong></p>
 </td></tr>
 <tr><td style="padding:16px 28px 22px 28px;border-top:1px solid {LINE};">
-<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">{why}<br>{words['sent']}<br>{COMPANY_HTML}<br>{words['help']} <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a><br>{PLAY_LEGAL}</p>
+<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">{why}<br>{words['sent']}<br>{words['help']} <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+'''
+
+
+# "Sellio has a new app" (Alvin, 16 Dec 2026): one email to every account, so Android users move
+# from the first app (com.base6985959ce9aaceadb8b7cc41.app, Base44's package) to SELLIO PTE. LTD.'s
+# own listing, sg.sellio.app. The look Alvin chose ("Just that striped awning and stall, with the
+# old app moving to the new one on the counter and follow by the Google's badge"): the welcome
+# email's stall with the move on its counter (branding/new-app/top.png, rendered as welcome/top.png
+# was), one line of words under it for mail apps that show no pictures until asked, with Sellio in
+# the brand's gradient, Google's badge and the footer. The picture and the badge both go to the new
+# listing. No Google trademark line (Alvin: "too wordy"; Google asks for it only where there's
+# room). The new-app-email function sends it, from supabase/functions/new-app-email/email.ts
+# (written here); {{email}} is filled in when it's sent.
+PLAY_NEW = 'https://play.google.com/store/apps/details?id=sg.sellio.app'
+NEW_APP_DIR = f'{SITE}/branding/new-app'
+NEW_APP_OUT = ROOT / 'supabase' / 'functions' / 'new-app-email' / 'email.ts'
+NEW_APP_TEXT = {
+    'en': {
+        'subject': 'Sellio has a new app on Google Play',
+        'alt': 'Sellio has a new app on Google Play',
+        'h1': '{sellio} has a new app',
+        # Its last words stay together: on a wide screen "app." was left alone on a line.
+        'line': 'Same Sellio, same account. Install it, sign in, then ' + NOWRAP % 'delete the old app.',
+        'why': 'You’re getting this because you have a Sellio account with {{email}}.',
+    },
+}
+
+
+# "Sellio" in the brand's gradient (Alvin, 16 Dec 2026), the app's own (.join-stall-brand in index.css:
+# #fb923c, #e0449a at 55%, #8b5cf6). Mail apps can't be relied on to draw gradient text (Gmail's
+# support for background-clip is partial, and a miss would leave the word invisible), so each
+# letter takes the gradient's colour at its middle: the same in every mail app.
+BRAND_STOPS = [(0.0, (0xfb, 0x92, 0x3c)), (0.55, (0xe0, 0x44, 0x9a)), (1.0, (0x8b, 0x5c, 0xf6))]
+SELLIO_ADVANCES = [0.63, 0.58, 0.27, 0.27, 0.27, 0.60]   # each letter's width in a bold sans, in em
+
+
+def brand_colour(t):
+    for (a, ca), (b, cb) in zip(BRAND_STOPS, BRAND_STOPS[1:]):
+        if t <= b:
+            f = (t - a) / (b - a)
+            return '#' + ''.join(f'{round(x + (y - x) * f):02x}' for x, y in zip(ca, cb))
+    return '#%02x%02x%02x' % BRAND_STOPS[-1][1]
+
+
+def brand_sellio():
+    total, left, letters = sum(SELLIO_ADVANCES), 0.0, []
+    for letter, width in zip('Sellio', SELLIO_ADVANCES):
+        letters.append(f'<span style="color:{brand_colour((left + width / 2) / total)};">{letter}</span>')
+        left += width
+    return ''.join(letters)
+
+
+def new_app_page(lang='en'):
+    words, t = WELCOME_TEXT[lang], NEW_APP_TEXT[lang]
+    text = f'font-family:{FONT};'
+    h1 = t['h1'].replace('{sellio}', brand_sellio())
+    return f'''<!DOCTYPE html>
+<html lang="{WELCOME_LANGS[lang]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{t['subject']}</title>
+</head>
+<body style="margin:0;padding:0;background-color:{WELCOME_PAGE};{text}-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{plain(t['line'])}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{WELCOME_PAGE}" style="background-color:{WELCOME_PAGE};background-image:{WELCOME_GLOW};">
+<tr><td align="center" style="padding:32px 14px 40px 14px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:560px;background-color:#ffffff;border-radius:24px;border-collapse:separate;box-shadow:0 18px 40px -22px rgba(15,23,42,0.35);">
+<tr><td style="padding:0;border-radius:24px 24px 0 0;">
+<a href="{PLAY_NEW}" target="_blank" style="text-decoration:none;"><img src="{NEW_APP_DIR}/top.png" width="560" alt="{t['alt']}" style="display:block;width:100%;max-width:560px;height:auto;border:0;outline:none;border-radius:24px 24px 0 0;{text}font-size:18px;font-weight:700;color:{HEAD_INK};"></a>
+</td></tr>
+<tr><td align="center" style="padding:6px 26px 0 26px;">
+<h1 style="margin:0;{text}font-size:26px;line-height:33px;font-weight:800;letter-spacing:-0.3px;color:{HEAD_INK};">{h1}</h1>
+<p style="margin:10px 0 0 0;{text}font-size:16px;line-height:24px;color:{BODY};">{t['line']}</p>
+</td></tr>
+<tr><td align="center" style="padding:22px 20px 30px 20px;">
+<a href="{PLAY_NEW}" target="_blank" style="display:inline-block;text-decoration:none;"><img src="{SITE}/branding/welcome/google-play-{lang}.png" width="202" height="60" alt="{words['play_alt']}" style="display:block;border:0;outline:none;"></a>
+</td></tr>
+<tr><td style="padding:16px 28px 22px 28px;border-top:1px solid {LINE};">
+<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">{t['why']}<br>{words['sent']}<br>{words['help']} <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a></p>
 </td></tr>
 </table>
 </td></tr>
@@ -558,8 +643,8 @@ def welcome_text(kind, lang='en', paid=False):
     lines += [f"{plain(t['button'])}{colon}{WELCOME_BUTTONS[kind]}", '', plain(t['note']), '',
               f"{plain(words['play_alt'])}{colon}{PLAY}", '', plain(words['reply']), '',
               plain(words['cheers']), plain(words['team']), '', '--',
-              plain(words['why'].replace('{why}', t['why'])), plain(words['sent']), COMPANY,
-              f"{plain(words['help'])}{space}{SUPPORT}", PLAY_LEGAL]
+              plain(words['why'].replace('{why}', t['why'])), plain(words['sent']),
+              f"{plain(words['help'])}{space}{SUPPORT}"]
     return '\n'.join(lines) + '\n'
 
 
@@ -581,8 +666,33 @@ def write_welcome():
     print('wrote', WELCOME_OUT.relative_to(ROOT), '-', len(emails), 'welcome emails')
 
 
+def new_app_text(lang='en'):
+    """The new-app email's plain-text part: the same words, for mail apps that show no HTML."""
+    words, t = WELCOME_TEXT[lang], NEW_APP_TEXT[lang]
+    colon, space = ('：', '') if lang == 'zh' else (': ', ' ')
+    lines = [plain(t['h1'].replace('{sellio}', 'Sellio')), '', plain(t['line']), '',
+             f"{plain(words['play_alt'])}{colon}{PLAY_NEW}", '', '--', plain(t['why']),
+             plain(words['sent']), f"{plain(words['help'])}{space}{SUPPORT}"]
+    return '\n'.join(lines) + '\n'
+
+
+def write_new_app():
+    """supabase/functions/new-app-email/email.ts: the new-app email's subject, HTML and plain text,
+    by language, deployed with the function so the email sent is the one tested. {{email}} is
+    filled in when it's sent. Its picture is public/branding/new-app/top.png, on the website."""
+    emails = {lang: {'subject': t['subject'], 'html': new_app_page(lang), 'text': new_app_text(lang)}
+              for lang, t in NEW_APP_TEXT.items()}
+    NEW_APP_OUT.parent.mkdir(parents=True, exist_ok=True)
+    NEW_APP_OUT.write_text(
+        '// Written by scripts/email-templates.py (write_new_app): change the words there, not here.\n'
+        'export const EMAILS: Record<string, { subject: string; html: string; text: string }> = '
+        + json.dumps(emails, ensure_ascii=False, indent=1) + ';\n', encoding='utf-8')
+    print('wrote', NEW_APP_OUT.relative_to(ROOT), '-', len(emails), 'new-app email(s)')
+
+
 def main():
     write_welcome()
+    write_new_app()
     OUT.mkdir(parents=True, exist_ok=True)
     keep = {t['file'] for t in TEMPLATES} | {t['file'].replace('.html', '.subject.txt') for t in TEMPLATES}
     for old in [*OUT.glob('*.html'), *OUT.glob('*.subject.txt')]:
