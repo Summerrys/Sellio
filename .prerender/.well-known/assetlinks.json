@@ -11,5 +11,18 @@
         "84:B1:89:DB:23:F3:29:2A:F7:7B:AA:30:4B:07:BB:98:E9:F0:FA:91:A9:6A:AD:F5:80:2B:0D:09:34:67:76:D7"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "sg.sellio.app",
+      "sha256_cert_fingerprints": [
+        "B7:80:C2:03:8D:C1:10:2C:9B:64:AC:7D:CE:ED:1D:E4:9E:54:3E:18:2D:38:96:4B:5D:E8:71:8F:4B:2D:90:19",
+        "84:B1:89:DB:23:F3:29:2A:F7:7B:AA:30:4B:07:BB:98:E9:F0:FA:91:A9:6A:AD:F5:80:2B:0D:09:34:67:76:D7"
+      ]
+    }
   }
 ]

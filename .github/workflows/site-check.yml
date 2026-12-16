@@ -101,4 +101,4 @@ jobs:
             echo "$h: $(curl -sS -A "$UA" --max-time 20 "https://$h/" | grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' | head -1)"
           done
           echo "--- assetlinks.json on sellio.sg (the Android app's sign-in links need it there)"
-          curl -sS -A "$UA" --max-time 20 https://sellio.sg/.well-known/assetlinks.json | head -c 600; echo
+          curl -sS -A "$UA" --max-time 20 https://sellio.sg/.well-known/assetlinks.json | head -c 2000; echo

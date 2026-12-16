@@ -60,8 +60,10 @@ Cloudflare runs it (Cloudflare sets `CF_PAGES=1`; see `scripts/pages-output.mjs`
    - `/privacy` and `/terms` show their pages, and `/Privacy` lands on `/privacy`.
    - `/Auth` shows sign-in, and signing in works.
    - `/store/<a shop's link>` shows the shop.
-   - `/.well-known/assetlinks.json` shows the Android app's details. The Android app needs this
-     file on sellio.sg to open sign-in and invite links.
+   - `/.well-known/assetlinks.json` shows both Android apps' details: the first app's package
+     and `sg.sellio.app` (SELLIO PTE. LTD.'s listing, 16 Dec 2026), each with its Play app
+     signing and upload key fingerprints. Each app needs this file on sellio.sg to open sign-in
+     and invite links.
 
 ## Moving the domains
 
