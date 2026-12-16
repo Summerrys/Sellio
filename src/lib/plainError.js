@@ -9,7 +9,7 @@ import { N_ } from '@/lib/appText';
 // showError(err, t('Couldn’t upload the logo'), { t }). Other screens stay all English, so
 // no note mixes two languages.
 
-export const SUPPORT_EMAIL = 'sellio@apptelier.sg';
+export const SUPPORT_EMAIL = 'hello@sellio.sg';
 // An error toast stays this long, with a close button (others go after 4 seconds).
 export const ERROR_TOAST_MS = 10000;
 

@@ -47,11 +47,11 @@ export function landingSchemas() {
       image: `${SITE_URL}og/sellio-share.jpg`,
       description: SELLIO_SUMMARY,
       slogan: 'Your business, beautifully online.',
-      email: 'sellio@apptelier.sg',
+      email: 'hello@sellio.sg',
       address: { '@type': 'PostalAddress', addressCountry: 'SG' },
       areaServed: ['Singapore', 'Malaysia', 'Indonesia'].map((name) => ({ '@type': 'Country', name })),
       contactPoint: [
-        { '@type': 'ContactPoint', contactType: 'customer support', email: 'sellio@apptelier.sg' },
+        { '@type': 'ContactPoint', contactType: 'customer support', email: 'hello@sellio.sg' },
         { '@type': 'ContactPoint', contactType: 'sales', telephone: '+65-8962-7927', url: sellioWhatsAppUrl() },
       ],
       parentOrganization: APPTELIER,

@@ -5,7 +5,7 @@ import { AlertCircle } from 'lucide-react';
 // turns red and says what's wrong right under it, rather than a pop-up that goes away.
 // Used by the sign-in page (pages/Auth.jsx) and the free sign-up (pages/Join.jsx).
 
-// An email address in a message ("…or contact sellio@apptelier.sg.") is a link that opens the
+// An email address in a message ("…or contact hello@sellio.sg.") is a link that opens the
 // email app, so they can write to us straight away (Alvin, 17 Nov 2026). Any language: the
 // address is the same in every translation.
 const EMAIL = /([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/;

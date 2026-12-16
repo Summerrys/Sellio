@@ -319,7 +319,7 @@ try {
       assert.match(await text(page, '#join-phone-error'), /This phone number is already used by another Sellio account/);
       assert.equal(await focused(page), 'join-phone');
       const link = await page.evaluate(() => { const a = document.querySelector('#join-phone-error a'); return a && [a.getAttribute('href'), a.textContent]; });
-      assert.deepEqual(link, ['mailto:sellio@apptelier.sg', 'sellio@apptelier.sg'], 'the email address is a link to write to us');
+      assert.deepEqual(link, ['mailto:hello@sellio.sg', 'hello@sellio.sg'], 'the email address is a link to write to us');
       assert.equal(await page.locator('text=You’ll log in with this mobile number and password.').count(), 0, 'no "you’ll log in with" line (Google sign-ups too)');
       await shoot(page, '9-join-taken');
       passed('Free sign-up, the last step: every problem at once on its field (first focused), passwords that don\'t match, a number another account has (its email address a link)');

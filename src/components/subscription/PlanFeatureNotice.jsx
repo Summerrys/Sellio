@@ -14,7 +14,7 @@ import { useAppText, N_ } from '@/lib/appText';
 export default function PlanFeatureNotice({ feature, personal = true, onSeePlans = null, freeTrial = false }) {
   const { t } = useAppText();
   const label = t(FEATURE_LABELS[feature] || N_('This page'));
-  let how = t('Email sellio@apptelier.sg to change your plan.');
+  let how = t('Email hello@sellio.sg to change your plan.');
   if (personal) {
     how = onSeePlans
       ? (freeTrial

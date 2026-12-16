@@ -15,7 +15,7 @@ import { formatAppDate } from '@/lib/appDates';
 // again and choose Keep my account (it opens again straight away; components/auth/
 // ClosedAccount). Afterwards this phone is signed out too and goes to Explore.
 // Before 5 Nov 2026 deletion was by email only; the email stays for anyone who can't sign in.
-export const DELETION_EMAIL = 'sellio@apptelier.sg';
+export const DELETION_EMAIL = 'hello@sellio.sg';
 
 export function deletionRequestMailto(email, shopName) {
   const subject = 'Account deletion request';

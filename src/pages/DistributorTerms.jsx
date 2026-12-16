@@ -23,7 +23,7 @@ export default function DistributorTerms() {
           published here before Refer &amp; earn opens to shops.
         </p>
         <p className="mt-3 text-[15px] leading-6 text-slate-600">
-          Questions? Email <a href="mailto:sellio@apptelier.sg" className="font-semibold text-blue-600">sellio@apptelier.sg</a>.
+          Questions? Email <a href="mailto:hello@sellio.sg" className="font-semibold text-blue-600">hello@sellio.sg</a>.
         </p>
         <p className="mt-6 flex gap-4 text-sm">
           <Link to="/terms" className="font-semibold text-blue-600">Terms and Conditions</Link>

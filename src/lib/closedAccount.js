@@ -35,7 +35,7 @@ export function closedAccountMessage(reply) {
     case 'locked': return appT('Too many wrong passwords for this number. Try again in {wait}.', { wait: waitText(reply.retry_after_minutes) });
     case 'too_many': return appT('Too many attempts from this network. Try again in {wait}.', { wait: waitText(reply.retry_after_minutes) });
     case 'not_closed': return appT('This account is not closed any more. Please sign in again.');
-    case 'failed': return appT("We couldn't finish deleting it, and Sellio has been told. Please try again later, or email sellio@apptelier.sg.");
+    case 'failed': return appT("We couldn't finish deleting it, and Sellio has been told. Please try again later, or email hello@sellio.sg.");
     default: return appT('Something went wrong. Please try again.');
   }
 }

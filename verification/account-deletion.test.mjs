@@ -222,7 +222,7 @@ try {
   assert.match(view.textContent, /6 months if you own a shop, or 30 days/);
   assert.ok(button(view, 'Sign in to continue'));
   assert.equal(view.querySelector('form'), null, 'No form without a signed-in account');
-  assert.match(view.querySelector('a[href^="mailto:sellio@apptelier.sg"]').getAttribute('href'), /subject=Account%20deletion%20request/);
+  assert.match(view.querySelector('a[href^="mailto:hello@sellio.sg"]').getAttribute('href'), /subject=Account%20deletion%20request/);
   passed('form: signed out, it explains what happens and offers sign-in or email');
 
   document.cookie = 'app_session=' + encodeURIComponent(JSON.stringify({ id: 'profile-1' })) + '; path=/';
@@ -267,7 +267,7 @@ try {
   passed('form: a session the server refuses asks to sign in again');
 
   const failing = client();
-  failing.reply = { data: null, error: { context: { json: async () => ({ code: 'FAILED', error: 'Your request could not be saved. Please try again, or email sellio@apptelier.sg.' }) } } };
+  failing.reply = { data: null, error: { context: { json: async () => ({ code: 'FAILED', error: 'Your request could not be saved. Please try again, or email hello@sellio.sg.' }) } } };
   globalThis.__sellioTestClient = failing;
   view = await mount({});
   await type(view.querySelector('#deletion-confirmation'), 'DELETE');

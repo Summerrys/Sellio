@@ -1064,9 +1064,9 @@ const APP_LANGUAGES = [
 ];
 Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
 const LOADERS = {
-  zh: () => import("./assets/index-DF_hRKIO.js"),
-  ms: () => import("./assets/index-Ct5j9tmx.js"),
-  id: () => import("./assets/index-CG4lHVtc.js")
+  zh: () => import("./assets/index--294y_4B.js"),
+  ms: () => import("./assets/index-BQc1Hbk8.js"),
+  id: () => import("./assets/index-DNl1AgQt.js")
 };
 const TRANSLATED = Object.keys(LOADERS);
 const CHOICE_KEY = "sellio_app_language";
@@ -1605,11 +1605,11 @@ function landingSchemas() {
       image: `${SITE_URL$1}og/sellio-share.jpg`,
       description: SELLIO_SUMMARY,
       slogan: "Your business, beautifully online.",
-      email: "sellio@apptelier.sg",
+      email: "hello@sellio.sg",
       address: { "@type": "PostalAddress", addressCountry: "SG" },
       areaServed: ["Singapore", "Malaysia", "Indonesia"].map((name) => ({ "@type": "Country", name })),
       contactPoint: [
-        { "@type": "ContactPoint", contactType: "customer support", email: "sellio@apptelier.sg" },
+        { "@type": "ContactPoint", contactType: "customer support", email: "hello@sellio.sg" },
         { "@type": "ContactPoint", contactType: "sales", telephone: "+65-8962-7927", url: sellioWhatsAppUrl() }
       ],
       parentOrganization: APPTELIER,
@@ -2309,7 +2309,7 @@ function Footer({ onCookieSettings }) {
             /* @__PURE__ */ jsx("a", { href: "/privacy", children: "Privacy Policy" }),
             /* @__PURE__ */ jsx("a", { href: "/terms", children: "Terms & Conditions" }),
             /* @__PURE__ */ jsx("a", { href: "https://apptelier.sg", target: "_blank", rel: "noopener noreferrer", children: "Apptelier Helpdesk" }),
-            /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "Contact Sellio" })
+            /* @__PURE__ */ jsx("a", { href: "mailto:hello@sellio.sg", children: "Contact Sellio" })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "sellio-footer-follow", children: [
             /* @__PURE__ */ jsx("strong", { children: "Follow Sellio" }),
@@ -2651,7 +2651,7 @@ function LegalPage({
               ]
             }
           ),
-          /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "Contact" })
+          /* @__PURE__ */ jsx("a", { href: "mailto:hello@sellio.sg", children: "Contact" })
         ] })
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "sellio-legal-container sellio-legal-footer__bottom", children: [
@@ -2842,13 +2842,13 @@ const sections$1 = [
         "To delete your Sellio account, sign in and use Delete account in the Sellio app (under Me) or on our ",
         /* @__PURE__ */ jsx("a", { href: "/delete-account", rel: "nofollow", children: "account deletion page" }),
         ". If you cannot sign in, email ",
-        /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "sellio@apptelier.sg" }),
+        /* @__PURE__ */ jsx("a", { href: "mailto:hello@sellio.sg", children: "hello@sellio.sg" }),
         " from the email address on the account and tell us it is a deletion request."
       ] }),
       /* @__PURE__ */ jsx("p", { children: "When you ask, the account is signed out on every device, and signing in again only shows that it is closed. A store it owns closes at once: it takes no new orders, is no longer listed, and its staff can no longer sign in to it. The store's paid plan stops renewing, and time already paid for is not refunded. We keep the account for six months if it owns a store, or 30 days if it does not, in case you change your mind: sign in again and choose Keep my account, and it opens again straight away, with its store. After that it is permanently deleted, together with any store it owns and that store's staff logins. To have it deleted sooner, sign in again and choose Start again: it is then deleted straight away, in the same way. Orders you placed with other stores remain part of those stores' records, and billing and other records are kept as described in “How long we keep information”." }),
       /* @__PURE__ */ jsxs("p", { children: [
         "To make another privacy request, email ",
-        /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "sellio@apptelier.sg" }),
+        /* @__PURE__ */ jsx("a", { href: "mailto:hello@sellio.sg", children: "hello@sellio.sg" }),
         " with enough detail for us to identify you and understand the request. We may take reasonable steps to verify your identity. If the information is controlled by a merchant, we may direct the request to that merchant or assist it in responding."
       ] })
     ] })
@@ -2881,7 +2881,7 @@ const sections$1 = [
         /* @__PURE__ */ jsx("br", {}),
         "UEN 202201201M · Singapore",
         /* @__PURE__ */ jsx("br", {}),
-        /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "sellio@apptelier.sg" })
+        /* @__PURE__ */ jsx("a", { href: "mailto:hello@sellio.sg", children: "hello@sellio.sg" })
       ] }),
       /* @__PURE__ */ jsx("p", { children: "We will review your message and respond within a reasonable period. If you remain dissatisfied, you may have the right to contact Singapore's Personal Data Protection Commission." })
     ] })
@@ -2945,7 +2945,7 @@ const sections = [
       /* @__PURE__ */ jsx("p", { children: "Do not share one login among multiple people. Merchant owners should invite staff individually, assign only the permissions needed for their work, review access regularly and remove access promptly when a role changes or employment ends." }),
       /* @__PURE__ */ jsxs("p", { children: [
         "You must notify ",
-        /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "sellio@apptelier.sg" }),
+        /* @__PURE__ */ jsx("a", { href: "mailto:hello@sellio.sg", children: "hello@sellio.sg" }),
         " without undue delay if you suspect unauthorised access. We may require identity or authority checks before changing ownership, billing or sensitive account settings."
       ] })
     ] })
@@ -3156,7 +3156,7 @@ const sections = [
         /* @__PURE__ */ jsx("br", {}),
         "UEN 202201201M · Singapore",
         /* @__PURE__ */ jsx("br", {}),
-        /* @__PURE__ */ jsx("a", { href: "mailto:sellio@apptelier.sg", children: "sellio@apptelier.sg" })
+        /* @__PURE__ */ jsx("a", { href: "mailto:hello@sellio.sg", children: "hello@sellio.sg" })
       ] })
     ] })
   }

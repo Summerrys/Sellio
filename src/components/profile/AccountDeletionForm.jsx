@@ -144,7 +144,7 @@ export default function AccountDeletionForm({ expectedEmail, onBusyChange, onCom
           {result.status === 'needs_asset_action' && <p>{t('Files owned by your account must first be transferred or removed without affecting your store.')}</p>}
           {result.status === 'needs_admin_action' && <p>{t('Platform administrator access must be reassigned before deletion.')}</p>}
           {!!result.blockers?.stores?.length && <p>{t('Stores: {names}', { names: result.blockers.stores.map(store => store.name).join(', ') })}</p>}
-          <p>{t('Contact {email} with this request number to resolve the ownership or file requirement, then retry here.', { email: <a className="underline" href="mailto:sellio@apptelier.sg">sellio@apptelier.sg</a> })}</p>
+          <p>{t('Contact {email} with this request number to resolve the ownership or file requirement, then retry here.', { email: <a className="underline" href="mailto:hello@sellio.sg">hello@sellio.sg</a> })}</p>
         </div>
       )}
       {needsSignIn ? (

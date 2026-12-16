@@ -21,7 +21,7 @@ import { useAppText, appT, appLocale } from '@/lib/appText';
 // `web` (no proof): Google on the website, where Sellio can't check who it is; they're sent
 // to verify their email instead, whose link opens this screen with the choices.
 
-const SUPPORT_EMAIL = 'sellio@apptelier.sg';
+const SUPPORT_EMAIL = 'hello@sellio.sg';
 const PRIMARY = { background: 'linear-gradient(to bottom, #ffaa6e, #fe7824, #e86a1a)' };
 
 function longDate(value) {

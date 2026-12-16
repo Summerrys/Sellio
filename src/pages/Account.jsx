@@ -18,7 +18,7 @@ import { clearAccountWelcome, readAccountWelcome } from '@/lib/accountWelcome';
 import { attachFreeReferral, forgetReferral, referralCode, referralCodeInfo, useKeptReferral } from '@/lib/referral';
 
 const BUTTON_STYLE = { background: 'linear-gradient(to bottom, #ffaa6e, #fe7824, #e86a1a)' };
-const SUPPORT_EMAIL = 'sellio@apptelier.sg';
+const SUPPORT_EMAIL = 'hello@sellio.sg';
 const CONFETTI = ['#fb923c', '#e0449a', '#8b5cf6', '#fde047', '#34d399', '#f472b6'];
 
 // One choice on the account page (Alvin, 17 Nov 2026): a big card, its icon in its colour, a

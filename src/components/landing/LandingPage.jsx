@@ -486,7 +486,7 @@ function Footer({ onCookieSettings }) {
             <div className="sellio-footer-links">
               <div><strong>Explore</strong><a href="#journey">Order journey</a><a href="#product">Merchant workspace</a><a href="#world">Sellio World</a><a href="#vision">Coins & progression</a></div>
               <div><strong>Merchants</strong><a href="#pricing">Plans & pricing</a><a href="/auth" rel="nofollow">Merchant Login</a><a href="/explore">Explore shops</a><a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">Sellio for Android</a></div>
-              <div><strong>Support</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms &amp; Conditions</a><a href="https://apptelier.sg" target="_blank" rel="noopener noreferrer">Apptelier Helpdesk</a><a href="mailto:sellio@apptelier.sg">Contact Sellio</a></div>
+              <div><strong>Support</strong><a href="/privacy">Privacy Policy</a><a href="/terms">Terms &amp; Conditions</a><a href="https://apptelier.sg" target="_blank" rel="noopener noreferrer">Apptelier Helpdesk</a><a href="mailto:hello@sellio.sg">Contact Sellio</a></div>
               <div className="sellio-footer-follow"><strong>Follow Sellio</strong><div className="sellio-footer-social">{SOCIAL_LINKS.map((link) => { const Icon = SOCIAL_ICONS[link.name]; return <a key={link.name} href={link.url} target="_blank" rel="noopener noreferrer" aria-label={`Sellio on ${link.name}`} title={link.name}><Icon aria-hidden="true" focusable="false" /></a>; })}</div></div>
             </div>
           </div>

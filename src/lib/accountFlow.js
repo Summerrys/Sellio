@@ -163,9 +163,9 @@ const MESSAGES = {
   email_link_required: N_('Please open the verification link we emailed you, then try again.'),
   name_invalid: N_('Please enter your name.'),
   phone_invalid: N_('Please enter a valid mobile number.'),
-  phone_taken: N_('This phone number is already used by another Sellio account (it may be a staff login). Use a different number, or contact sellio@apptelier.sg.'),
+  phone_taken: N_('This phone number is already used by another Sellio account (it may be a staff login). Use a different number, or contact hello@sellio.sg.'),
   account_setup_required: N_('Please finish setting up your account first.'),
-  store_exists: N_('This account already has a store. Sign in to manage it, or contact sellio@apptelier.sg to open another one.'),
+  store_exists: N_('This account already has a store. Sign in to manage it, or contact hello@sellio.sg to open another one.'),
   slug_unavailable: N_('We couldn’t create a web address for this name. Please try a different shop name.'),
 };
 

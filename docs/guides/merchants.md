@@ -93,6 +93,6 @@ Indonesia**.
 
 ## Need help?
 
-- Email [sellio@apptelier.sg](mailto:sellio@apptelier.sg).
+- Email [hello@sellio.sg](mailto:hello@sellio.sg).
 - WhatsApp [+65 8962 7927](https://wa.me/6589627927) for sales, setup and multi-outlet
   questions.

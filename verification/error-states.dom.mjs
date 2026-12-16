@@ -193,7 +193,7 @@ try {
       [Object.assign(new Error('New password should be different from the old password.'), { name: 'AuthApiError', status: 422, code: 'same_password' }), 'own', /^New password should be different/],
       [Object.assign(new Error('Please use a photo under 5 MB'), { friendly: true }), 'own', /^Please use a photo under 5 MB\.$/],
       [new Error('Reassign 2 staff accounts before deleting this role.'), 'own', /^Reassign 2 staff accounts/],
-      [new TypeError('Cannot read properties of undefined (reading \'id\')'), 'server', /Sellio’s side, not yours\. Try again in a moment\. If it keeps happening, email sellio@apptelier\.sg\./],
+      [new TypeError('Cannot read properties of undefined (reading \'id\')'), 'server', /Sellio’s side, not yours\. Try again in a moment\. If it keeps happening, email hello@sellio\.sg\./],
       [{ code: 'PGRST202', message: 'Could not find the function public.save_thing(p_x) in the schema cache' }, 'server', /Sellio’s side, not yours/],
       [new Error('Failed to save'), 'server', /Sellio’s side/],
       [Object.assign(new Error('The resource already exists'), { name: 'StorageApiError', statusCode: '409' }), 'duplicate', /^Something with the same details is already in use/],

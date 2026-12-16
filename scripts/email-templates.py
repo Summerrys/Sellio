@@ -62,7 +62,7 @@ WARN_LINE = '#fde68a'
 WARN_INK = '#92400e'
 SITE = 'https://sellio.sg'
 LOGO = f'{SITE}/branding/sellio-logo-email.png'   # 144x168, shown at 55x64
-SUPPORT = 'sellio@apptelier.sg'
+SUPPORT = 'hello@sellio.sg'
 # The company behind Sellio, in every email's footer: its registered name and registration number
 # (Companies Act 1967 s144; Alvin, 29 Nov 2026). The same in every language: the name must be in
 # romanised letters.

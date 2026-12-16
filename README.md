@@ -8,7 +8,7 @@ one place. Shoppers find all of them on Sellio Explore.
 
 [sellio.sg](https://sellio.sg) ·
 [Android app on Google Play](https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app) ·
-[sellio@apptelier.sg](mailto:sellio@apptelier.sg)
+[hello@sellio.sg](mailto:hello@sellio.sg)
 
 ## Who Sellio is for
 
@@ -106,7 +106,7 @@ Indonesia**.
 
 ## Help
 
-- Email [sellio@apptelier.sg](mailto:sellio@apptelier.sg).
+- Email [hello@sellio.sg](mailto:hello@sellio.sg).
 - WhatsApp [+65 8962 7927](https://wa.me/6589627927) for sales, setup and multi-outlet
   questions.
 

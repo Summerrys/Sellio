@@ -222,7 +222,7 @@ export default function LegalPage({
             >
               <Cookie aria-hidden="true" /> Cookie settings
             </button>
-            <a href="mailto:sellio@apptelier.sg">Contact</a>
+            <a href="mailto:hello@sellio.sg">Contact</a>
           </nav>
         </div>
         <div className="sellio-legal-container sellio-legal-footer__bottom">

@@ -175,7 +175,7 @@ const ORGANIZATION = {
   alternateName: ALTERNATE_NAMES,
   url: `${SITE}/`,
   logo: { '@type': 'ImageObject', url: `${SITE}/icons/sellio-pwa-512.png`, width: 512, height: 512 },
-  email: 'sellio@apptelier.sg',
+  email: 'hello@sellio.sg',
   parentOrganization: { '@type': 'Organization', name: 'Apptelier', url: 'https://apptelier.sg/' },
   sameAs: [PLAY_STORE_URL, ...SOCIAL_PROFILES],
 };

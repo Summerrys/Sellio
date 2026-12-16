@@ -82,4 +82,4 @@ logins? Move up to a business plan from your shop. Your first business plan star
 
 ## Need help?
 
-Email [sellio@apptelier.sg](mailto:sellio@apptelier.sg).
+Email [hello@sellio.sg](mailto:hello@sellio.sg).

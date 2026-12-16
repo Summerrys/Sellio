@@ -297,7 +297,7 @@ try {
   invokeReply = () => ({ ok: false, code: 'failed' });
   await click(deleteButton());
   await wait(20);
-  assert.deepEqual(globalThis.toastErrors, ["We couldn't finish deleting it, and Sellio has been told. Please try again later, or email sellio@apptelier.sg."]);
+  assert.deepEqual(globalThis.toastErrors, ["We couldn't finish deleting it, and Sellio has been told. Please try again later, or email hello@sellio.sg."]);
   assert.ok(deleteButton(), 'Stays on the confirmation after a failure');
   reset();
   invokeReply = () => ({ ok: true, kind: 'deleted' });
@@ -339,7 +339,7 @@ try {
   assert.ok(webClosed, 'The website shows the closed account');
   assert.match(webClosed.textContent, /verify this Google address by email: the link in that email takes you to your choices\. You can also sign in with your phone number and password\./);
   assert.equal(webClosed.querySelector('a[href="/Join"]')?.textContent, 'Verify my email', 'The way to a verification email (whose link opens the choices)');
-  assert.ok(webClosed.querySelector('a[href="mailto:sellio@apptelier.sg"]'));
+  assert.ok(webClosed.querySelector('a[href="mailto:hello@sellio.sg"]'));
   assert.deepEqual(globalThis.toastErrors, []);
   assert.equal(win.location.hash, '', 'The error is taken out of the address');
   await act(async () => secondRoot.unmount());

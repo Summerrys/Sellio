@@ -42,4 +42,4 @@ Anyone can open a free shop. Tap **Me → Start selling**, or see
 
 ## Need help?
 
-Email [sellio@apptelier.sg](mailto:sellio@apptelier.sg).
+Email [hello@sellio.sg](mailto:hello@sellio.sg).

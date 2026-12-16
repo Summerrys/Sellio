@@ -118,7 +118,7 @@ try {
   for (const platform of ['android', 'ios', false]) {
     inApp(platform);
     view = await render(React.createElement(PlanFeatureNotice, { feature: 'pos', personal: false }));
-    assert.match(view.textContent, /Email sellio@apptelier\.sg to change your plan/);
+    assert.match(view.textContent, /Email hello@sellio\.sg to change your plan/);
     view = await render(React.createElement(PlanFeatureNotice, { feature: 'pos', personal: true }));
     assert.match(view.textContent, /It comes with a business plan\. Plans are managed on the Sellio website\./, 'no way to buy here: where plans are managed');
     assert.equal(view.textContent.includes('coming soon'), false);
