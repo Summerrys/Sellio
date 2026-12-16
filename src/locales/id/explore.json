@@ -754,5 +754,17 @@
   "That isn’t a referral code. Check it and try again.": "Itu bukan kode referal. Periksa lalu coba lagi.",
   "This device or browser can’t open the camera.": "Perangkat atau browser ini tidak bisa membuka kamera.",
   "Sellio isn’t allowed to use the camera. Turn on camera access for Sellio in your phone’s settings.": "Sellio tidak diizinkan memakai kamera. Aktifkan akses kamera untuk Sellio di pengaturan ponsel Anda.",
-  "This page isn’t allowed to use the camera. Allow camera access for this site in your browser.": "Halaman ini tidak diizinkan memakai kamera. Izinkan akses kamera untuk situs ini di browser Anda."
+  "This page isn’t allowed to use the camera. Allow camera access for this site in your browser.": "Halaman ini tidak diizinkan memakai kamera. Izinkan akses kamera untuk situs ini di browser Anda.",
+  "This app": "Aplikasi ini",
+  "New app": "Aplikasi baru",
+  "Sellio has a new app": "Sellio punya aplikasi baru",
+  "Same Sellio, same account.": "Sellio yang sama, akun yang sama.",
+  "Install the new app": "Instal aplikasi baru",
+  "It’s on Google Play": "Ada di Google Play",
+  "Sign in as you do now": "Masuk seperti biasa",
+  "Your shop, orders and chats are all there": "Toko, pesanan, dan chat Anda semuanya ada di sana",
+  "Delete this app": "Hapus aplikasi ini",
+  "So alerts don’t come twice": "Supaya notifikasi tidak muncul dua kali",
+  "Get the new app": "Dapatkan aplikasi baru",
+  "Later": "Nanti"
 }

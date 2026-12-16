@@ -9,6 +9,7 @@ import {
   ASK_ON_DAY, COMMENT_MAX, FEEDBACK_TOPICS, PLAY_LISTING,
   alreadyAnswered, appDaysSoFar, myPlayListing, noteAnswered, noteAppDay, sendAppFeedback,
 } from '@/lib/appFeedback';
+import { NEW_APP_MOVE_ON, inFirstApp } from '@/lib/newApp';
 
 // "How's Sellio working for you?" (lib/appFeedback.js): asked once in the Android app, on the
 // third separate day someone opens Sellio, at a calm moment: 20 seconds after Sellio opens or
@@ -37,7 +38,7 @@ export function calmMoment() {
 const accountOf = (appUser) => String(appUser?.email || '').trim().toLowerCase();
 
 // settleMs, retryMs and retries: for tests.
-export default function AppRatingPrompt({ settleMs = SETTLE_MS, retryMs = RETRY_MS, retries = RETRIES }) {
+export default function AppRatingPrompt({ settleMs = SETTLE_MS, retryMs = RETRY_MS, retries = RETRIES, moving = NEW_APP_MOVE_ON }) {
   const { appUser } = useAppUser() || {};
   const account = accountOf(appUser);
   const [askedFor, setAskedFor] = useState(null); // the account it's open for ('' signed out)
@@ -51,13 +52,16 @@ export default function AppRatingPrompt({ settleMs = SETTLE_MS, retryMs = RETRY_
     if (shown.current || appDaysSoFar() < ASK_ON_DAY) return;
     const later = () => { if (triesLeft > 0 && !shown.current) timer.current = setTimeout(() => look(triesLeft - 1), retryMs); };
     if (!calmMoment()) { later(); return; }
+    // While people are asked to move (lib/newApp.js), the first app doesn't ask for a rating on
+    // its own Google Play page.
+    if (moving && await inFirstApp()) return;
     const who = accountNow.current;
     if (await alreadyAnswered(who)) return;
     if (shown.current || who !== accountNow.current) return;
     if (!calmMoment()) { later(); return; }
     shown.current = true;
     setAskedFor(who);
-  }, [retryMs]);
+  }, [retryMs, moving]);
 
   const lookSoon = useCallback(() => {
     if (shown.current) return;

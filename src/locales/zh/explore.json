@@ -754,5 +754,17 @@
   "That isn’t a referral code. Check it and try again.": "这不是推荐码。请检查后再试。",
   "This device or browser can’t open the camera.": "此设备或浏览器无法打开相机。",
   "Sellio isn’t allowed to use the camera. Turn on camera access for Sellio in your phone’s settings.": "Sellio 没有使用相机的权限。请在手机设置中为 Sellio 开启相机权限。",
-  "This page isn’t allowed to use the camera. Allow camera access for this site in your browser.": "此页面没有使用相机的权限。请在浏览器中允许此网站使用相机。"
+  "This page isn’t allowed to use the camera. Allow camera access for this site in your browser.": "此页面没有使用相机的权限。请在浏览器中允许此网站使用相机。",
+  "This app": "这个应用",
+  "New app": "新应用",
+  "Sellio has a new app": "Sellio 推出了新应用",
+  "Same Sellio, same account.": "同样的 Sellio，同一个账号。",
+  "Install the new app": "安装新应用",
+  "It’s on Google Play": "可在 Google Play 下载",
+  "Sign in as you do now": "像平时一样登录",
+  "Your shop, orders and chats are all there": "您的店铺、订单和聊天都还在",
+  "Delete this app": "删除这个应用",
+  "So alerts don’t come twice": "以免收到重复的提醒",
+  "Get the new app": "获取新应用",
+  "Later": "稍后"
 }

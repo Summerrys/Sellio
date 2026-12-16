@@ -19,6 +19,7 @@ import { startLaunch } from '@/lib/appLaunch';
 import { appPlatform, isNativeApp as inSellioApp } from '@/lib/nativeApp';
 import { alertsKind } from '@/lib/pushAlerts';
 import PushPrompt from '@/components/notifications/PushPrompt';
+import { NEW_APP_MOVE_ON } from '@/lib/newApp';
 import OfflineKeeper from '@/components/ui-custom/OfflineKeeper';
 import PresencePing from '@/components/chat/PresencePing';
 import ConnectionStatus from '@/components/ui-custom/ConnectionStatus';
@@ -52,6 +53,7 @@ const AppFeedbackInbox = lazy(() => import('@/components/feedback/AppFeedbackInb
 const CoinsAdmin = lazy(() => import('@/components/admin/CoinsAdmin'));
 const DeletionsAdmin = lazy(() => import('@/components/admin/DeletionsAdmin'));
 const AppRatingPrompt = lazy(() => import('@/components/feedback/AppRatingPrompt'));
+const NewAppPrompt = lazy(() => import('@/components/feedback/NewAppPrompt'));
 const Refer = lazy(() => import('./pages/Refer'));
 const ReferralInvite = lazy(() => import('./pages/ReferralInvite'));
 const DistributorTerms = lazy(() => import('./pages/DistributorTerms'));
@@ -253,6 +255,8 @@ function App() {
         {/* "How's Sellio working for you?": once, on the third day someone opens the Android app
             (src/lib/appFeedback.js). Admin → Feedback (/admin/feedback) reads the answers. */}
         {appPlatform() === 'android' && <Suspense fallback={null}><AppRatingPrompt /></Suspense>}
+        {/* "Sellio has a new app": in the first Android app only, once the move is on (src/lib/newApp.js). */}
+        {appPlatform() === 'android' && NEW_APP_MOVE_ON && <Suspense fallback={null}><NewAppPrompt /></Suspense>}
         <LaunchSplash />
         </AppRefreshProvider>
       </QueryClientProvider>
