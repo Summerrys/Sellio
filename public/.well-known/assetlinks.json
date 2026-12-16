@@ -20,7 +20,9 @@
       "namespace": "android_app",
       "package_name": "sg.sellio.app",
       "sha256_cert_fingerprints": [
+        "2C:E7:26:F3:8F:A0:AC:22:9D:D1:3F:D9:4C:BB:01:E6:18:10:BD:0D:0B:F5:E0:CC:D1:39:95:5C:70:A5:B2:53",
         "B7:80:C2:03:8D:C1:10:2C:9B:64:AC:7D:CE:ED:1D:E4:9E:54:3E:18:2D:38:96:4B:5D:E8:71:8F:4B:2D:90:19",
+        "D6:0A:B2:6B:BF:BD:4F:85:D9:26:AD:2D:E9:69:0E:FA:6A:06:32:D6:05:BE:60:84:C7:B9:15:C8:BF:56:99:B4",
         "84:B1:89:DB:23:F3:29:2A:F7:7B:AA:30:4B:07:BB:98:E9:F0:FA:91:A9:6A:AD:F5:80:2B:0D:09:34:67:76:D7"
       ]
     }

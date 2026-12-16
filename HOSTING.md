@@ -62,8 +62,11 @@ Cloudflare runs it (Cloudflare sets `CF_PAGES=1`; see `scripts/pages-output.mjs`
    - `/store/<a shop's link>` shows the shop.
    - `/.well-known/assetlinks.json` shows both Android apps' details: the first app's package
      and `sg.sellio.app` (SELLIO PTE. LTD.'s listing, 16 Dec 2026), each with its Play app
-     signing and upload key fingerprints. Each app needs this file on sellio.sg to open sign-in
-     and invite links.
+     signing and upload key fingerprints. `sg.sellio.app` is a new app, so Play signs it with
+     quantum-ready keys: it lists all three (the classical key Android 16 and lower see, which
+     is the one in Play Console's own Digital Asset Links snippet; the newer classical key; the
+     post-quantum key), as Play Console's help asks. Each app needs this file on sellio.sg to
+     open sign-in and invite links.
 
 ## Moving the domains
 
