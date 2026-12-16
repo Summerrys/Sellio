@@ -224,7 +224,6 @@ def page(t):
 WELCOME_PAGE = '#fdf6f2'
 WELCOME_GLOW = 'radial-gradient(ellipse at top left,#faeee6 0%,#fdf6f2 30%,#ffffff 60%,#fdf4f0 100%)'
 HEAD_INK = '#1e293b'
-BRAND_PINK = '#e0449a'
 CARD_LINE = '#e2e8f0'
 PLAY = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app'
 WHATSAPP = '+65 8962 7927'   # src/lib/plans.js SELLIO_WHATSAPP
@@ -485,7 +484,7 @@ def welcome_page(kind, lang='en', paid=False):
     cards = '\n'.join(welcome_card(c, w, text) for c, w in zip(WELCOME_CARDS[kind], t['cards']))
     intro = t['intro_paid'] if paid and 'intro_paid' in t else t['intro']
     preheader = t['preheader_paid'] if paid and 'preheader_paid' in t else t['preheader']
-    h1 = words['h1'].replace('{sellio}', f'<span style="color:{BRAND_PINK};">Sellio</span>')
+    h1 = words['h1'].replace('{sellio}', brand_sellio())
     why = words['why'].replace('{why}', t['why'])
     return f'''<!DOCTYPE html>
 <html lang="{WELCOME_LANGS[lang]}">
@@ -556,10 +555,11 @@ NEW_APP_TEXT = {
 }
 
 
-# "Sellio" in the brand's gradient (Alvin, 16 Dec 2026), the app's own (.join-stall-brand in index.css:
-# #fb923c, #e0449a at 55%, #8b5cf6). Mail apps can't be relied on to draw gradient text (Gmail's
-# support for background-clip is partial, and a miss would leave the word invisible), so each
-# letter takes the gradient's colour at its middle: the same in every mail app.
+# "Sellio" in the brand's gradient in every headline, the welcome emails' too (Alvin, 16 Dec
+# 2026): the app's own (.join-stall-brand in index.css: #fb923c, #e0449a at 55%, #8b5cf6). Mail
+# apps can't be relied on to draw gradient text (Gmail's support for background-clip is partial,
+# and a miss would leave the word invisible), so each letter takes the gradient's colour at its
+# middle: the same in every mail app.
 BRAND_STOPS = [(0.0, (0xfb, 0x92, 0x3c)), (0.55, (0xe0, 0x44, 0x9a)), (1.0, (0x8b, 0x5c, 0xf6))]
 SELLIO_ADVANCES = [0.63, 0.58, 0.27, 0.27, 0.27, 0.60]   # each letter's width in a bold sans, in em
 
