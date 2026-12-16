@@ -17,8 +17,11 @@ grep -E "^(package|sdkVersion|targetSdkVersion|application-label|uses-permission
 if [ -n "$EXPECTED_SHA1" ] && grep -q "networkSecurityConfig" "$MANIFEST"; then
   echo "::error::The signed build has a network security config: plain http is for debug builds only."; exit 1
 fi
-grep -q "^package: name='com.base6985959ce9aaceadb8b7cc41.app' versionCode='${SELLIO_VERSION_CODE}' versionName='2.0'" "$BADGING" \
-  || { echo "::error::Unexpected package name or version (expected com.base6985959ce9aaceadb8b7cc41.app, ${SELLIO_VERSION_CODE}, 2.0)"; exit 1; }
+# PKG: the package this build makes (android.yml): com.base6985959ce9aaceadb8b7cc41.app, or
+# sg.sellio.app for the new Google Play listing's build.
+EXPECTED_PKG="${PKG:-com.base6985959ce9aaceadb8b7cc41.app}"
+grep -q "^package: name='${EXPECTED_PKG}' versionCode='${SELLIO_VERSION_CODE}' versionName='2.0'" "$BADGING" \
+  || { echo "::error::Unexpected package name or version (expected ${EXPECTED_PKG}, ${SELLIO_VERSION_CODE}, 2.0)"; exit 1; }
 python3 - "$MANIFEST" <<'PY'
 import re, sys
 lines = open(sys.argv[1]).read().splitlines()

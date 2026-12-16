@@ -7,7 +7,7 @@ import { STAR_WORDS } from '@/lib/ratings';
 import { openOutside } from '@/lib/nativeApp';
 import {
   ASK_ON_DAY, COMMENT_MAX, FEEDBACK_TOPICS, PLAY_LISTING,
-  alreadyAnswered, appDaysSoFar, noteAnswered, noteAppDay, sendAppFeedback,
+  alreadyAnswered, appDaysSoFar, myPlayListing, noteAnswered, noteAppDay, sendAppFeedback,
 } from '@/lib/appFeedback';
 
 // "How's Sellio working for you?" (lib/appFeedback.js): asked once in the Android app, on the
@@ -146,6 +146,13 @@ export function AppRatingSheet({ open, account = '', onClose, preview = false })
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const answered = useRef(false);
+  // The Play listing of the app this runs in (sg.sellio.app rates itself, not the first app).
+  const [listing, setListing] = useState(PLAY_LISTING);
+  useEffect(() => {
+    let live = true;
+    myPlayListing().then((url) => { if (live) setListing(url); });
+    return () => { live = false; };
+  }, []);
 
   // The answer, sent once (a failed Send feedback can be sent again).
   const answer = useCallback((what) => {
@@ -188,7 +195,7 @@ export function AppRatingSheet({ open, account = '', onClose, preview = false })
 
   const rateOnPlay = () => {
     answerQuietly({ outcome: 'rated', stars: 5, openedPlay: true });
-    openOutside(PLAY_LISTING);
+    openOutside(listing);
     onClose();
   };
 

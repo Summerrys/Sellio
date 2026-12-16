@@ -39,10 +39,12 @@ const mocks = {
   toast: 'export const toast = Object.assign(() => {}, { error() {}, success(m) { (globalThis.toasts ||= []).push(m); } }); export const Toaster = () => null;',
   shared: "export const BOTTOM_INSET = '0px'; export const timeAgo = () => '5 min ago';",
   tabbar: "export default function TabBar() { return null; } export const TAB_BAR_SPACE = '80px';",
+  // The phone's report of the app it is (its package name): globalThis.appInfo, set per check.
+  capapp: "export const App = { getInfo: async () => { if (!globalThis.appInfo) throw new Error('not available'); return globalThis.appInfo; } };",
 };
 const plugin = { name: 'app-feedback-fixtures', setup(builder) {
   for (const [filter, key] of [[/supabaseClient$/, 'clients'], [/AppUserContext$/, 'profile'], [/^sonner$/, 'toast'],
-    [/(^|\/)shared$/, 'shared'], [/ExploreTabBar$/, 'tabbar']]) {
+    [/(^|\/)shared$/, 'shared'], [/ExploreTabBar$/, 'tabbar'], [/^@capacitor\/app$/, 'capapp']]) {
     builder.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));
   }
   builder.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'js', contents: mocks[args.path], resolveDir: process.cwd() }));
@@ -268,6 +270,34 @@ try {
   assert.deepEqual(done().accounts, ['mei@bakes.sg']);
   await close();
   passed('5 stars: Rate on Google Play opens Sellio’s Play listing, and the 5 stars are kept for Sellio too');
+
+  // Two Android apps (16 Dec 2026): each one sends 5-star raters to its own Play listing.
+  const oldListing = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app';
+  const newListing = 'https://play.google.com/store/apps/details?id=sg.sellio.app';
+  assert.equal(feedback.playListingFor('sg.sellio.app'), newListing);
+  assert.equal(feedback.playListingFor('com.base6985959ce9aaceadb8b7cc41.app'), oldListing);
+  assert.equal(feedback.playListingFor('com.example.other'), oldListing, 'an unknown package: the first listing');
+  assert.equal(feedback.playListingFor(undefined), oldListing);
+  globalThis.appInfo = { id: 'sg.sellio.app', version: '2.0', build: '400' };
+  assert.equal(await feedback.myPlayListing(), oldListing, 'on the website: the first listing, whatever is asked');
+  win.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' };
+  try {
+    assert.equal(await feedback.myPlayListing(), newListing, 'in the sg.sellio.app app: its own listing');
+    globalThis.appInfo = { id: 'com.base6985959ce9aaceadb8b7cc41.app', version: '2.0', build: '400' };
+    assert.equal(await feedback.myPlayListing(), oldListing, 'in the first app: its own listing');
+    globalThis.appInfo = null;
+    assert.equal(await feedback.myPlayListing(), oldListing, "the phone can't be asked: the first listing");
+    win.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
+    globalThis.appInfo = { id: 'sg.sellio.app', version: '2.0', build: '1' };
+    assert.equal(await feedback.myPlayListing(), oldListing, 'the iPhone app (same bundle id) is not a Play app');
+  } finally {
+    delete win.Capacitor;
+    globalThis.appInfo = null;
+  }
+  const promptCode = await readFile(path.join(process.cwd(), 'src/components/feedback/AppRatingPrompt.jsx'), 'utf8');
+  assert.match(promptCode, /myPlayListing\(\)\.then\(\(url\) => \{ if \(live\) setListing\(url\); \}\)/);
+  assert.match(promptCode, /openOutside\(listing\);/);
+  passed('each Android app sends 5-star raters to its own Google Play listing (sg.sellio.app or the first one)');
 
   localStorage.clear(); useServer(); closed = 0; opened.length = 0;
   close = await show(sheet('mei@bakes.sg'));

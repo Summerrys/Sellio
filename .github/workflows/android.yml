@@ -10,6 +10,9 @@ name: Android app
 # - With the four upload-key secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD): also the signed AAB for Google Play and a
 #   signed APK.
+# - With those, once google-services.json has the Android app sg.sellio.app: the same signed
+#   AAB and APK with the package name sg.sellio.app, for SELLIO PTE. LTD.'s new Google Play
+#   listing (the "sellio-sg-android-release-<code>" download).
 # - With GOOGLE_SERVICES_JSON_BASE64 (google-services.json from the Firebase project, in
 #   base64): push alerts (src/lib/pushNotifications.js); without it the app builds without them.
 # The version code is 99 + this workflow's run number, so it goes up with every build
@@ -170,6 +173,70 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+      # sg.sellio.app: the same app for SELLIO PTE. LTD.'s new Google Play listing (Alvin, 16 Dec
+      # 2026), signed with the same upload key. Only the package name differs: this runner's copy
+      # of build.gradle gets applicationId sg.sellio.app after the web build, so the app carries
+      # the committed files' live-update fingerprint and both apps take the same live updates. It
+      # waits until google-services.json (GOOGLE_SERVICES_JSON_BASE64) has the Android app
+      # sg.sellio.app, so the new app never ships without push alerts.
+      - name: Is sg.sellio.app in google-services.json?
+        id: sg
+        if: steps.key.outputs.signed == 'true'
+        run: |
+          if [ -f android/app/google-services.json ] && python3 - android/app/google-services.json <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          apps = [((c.get('client_info') or {}).get('android_client_info') or {}).get('package_name') for c in data.get('client') or []]
+          sys.exit(0 if 'sg.sellio.app' in apps else 1)
+          PY
+          then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No sg.sellio.app build yet: add the Android app sg.sellio.app in Firebase ($FIREBASE_PROJECT_ID), then update GOOGLE_SERVICES_JSON_BASE64 with the new google-services.json."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: sg.sellio.app signed AAB and APK
+        if: steps.sg.outputs.build == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          GRADLE=android/app/build.gradle
+          FROM='applicationId "com.base6985959ce9aaceadb8b7cc41.app"'
+          [ "$(grep -cF "$FROM" "$GRADLE")" = 1 ] \
+            || { echo "::error::$GRADLE no longer has exactly one line $FROM: update this step."; exit 1; }
+          sed -i 's/applicationId "com\.base6985959ce9aaceadb8b7cc41\.app"/applicationId "sg.sellio.app"/' "$GRADLE"
+          grep -n 'applicationId' "$GRADLE"
+          (cd android && ./gradlew --no-daemon --stacktrace bundleRelease assembleRelease)
+          git checkout -- "$GRADLE"
+          mkdir -p "$RUNNER_TEMP/sg"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/sg/sellio-sg.sellio.app.aab"
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/sg/sellio-sg.sellio.app.apk"
+          cp android/app/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/sg/mapping.txt"
+
+      - name: Check the sg.sellio.app APK and AAB
+        if: steps.sg.outputs.build == 'true'
+        env:
+          PKG: sg.sellio.app
+        run: |
+          bash .github/scripts/android-check-apk.sh "$RUNNER_TEMP/sg/sellio-sg.sellio.app.apk" "$UPLOAD_KEY_SHA1"
+          keytool -printcert -jarfile "$RUNNER_TEMP/sg/sellio-sg.sellio.app.aab" > "$RUNNER_TEMP/sg-aab-cert.txt" 2>&1 || true
+          grep -q "SHA1: $UPLOAD_KEY_SHA1" "$RUNNER_TEMP/sg-aab-cert.txt" \
+            || { echo "::error::The sg.sellio.app AAB isn't signed with the upload key ($UPLOAD_KEY_SHA1)"; exit 1; }
+          echo "The sg.sellio.app AAB is signed with the upload key."
+
+      - uses: actions/upload-artifact@v7
+        if: steps.sg.outputs.build == 'true'
+        with:
+          name: sellio-sg-android-release-${{ env.SELLIO_VERSION_CODE }}
+          path: |
+            ${{ runner.temp }}/sg/sellio-sg.sellio.app.aab
+            ${{ runner.temp }}/sg/sellio-sg.sellio.app.apk
+            ${{ runner.temp }}/sg/mapping.txt
           if-no-files-found: error
 
       - name: Remove the key file

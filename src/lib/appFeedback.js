@@ -12,7 +12,27 @@ import { N_ } from '@/lib/appText';
 // isn't shown to them again: per account when signed in, per phone when not. Sellio's admins read
 // it in Admin → Feedback (/admin/feedback), and each 1–3 star rating alerts their phones.
 
-export const PLAY_LISTING = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app';
+// Sellio's Android apps on Google Play: the first listing (Base44's package name) and SELLIO PTE.
+// LTD.'s own, sg.sellio.app (Dec 2026, built by android.yml from the same code). PLAY_LISTING is
+// the first one: the website's links point there until Alvin moves them to the new listing.
+export const PLAY_PACKAGES = ['com.base6985959ce9aaceadb8b7cc41.app', 'sg.sellio.app'];
+const listingOf = (pkg) => `https://play.google.com/store/apps/details?id=${pkg}`;
+export const PLAY_LISTING = listingOf(PLAY_PACKAGES[0]);
+export const playListingFor = (appId) => (PLAY_PACKAGES.includes(appId) ? listingOf(appId) : PLAY_LISTING);
+
+// The listing of the Android app Sellio is running in, so a 5-star rating lands on that app's
+// page (the phone reports its package name). Anywhere else, or if the phone can't be asked: the
+// first listing.
+export async function myPlayListing() {
+  if (appPlatform() !== 'android') return PLAY_LISTING;
+  try {
+    const { App } = await import('@capacitor/app');
+    const info = await App.getInfo();
+    return playListingFor(info?.id);
+  } catch {
+    return PLAY_LISTING;
+  }
+}
 
 // What could be better, as Sellio's database names them.
 export const FEEDBACK_TOPICS = [
