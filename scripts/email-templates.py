@@ -225,7 +225,7 @@ WELCOME_PAGE = '#fdf6f2'
 WELCOME_GLOW = 'radial-gradient(ellipse at top left,#faeee6 0%,#fdf6f2 30%,#ffffff 60%,#fdf4f0 100%)'
 HEAD_INK = '#1e293b'
 CARD_LINE = '#e2e8f0'
-PLAY = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app'
+PLAY = 'https://play.google.com/store/apps/details?id=sg.sellio.app'   # SELLIO PTE. LTD.'s own listing since 16 Dec 2026
 WHATSAPP = '+65 8962 7927'   # src/lib/plans.js SELLIO_WHATSAPP
 WELCOME_TOP = f'{SITE}/branding/welcome/top.png'   # 1120x542, shown 560 wide
 WELCOME_LANGS = {'en': 'en', 'zh': 'zh-Hans', 'ms': 'ms', 'id': 'id'}
@@ -540,7 +540,7 @@ def welcome_page(kind, lang='en', paid=False):
 # listing. No Google trademark line (Alvin: "too wordy"; Google asks for it only where there's
 # room). The new-app-email function sends it, from supabase/functions/new-app-email/email.ts
 # (written here); {{email}} is filled in when it's sent.
-PLAY_NEW = 'https://play.google.com/store/apps/details?id=sg.sellio.app'
+PLAY_NEW = PLAY
 NEW_APP_DIR = f'{SITE}/branding/new-app'
 NEW_APP_OUT = ROOT / 'supabase' / 'functions' / 'new-app-email' / 'email.ts'
 NEW_APP_TEXT = {

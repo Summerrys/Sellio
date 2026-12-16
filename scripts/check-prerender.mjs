@@ -31,7 +31,7 @@ function jsonLdTypes(html, label) {
 // src/components/landing/landingSchema.js ALTERNATE_NAMES, PLAY_STORE_URL and SOCIAL_PROFILES.
 const ALTERNATE_NAMES = ['Sellio SG', 'sellio.sg'];
 const SAME_AS = [
-  'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app',
+  'https://play.google.com/store/apps/details?id=sg.sellio.app',
   'https://www.facebook.com/sellio.sg',
   'https://www.instagram.com/sellio.sg/',
   'https://www.tiktok.com/@sellio.sg',

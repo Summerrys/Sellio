@@ -6,7 +6,7 @@ and Indonesia: home-baked cakes, meals, crafts, cafés and shops, all in one pla
 ## Browse, no account needed
 
 - Open [sellio.sg/explore](https://sellio.sg/explore) or the
-  [Android app](https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app).
+  [Android app](https://play.google.com/store/apps/details?id=sg.sellio.app).
 - Filter by **Food & drinks**, **Goods**, **Home sellers** or **Merchants**, or search for what
   you want.
 - Tap an item for its photos, price and shop, or open the shop's page to see everything it

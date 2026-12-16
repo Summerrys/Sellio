@@ -512,7 +512,7 @@ try {
       });
       assert.deepEqual(seen, {
         order: true, title: 'Get the Sellio app', line: 'Open your shop in the app. Your code K7PWDZ goes with you.',
-        href: 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app&referrer=ref%3DK7PWDZ', target: '_blank', words: '', alt: 'Get it on Google Play',
+        href: 'https://play.google.com/store/apps/details?id=sg.sellio.app&referrer=ref%3DK7PWDZ', target: '_blank', words: '', alt: 'Get it on Google Play',
         browser: ['or continue on browser below'], legal: PLAY_LEGAL,
       });
       await page.click('a[href="#how-to-sell"]');

@@ -1581,7 +1581,7 @@ const LANDING_DESCRIPTION = "Sellio is a POS, online ordering and marketplace ap
 const SELLIO_SUMMARY = "Sellio is a POS, online ordering and marketplace app in Singapore, Malaysia and Indonesia. Businesses run their counter, kitchen and storefront on it, and anyone can buy new or pre-loved items from shops and home sellers on Sellio Explore.";
 const ORG_ID = `${SITE_URL$1}#organization`;
 const WEBSITE_ID = `${SITE_URL$1}#website`;
-const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app";
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=sg.sellio.app";
 const SOCIAL_LINKS = [
   { name: "Facebook", url: "https://www.facebook.com/sellio.sg" },
   { name: "Instagram", url: "https://www.instagram.com/sellio.sg/" },

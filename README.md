@@ -7,7 +7,7 @@ free shop and list what they make. Businesses run their counter, kitchen and onl
 one place. Shoppers find all of them on Sellio Explore.
 
 [sellio.sg](https://sellio.sg) ·
-[Android app on Google Play](https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app) ·
+[Android app on Google Play](https://play.google.com/store/apps/details?id=sg.sellio.app) ·
 [hello@sellio.sg](mailto:hello@sellio.sg)
 
 ## Who Sellio is for
@@ -99,7 +99,7 @@ Indonesia**.
 
 ## Get the app
 
-- **Android:** [Sellio on Google Play](https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app).
+- **Android:** [Sellio on Google Play](https://play.google.com/store/apps/details?id=sg.sellio.app).
 - **iPhone:** the app is coming. Meanwhile, use [sellio.sg](https://sellio.sg) in Safari;
   you can add it to your Home Screen.
 - **Computer:** [sellio.sg](https://sellio.sg) in any browser.

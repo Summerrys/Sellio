@@ -209,7 +209,7 @@ assert.match(block(html), /<li><a href="\/listing\/p-2">Chive Dumplings<\/a> –
 assert.match(block(html), /<li><strong>Soup of the day \$1 off<\/strong> – S\$4\.00/, 'No photo: no item page to link to');
 assert.match(block(html), /<h3>More items<\/h3><ul><li><strong>&lt;script&gt;alert\(1\)&lt;\/script&gt; Bun<\/strong>/, 'Uncategorised items last; text escaped');
 assert.doesNotMatch(block(html), /<h3>Empty<\/h3>/, 'A category with no items is left out');
-assert.deepEqual(links(html), ['/', '/explore', '/', '/explore', '/listing/p-1', '/listing/p-2', '/store/cafelicious', '/store/xie-lao-ma', '/explore', '/', '/explore', 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app', '/privacy', '/terms']);
+assert.deepEqual(links(html), ['/', '/explore', '/', '/explore', '/listing/p-1', '/listing/p-2', '/store/cafelicious', '/store/xie-lao-ma', '/explore', '/', '/explore', 'https://play.google.com/store/apps/details?id=sg.sellio.app', '/privacy', '/terms']);
 assert.doesNotMatch(html, /91234567|UEN-SECRET|paynow-secret|secret note|javascript:/, 'No phone, payment details, seller notes or unsafe links');
 assert.doesNotMatch(html, /<script>alert/, 'A name can\'t inject a script');
 let graph = graphOf(html);
@@ -219,7 +219,7 @@ assert.deepEqual(graph.map((n) => n['@type']), ['CollectionPage', 'FoodEstablish
 assert.deepEqual(graph[4].alternateName, ['Sellio SG', 'sellio.sg'], 'The site\'s other names');
 assert.deepEqual(graph[5].alternateName, ['Sellio SG', 'sellio.sg'], 'Sellio\'s other names');
 assert.deepEqual(graph[5].sameAs, [
-  'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app',
+  'https://play.google.com/store/apps/details?id=sg.sellio.app',
   'https://www.facebook.com/sellio.sg',
   'https://www.instagram.com/sellio.sg/',
   'https://www.tiktok.com/@sellio.sg',

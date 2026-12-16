@@ -161,7 +161,7 @@ const HIDDEN_ROBOTS = 'noindex, follow';
 const PRIVATE_ROBOTS = 'noindex, nofollow';
 const SHARE_IMAGE = `${SITE}/og/sellio-share.jpg`;
 // Sellio's Android app (src/components/landing/landingSchema.js PLAY_STORE_URL).
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=sg.sellio.app';
 // Sellio's own profiles elsewhere, and its other names (landingSchema.js SOCIAL_PROFILES, ALTERNATE_NAMES).
 const SOCIAL_PROFILES = ['https://www.facebook.com/sellio.sg', 'https://www.instagram.com/sellio.sg/', 'https://www.tiktok.com/@sellio.sg'];
 const ALTERNATE_NAMES = ['Sellio SG', 'sellio.sg'];

@@ -14,15 +14,16 @@ import { N_ } from '@/lib/appText';
 
 // Sellio's Android apps on Google Play: the first listing (Base44's package name) and SELLIO PTE.
 // LTD.'s own, sg.sellio.app (Dec 2026, built by android.yml from the same code). PLAY_LISTING is
-// the first one: the website's links point there until Alvin moves them to the new listing.
+// the new one (Alvin, 16 Dec 2026): the website's links, the invite page's and anywhere that
+// can't tell which app it's in point there. Each app still rates on its own listing.
 export const PLAY_PACKAGES = ['com.base6985959ce9aaceadb8b7cc41.app', 'sg.sellio.app'];
 const listingOf = (pkg) => `https://play.google.com/store/apps/details?id=${pkg}`;
-export const PLAY_LISTING = listingOf(PLAY_PACKAGES[0]);
+export const PLAY_LISTING = listingOf(PLAY_PACKAGES[1]);
 export const playListingFor = (appId) => (PLAY_PACKAGES.includes(appId) ? listingOf(appId) : PLAY_LISTING);
 
 // The listing of the Android app Sellio is running in, so a 5-star rating lands on that app's
 // page (the phone reports its package name). Anywhere else, or if the phone can't be asked: the
-// first listing.
+// new listing.
 export async function myPlayListing() {
   if (appPlatform() !== 'android') return PLAY_LISTING;
   try {

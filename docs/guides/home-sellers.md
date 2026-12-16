@@ -22,7 +22,7 @@ It suits home bakers and cooks, crafters, and small brands that sell from home.
 ## Set up your shop in about 5 minutes
 
 1. **Create an account** at [sellio.sg](https://sellio.sg) or in the
-   [Android app](https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app)
+   [Android app](https://play.google.com/store/apps/details?id=sg.sellio.app)
    with your phone number, email or Google.
 2. **Choose "Sell from home"** (marked Free). Already browsing Explore? Tap **Me → Start
    selling**.

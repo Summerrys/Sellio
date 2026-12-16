@@ -17,7 +17,7 @@ export const SELLIO_SUMMARY = 'Sellio is a POS, online ordering and marketplace 
 const ORG_ID = `${SITE_URL}#organization`;
 const WEBSITE_ID = `${SITE_URL}#website`;
 // Sellio's Android app on Google Play (the listing kept from Base44's build).
-export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app';
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=sg.sellio.app';
 // Sellio's own profiles elsewhere, which tell search engines and AI assistants which Sellio this is
 // (public/_worker.js lists the same). The footer links them under "Follow Sellio".
 export const SOCIAL_LINKS = [

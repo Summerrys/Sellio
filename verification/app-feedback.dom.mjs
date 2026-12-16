@@ -261,7 +261,7 @@ try {
   await click(buttonNamed('Rate on Google Play'));
   await settle();
   assert.deepEqual(opened, [feedback.PLAY_LISTING]);
-  assert.equal(feedback.PLAY_LISTING, 'https://play.google.com/store/apps/details?id=com.base6985959ce9aaceadb8b7cc41.app');
+  assert.equal(feedback.PLAY_LISTING, 'https://play.google.com/store/apps/details?id=sg.sellio.app', 'the new listing (16 Dec 2026)');
   assert.equal(closed, 1);
   const five = submits()[0].args;
   assert.equal(five.p_outcome, 'rated');
@@ -276,20 +276,20 @@ try {
   const newListing = 'https://play.google.com/store/apps/details?id=sg.sellio.app';
   assert.equal(feedback.playListingFor('sg.sellio.app'), newListing);
   assert.equal(feedback.playListingFor('com.base6985959ce9aaceadb8b7cc41.app'), oldListing);
-  assert.equal(feedback.playListingFor('com.example.other'), oldListing, 'an unknown package: the first listing');
-  assert.equal(feedback.playListingFor(undefined), oldListing);
+  assert.equal(feedback.playListingFor('com.example.other'), newListing, 'an unknown package: the new listing');
+  assert.equal(feedback.playListingFor(undefined), newListing);
   globalThis.appInfo = { id: 'sg.sellio.app', version: '2.0', build: '400' };
-  assert.equal(await feedback.myPlayListing(), oldListing, 'on the website: the first listing, whatever is asked');
+  assert.equal(await feedback.myPlayListing(), newListing, 'on the website: the new listing, whatever is asked');
   win.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' };
   try {
     assert.equal(await feedback.myPlayListing(), newListing, 'in the sg.sellio.app app: its own listing');
     globalThis.appInfo = { id: 'com.base6985959ce9aaceadb8b7cc41.app', version: '2.0', build: '400' };
     assert.equal(await feedback.myPlayListing(), oldListing, 'in the first app: its own listing');
     globalThis.appInfo = null;
-    assert.equal(await feedback.myPlayListing(), oldListing, "the phone can't be asked: the first listing");
+    assert.equal(await feedback.myPlayListing(), newListing, "the phone can't be asked: the new listing");
     win.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
     globalThis.appInfo = { id: 'sg.sellio.app', version: '2.0', build: '1' };
-    assert.equal(await feedback.myPlayListing(), oldListing, 'the iPhone app (same bundle id) is not a Play app');
+    assert.equal(await feedback.myPlayListing(), newListing, 'the iPhone app (same bundle id) is not a Play app');
   } finally {
     delete win.Capacitor;
     globalThis.appInfo = null;
