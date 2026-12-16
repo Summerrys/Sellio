@@ -33,6 +33,7 @@ const LandingPage = lazy(() => import('@/components/landing/LandingPage'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Terms = lazy(() => import('./pages/Terms'));
 const AccountDeletion = lazy(() => import('./pages/AccountDeletion'));
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 // A courier's one-time delivery page (sellio.sg/courier/…): public, no account.
 const CourierHandover = lazy(() => import('./pages/CourierHandover'));
 const UserManagement = lazy(() => import('./pages/UserManagement'));
@@ -52,6 +53,7 @@ const ShopRatings = lazy(() => import('@/components/ratings/ShopRatingsPage'));
 const AppFeedbackInbox = lazy(() => import('@/components/feedback/AppFeedbackInbox'));
 const CoinsAdmin = lazy(() => import('@/components/admin/CoinsAdmin'));
 const DeletionsAdmin = lazy(() => import('@/components/admin/DeletionsAdmin'));
+const AnnouncementsAdmin = lazy(() => import('@/components/admin/AnnouncementsAdmin'));
 const AppRatingPrompt = lazy(() => import('@/components/feedback/AppRatingPrompt'));
 const NewAppPrompt = lazy(() => import('@/components/feedback/NewAppPrompt'));
 const Refer = lazy(() => import('./pages/Refer'));
@@ -201,6 +203,8 @@ const AuthenticatedApp = () => {
         <Route path="/admin/coins" element={<LayoutWrapper currentPageName="Explore"><CoinsAdmin /></LayoutWrapper>} />
         {/* Admin → Deletion requests: delete now, restore, leftover files (components/admin/DeletionsAdmin.jsx). */}
         <Route path="/admin/deletions" element={<LayoutWrapper currentPageName="Explore"><DeletionsAdmin /></LayoutWrapper>} />
+        {/* Admin → Announcements: offers and news to Sellio's people (components/admin/AnnouncementsAdmin.jsx). */}
+        <Route path="/admin/announcements" element={<LayoutWrapper currentPageName="Explore"><AnnouncementsAdmin /></LayoutWrapper>} />
         <Route path="/refer" element={<LayoutWrapper currentPageName="Explore"><Refer /></LayoutWrapper>} />
         <Route path="/store/:tenantSlug" element={<Storefront />} />
         <Route path="/order/:tenantSlug/:tableId" element={<Storefront />} />
@@ -230,6 +234,8 @@ function App() {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/delete-account" element={<AccountDeletion />} />
+              {/* An announcement email's unsubscribe link (pages/Unsubscribe.jsx): no sign-in. */}
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/r/:code" element={<ReferralInvite />} />
               <Route path="/courier/:link" element={<CourierHandover />} />
               <Route path="/distributor-terms" element={<DistributorTerms />} />

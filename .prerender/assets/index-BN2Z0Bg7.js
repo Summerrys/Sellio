@@ -3009,7 +3009,20 @@ const shop = {
   "The outlet couldn’t be added. Any charge was refunded.": "无法新增分店，已扣的款项已退还。",
   "The main outlet can’t be removed.": "总店无法移除。",
   "That outlet wasn’t found.": "找不到这间分店。",
-  "You’re offline. Connect and try again.": "您已离线，请连接网络后重试。"
+  "You’re offline. Connect and try again.": "您已离线，请连接网络后重试。",
+  "Offers & news": "优惠和消息",
+  "Deals, new shops and Sellio news. At most one every 3 days.": "优惠、新店和 Sellio 消息。每 3 天最多一条。",
+  "You’re unsubscribed": "您已取消订阅",
+  "Offers & news is back on": "优惠和消息已重新开启",
+  "{email} won’t get offers and news from Sellio any more.": "{email} 将不再收到 Sellio 的优惠和消息。",
+  "{email} will get offers and news again, at most one every 3 days.": "{email} 将重新收到优惠和消息，每 3 天最多一条。",
+  "Emails about your account and orders still come.": "有关您的账号和订单的邮件仍会照常发送。",
+  "Changed your mind?": "改变主意了？",
+  "Turn them back on": "重新开启",
+  "Turn them off again": "再次关闭",
+  "You can turn them on or off any time in your Sellio account’s Preferences.": "您可以随时在 Sellio 账号的偏好设置中开启或关闭。",
+  "This link isn’t working": "此链接无法使用",
+  "Couldn’t reach Sellio. Check the internet and try again.": "无法连接 Sellio。请检查网络后重试。"
 };
 const All = "全部";
 const Goods = "商品";
@@ -3898,7 +3911,8 @@ const explore = {
   "Delete this app": "删除这个应用",
   "So alerts don’t come twice": "以免收到重复的提醒",
   "Get the new app": "获取新应用",
-  Later
+  Later,
+  "Offers and news to Sellio’s people": "给 Sellio 用户的优惠和消息"
 };
 const GROUPS = { signup, shop, explore };
 export {

@@ -690,9 +690,87 @@ def write_new_app():
     print('wrote', NEW_APP_OUT.relative_to(ROOT), '-', len(emails), 'new-app email(s)')
 
 
+# Admin → Announcements (Alvin, 17 Dec 2026): an announcement that goes by email, from
+# supabase/functions/announce-email/email.ts (written here). The welcome emails' look: the stall on
+# the card's top edge, "Offers & news" over the admin's title, their message, the orange button
+# to the page it opens, and the footer with the unsubscribe link (also in the List-Unsubscribe
+# header). In English. Filled in when it's sent: {{title}}, {{message}}, {{button_link}},
+# {{unsubscribe_link}} and {{email}}.
+ANNOUNCE_OUT = ROOT / 'supabase' / 'functions' / 'announce-email' / 'email.ts'
+ANNOUNCE_TEXT = {
+    'eyebrow': 'Offers &amp; news',
+    'button': 'Open Sellio',
+    'why': 'You’re getting this because you have a Sellio account with {{email}} and Offers &amp; news is on.',
+    'stop': 'Don’t want these?',
+    'unsubscribe': 'Unsubscribe',
+}
+
+
+def announce_page():
+    words, t = WELCOME_TEXT['en'], ANNOUNCE_TEXT
+    text = f'font-family:{FONT};'
+    unsubscribe = f'<a href="{{{{unsubscribe_link}}}}" target="_blank" style="color:{FOOTER_LINK};text-decoration:underline;">{t['unsubscribe']}</a>'
+    return f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{{{title}}}}</title>
+</head>
+<body style="margin:0;padding:0;background-color:{WELCOME_PAGE};{text}-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{{{{message}}}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{WELCOME_PAGE}" style="background-color:{WELCOME_PAGE};background-image:{WELCOME_GLOW};">
+<tr><td align="center" style="padding:32px 14px 40px 14px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:560px;background-color:#ffffff;border-radius:24px;border-collapse:separate;box-shadow:0 18px 40px -22px rgba(15,23,42,0.35);">
+<tr><td style="padding:0;border-radius:24px 24px 0 0;">
+<a href="{{{{button_link}}}}" target="_blank" style="text-decoration:none;"><img src="{WELCOME_TOP}" width="560" alt="Sellio" style="display:block;width:100%;max-width:560px;height:auto;border:0;outline:none;border-radius:24px 24px 0 0;{text}font-size:18px;font-weight:700;color:{HEAD_INK};"></a>
+</td></tr>
+<tr><td align="center" style="padding:6px 26px 0 26px;">
+<p style="margin:0 0 8px 0;{text}font-size:12px;line-height:16px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:{BAR_SOLID};">{t['eyebrow']}</p>
+<h1 style="margin:0;{text}font-size:26px;line-height:33px;font-weight:800;letter-spacing:-0.3px;color:{HEAD_INK};">{{{{title}}}}</h1>
+<p style="margin:10px 0 0 0;{text}font-size:16px;line-height:24px;color:{BODY};">{{{{message}}}}</p>
+</td></tr>
+<tr><td align="center" style="padding:22px 20px 32px 20px;">
+{action({'link': '{{button_link}}', 'button': t['button']}, text)}
+</td></tr>
+<tr><td style="padding:16px 28px 22px 28px;border-top:1px solid {LINE};">
+<p style="margin:0;{text}font-size:11px;line-height:18px;color:{MUTED};text-align:center;">{t['why']}<br>{t['stop']} {unsubscribe}<br>{words['sent']}<br>{words['help']} <a href="mailto:{SUPPORT}" style="color:{FOOTER_LINK};text-decoration:none;">{SUPPORT}</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+'''
+
+
+def announce_text():
+    """The announcement email's plain-text part: the same words, for mail apps that show no HTML."""
+    words, t = WELCOME_TEXT['en'], ANNOUNCE_TEXT
+    lines = ['{{title}}', '', '{{message}}', '', f"{plain(t['button'])}: {{{{button_link}}}}", '', '--',
+             plain(t['why']), f"{plain(t['stop'])} {plain(t['unsubscribe'])}: {{{{unsubscribe_link}}}}",
+             plain(words['sent']), f"{plain(words['help'])} {SUPPORT}"]
+    return '\n'.join(lines) + '\n'
+
+
+def write_announce():
+    """supabase/functions/announce-email/email.ts: the announcement email's subject, HTML and plain
+    text, deployed with the function so the email sent is the one tested."""
+    email = {'subject': '{{title}}', 'html': announce_page(), 'text': announce_text()}
+    ANNOUNCE_OUT.parent.mkdir(parents=True, exist_ok=True)
+    ANNOUNCE_OUT.write_text(
+        '// Written by scripts/email-templates.py (write_announce): change the words there, not here.\n'
+        'export const EMAIL: { subject: string; html: string; text: string } = '
+        + json.dumps(email, ensure_ascii=False, indent=1) + ';\n', encoding='utf-8')
+    print('wrote', ANNOUNCE_OUT.relative_to(ROOT), '- the announcement email')
+
+
 def main():
     write_welcome()
     write_new_app()
+    write_announce()
     OUT.mkdir(parents=True, exist_ok=True)
     keep = {t['file'] for t in TEMPLATES} | {t['file'].replace('.html', '.subject.txt') for t in TEMPLATES}
     for old in [*OUT.glob('*.html'), *OUT.glob('*.subject.txt')]:

@@ -5,7 +5,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { Bell, Check, ShoppingBag, AlertTriangle, Users, TrendingUp, Building2, MessageCircle, Star } from 'lucide-react';
+import { Bell, Check, ShoppingBag, AlertTriangle, Users, TrendingUp, Building2, MessageCircle, Star, Megaphone } from 'lucide-react';
 import { useNotifications } from './NotificationProvider';
 import { appTimeAgo } from '@/lib/appDates';
 import { useNavigate } from 'react-router-dom';
@@ -26,6 +26,7 @@ const NOTIFICATION_ICONS = {
   system_announcement: Bell,
   chat_message: MessageCircle,
   new_rating: Star,
+  promotion: Megaphone,
 };
 
 const NOTIFICATION_COLORS = {
@@ -38,7 +39,10 @@ const NOTIFICATION_COLORS = {
   system_announcement: 'text-slate-600 bg-slate-100',
   chat_message: 'text-pink-600 bg-pink-100',
   new_rating: 'text-amber-600 bg-amber-100',
+  promotion: 'text-white',
 };
+// An announcement (Admin → Announcements): Sellio's own colours, as in its preview there.
+const PROMOTION_STYLE = { background: 'linear-gradient(135deg, #f97316 0%, #ec4899 52%, #8b5cf6 100%)' };
 
 export default function NotificationBell() {
   const { t } = useAppText();
@@ -122,7 +126,7 @@ export default function NotificationBell() {
                     style={{ backgroundColor: !notification.is_read ? 'rgb(var(--color-primary) / 0.06)' : undefined }}
                   >
                     <div className="flex gap-3">
-                      <div className={`w-9 h-9 rounded-full ${colorClass} flex items-center justify-center flex-shrink-0`}>
+                      <div className={`w-9 h-9 rounded-full ${colorClass} flex items-center justify-center flex-shrink-0`} style={notification.type === 'promotion' ? PROMOTION_STYLE : undefined}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <div className="flex-1 min-w-0">

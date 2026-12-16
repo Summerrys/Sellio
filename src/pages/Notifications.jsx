@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
-import { Bell, ShoppingBag, AlertTriangle, Users, Search, Check, SlidersHorizontal, X } from 'lucide-react';
+import { Bell, ShoppingBag, AlertTriangle, Users, Search, Check, SlidersHorizontal, X, Megaphone } from 'lucide-react';
 import { formatAppDate } from '@/lib/appDates';
 import { useNavigate } from 'react-router-dom';
 import { useTenant } from '@/components/tenant/TenantContext';
@@ -21,6 +21,7 @@ const NOTIFICATION_ICONS = {
   waiter_acknowledged: Check,
   order_status_changed: ShoppingBag,
   system_announcement: Bell,
+  promotion: Megaphone,
 };
 
 const NOTIFICATION_COLORS = {
@@ -31,7 +32,10 @@ const NOTIFICATION_COLORS = {
   waiter_acknowledged: 'text-green-600 bg-green-100',
   order_status_changed: 'text-purple-600 bg-purple-100',
   system_announcement: 'text-slate-600 bg-slate-100',
+  promotion: 'text-white',
 };
+// An announcement (Admin → Announcements): Sellio's own colours, as in its preview there.
+const PROMOTION_STYLE = { background: 'linear-gradient(135deg, #f97316 0%, #ec4899 52%, #8b5cf6 100%)' };
 
 const TYPE_FILTERS = [
   { value: 'all', label: N_('All types') },
@@ -57,7 +61,7 @@ export default function Notifications() {
   const filteredNotifications = notifications.filter(notification => {
     const matchesSearch = `${notification.title || ''} ${notification.message || ''}`.toLowerCase().includes(query);
     const matchesType = typeFilter === 'all' || (typeFilter === 'system'
-      ? ['system', 'system_announcement'].includes(notification.type)
+      ? ['system', 'system_announcement', 'promotion'].includes(notification.type)
       : notification.type === typeFilter);
     const matchesStatus = statusFilter === 'all' ||
       (statusFilter === 'unread' && !notification.is_read) ||
@@ -207,7 +211,7 @@ export default function Notifications() {
               style={!notification.is_read ? { borderColor: 'rgb(var(--color-primary) / 0.3)', backgroundColor: 'rgb(var(--color-primary) / 0.04)' } : undefined}
             >
               <span className="flex min-w-0 items-start gap-2.5">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${colorClass}`}>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${colorClass}`} style={notification.type === 'promotion' ? PROMOTION_STYLE : undefined}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">

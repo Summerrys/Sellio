@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Coins, Map as MapIcon, UserX, Globe } from 'lucide-react';
+import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Coins, Map as MapIcon, UserX, Globe, Megaphone } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useTenant } from '@/components/tenant/TenantContext';
@@ -238,6 +238,11 @@ export default function ExploreMe() {
               {feedbackLine && (
                 <div className="border-t border-slate-100">
                   <Row to="/admin/feedback" icon={MessageSquareHeart} label={t('App feedback')} detail={feedbackLine} pulse={lowOpen > 0} />
+                </div>
+              )}
+              {sellioAdmin && (
+                <div className="border-t border-slate-100">
+                  <Row to="/admin/announcements" icon={Megaphone} label={t('Announcements')} detail={t('Offers and news to Sellio’s people')} />
                 </div>
               )}
               {sellioAdmin && (

@@ -91,8 +91,9 @@ const push = await import('../src/lib/pushNotifications.js');
 push.startPushNotifications();
 await tick(20);
 
-await check('Start: three channels (Orders, Messages high; Other updates default), tap and token listeners', async () => {
-  assert.deepEqual(channels.map((c) => [c.id, c.importance]), [['orders', 4], ['messages', 4], ['updates', 3]]);
+await check('Start: four channels (Orders, Messages high; Other updates, Offers & news default), tap and token listeners', async () => {
+  assert.deepEqual(channels.map((c) => [c.id, c.importance]), [['orders', 4], ['messages', 4], ['updates', 3], ['offers', 3]]);
+  assert.equal(channels.find((c) => c.id === 'offers').name, 'Offers & news');
   assert.ok(listeners.notificationActionPerformed && listeners.tokenReceived);
   assert.ok(logs.includes('Sellio push: ready'));
 });

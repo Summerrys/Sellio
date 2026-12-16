@@ -35,7 +35,7 @@ const mocks = {
   subscription: 'export const useSubscription = () => globalThis.subscriptionState;',
   clients: [
     'const query = { select() { return query; }, eq() { return query; }, maybeSingle: async () => ({ data: null }) };',
-    'export const getSupabase = async () => ({ from: () => query, auth: { getUser: async () => ({ data: {} }), signOut: async (o) => { globalThis.calls?.push("signOut:" + (o && o.scope)); return { error: null }; } } });',
+    'export const getSupabase = async () => ({ from: () => query, rpc: async (name, args) => (globalThis.rpcHandler ? globalThis.rpcHandler(name, args) : { data: null, error: { code: "PGRST202", message: "Could not find the function" } }), auth: { getUser: async () => ({ data: {} }), signOut: async (o) => { globalThis.calls?.push("signOut:" + (o && o.scope)); return { error: null }; } } });',
     "export const SUPABASE_URL = 'https://project.example.invalid';",
   ].join('\n'),
   profile: 'export const cookieUtils = { clear() {} }; export const useAppUser = () => ({});',
@@ -228,6 +228,54 @@ try {
     delete globalThis.calls;
   }
   passed("Sign Out ends this phone's sign-in, so the sign-in page can't take the person back in");
+
+  // Offers & news (Admin → Announcements, 17 Dec 2026): on unless turned off; turning it off here
+  // saves at once; a failed save puts the switch back. Not shown while the database can't say.
+  {
+    globalThis.tenantState = { tenantId: null, isOwner: false, tenant: null, noStore: true, isLoading: false };
+    globalThis.subscriptionState = { subscription: null, tier: 'starter' };
+    const open = async () => {
+      const host = document.createElement('div'); document.body.appendChild(host);
+      const root = createRoot(host);
+      await act(async () => {
+        root.render(React.createElement(MemoryRouter, null,
+          React.createElement(AccountProfileModal, { open: true, onClose() {}, user, subscription: null })));
+      });
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+      return { host, root, row: () => document.body.querySelector('[data-testid="offers-row"]') };
+    };
+    const close = async ({ host, root }) => { await act(async () => root.unmount()); host.remove(); };
+
+    delete globalThis.rpcHandler;
+    let view = await open();
+    assert.equal(view.row(), null, 'no row while the database has no Offers & news');
+    await close(view);
+
+    const asked = [];
+    let saveFails = false;
+    globalThis.rpcHandler = async (name, args) => {
+      asked.push([name, args]);
+      if (name === 'my_offers') return { data: true, error: null };
+      if (name === 'set_my_offers') return saveFails ? { data: null, error: { message: 'offline' } } : { data: args.p_on, error: null };
+      return { data: null, error: null };
+    };
+    view = await open();
+    assert.ok(view.row(), 'the row once the setting has loaded');
+    assert.match(view.row().textContent, /Offers & news/);
+    assert.match(view.row().textContent, /Deals, new shops and Sellio news\. At most one every 3 days\./);
+    const toggle = () => view.row().querySelector('button[role="switch"]');
+    assert.equal(toggle().getAttribute('aria-checked'), 'true', 'on');
+    await act(async () => { toggle().click(); await new Promise((resolve) => setTimeout(resolve, 20)); });
+    assert.deepEqual(asked.at(-1), ['set_my_offers', { p_on: false }], 'saved off at once');
+    assert.equal(toggle().getAttribute('aria-checked'), 'false');
+    saveFails = true;
+    await act(async () => { toggle().click(); await new Promise((resolve) => setTimeout(resolve, 20)); });
+    assert.deepEqual(asked.at(-1), ['set_my_offers', { p_on: true }]);
+    assert.equal(toggle().getAttribute('aria-checked'), 'false', 'a failed save puts it back');
+    await close(view);
+    delete globalThis.rpcHandler;
+  }
+  passed('Offers & news: on until turned off, saved at once, put back if the save fails, hidden until the database has it');
 
   console.log(passes + ' account-panel checks passed');
 } finally {

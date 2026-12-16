@@ -24,6 +24,7 @@ import { AppLanguageRow } from '@/components/ui-custom/AppLanguageSwitch';
 import { useAppText } from '@/lib/appText';
 import { formatAppDate } from '@/lib/appDates';
 import { useAppUser } from '@/lib/AppUserContext';
+import { myOffers, setMyOffers } from '@/lib/announcements';
 
 // Whether this phone (the Android app, src/lib/pushNotifications.js) or this browser (the
 // website, src/lib/webPush.js) gets alerts, with Turn on while Sellio can still ask. The phone's
@@ -91,6 +92,42 @@ function DeviceAlertsRow({ kind }) {
           {t('Open Settings')}
         </Button>
       )}
+    </div>
+  );
+}
+
+// Offers & news (Admin → Announcements, 17 Dec 2026): on unless turned off here or with an
+// email's unsubscribe link. Off: no announcement at all (none in the app, no alert, no email).
+// Shown once the account's setting has loaded (not while the database can't say).
+function OffersRow() {
+  const { t } = useAppText();
+  const [on, setOn] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let live = true;
+    myOffers().then((value) => { if (live) setOn(value !== false); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  if (on === null) return null;
+  const change = async (checked) => {
+    setOn(checked);
+    setSaving(true);
+    try {
+      await setMyOffers(checked);
+    } catch (err) {
+      setOn(!checked);
+      showError(err, t('Couldn’t save this setting'), { t });
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="flex items-center justify-between gap-3" data-testid="offers-row">
+      <div>
+        <p className="text-sm text-slate-700">{t('Offers & news')}</p>
+        <p className="text-[11px] text-slate-400">{t('Deals, new shops and Sellio news. At most one every 3 days.')}</p>
+      </div>
+      <Switch checked={on} disabled={saving} onCheckedChange={change} aria-label={t('Offers & news')} />
     </div>
   );
 }
@@ -602,6 +639,7 @@ export default function AccountProfileModal({ open, onClose, user, subscription:
               </div>
               <Switch checked={orderAlerts} disabled={savingPrefs} onCheckedChange={handleOrderAlertsToggle} />
             </div>
+            <OffersRow />
             {alertsKind() && <DeviceAlertsRow kind={alertsKind()} />}
             <AppLanguageRow />
           </SectionCard>

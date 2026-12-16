@@ -110,10 +110,13 @@ async function fcmSend(account: ServiceAccount, message: Record<string, unknown>
   return { ok: false, status: res.status, code, message: text.slice(0, 300), gone };
 }
 
-// The Android app's notification channels (src/lib/pushNotifications.js makes them).
-function channelFor(type: string): 'orders' | 'messages' | 'updates' {
+// The Android app's notification channels (src/lib/pushNotifications.js makes them). An
+// announcement (Admin → Announcements) has its own, "Offers & news", so muting offers on a phone
+// never mutes orders or chats.
+function channelFor(type: string): 'orders' | 'messages' | 'updates' | 'offers' {
   if (type === 'new_order' || type === 'order_cancelled' || type === 'order_status_changed') return 'orders';
   if (type === 'chat_message') return 'messages';
+  if (type === 'promotion') return 'offers';
   return 'updates';
 }
 
@@ -212,7 +215,7 @@ Deno.serve(async (req) => {
   const tag = typeof data.order_id === 'string' ? `order:${data.order_id}`
     : typeof data.conversation_id === 'string' ? `chat:${data.conversation_id}`
     : `n:${n.id}`;
-  const urgent = channel !== 'updates';
+  const urgent = channel === 'orders' || channel === 'messages';
   const message = {
     notification: { title: clip(n.title || 'Sellio', 100), body: clip(n.message, 300) },
     data: { notification_id: String(n.id), type, link: safeLink(n.link) },

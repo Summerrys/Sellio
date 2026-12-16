@@ -3009,7 +3009,20 @@ const shop = {
   "The outlet couldn’t be added. Any charge was refunded.": "Cawangan tidak dapat ditambah. Sebarang caj telah dipulangkan.",
   "The main outlet can’t be removed.": "Cawangan utama tidak boleh dibuang.",
   "That outlet wasn’t found.": "Cawangan itu tidak dijumpai.",
-  "You’re offline. Connect and try again.": "Anda di luar talian. Sambung dan cuba lagi."
+  "You’re offline. Connect and try again.": "Anda di luar talian. Sambung dan cuba lagi.",
+  "Offers & news": "Tawaran & berita",
+  "Deals, new shops and Sellio news. At most one every 3 days.": "Tawaran, kedai baharu dan berita Sellio. Paling banyak satu setiap 3 hari.",
+  "You’re unsubscribed": "Anda telah berhenti melanggan",
+  "Offers & news is back on": "Tawaran & berita dihidupkan semula",
+  "{email} won’t get offers and news from Sellio any more.": "{email} tidak akan menerima tawaran dan berita daripada Sellio lagi.",
+  "{email} will get offers and news again, at most one every 3 days.": "{email} akan menerima tawaran dan berita semula, paling banyak satu setiap 3 hari.",
+  "Emails about your account and orders still come.": "E-mel tentang akaun dan pesanan anda masih akan dihantar.",
+  "Changed your mind?": "Ubah fikiran?",
+  "Turn them back on": "Hidupkan semula",
+  "Turn them off again": "Matikan semula",
+  "You can turn them on or off any time in your Sellio account’s Preferences.": "Anda boleh menghidupkan atau mematikannya bila-bila masa dalam Keutamaan akaun Sellio anda.",
+  "This link isn’t working": "Pautan ini tidak berfungsi",
+  "Couldn’t reach Sellio. Check the internet and try again.": "Tidak dapat menghubungi Sellio. Semak internet dan cuba lagi."
 };
 const All = "Semua";
 const Goods = "Barangan";
@@ -3898,7 +3911,8 @@ const explore = {
   "Delete this app": "Padam aplikasi ini",
   "So alerts don’t come twice": "Supaya amaran tidak diterima dua kali",
   "Get the new app": "Dapatkan aplikasi baharu",
-  Later
+  Later,
+  "Offers and news to Sellio’s people": "Tawaran dan berita untuk pengguna Sellio"
 };
 const GROUPS = { signup, shop, explore };
 export {

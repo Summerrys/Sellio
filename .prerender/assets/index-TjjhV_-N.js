@@ -3009,7 +3009,20 @@ const shop = {
   "The outlet couldn’t be added. Any charge was refunded.": "Outlet tidak dapat ditambahkan. Tagihan yang sudah dibayar telah dikembalikan.",
   "The main outlet can’t be removed.": "Outlet utama tidak bisa dihapus.",
   "That outlet wasn’t found.": "Outlet itu tidak ditemukan.",
-  "You’re offline. Connect and try again.": "Anda sedang offline. Sambungkan dan coba lagi."
+  "You’re offline. Connect and try again.": "Anda sedang offline. Sambungkan dan coba lagi.",
+  "Offers & news": "Penawaran & berita",
+  "Deals, new shops and Sellio news. At most one every 3 days.": "Penawaran, toko baru, dan berita Sellio. Paling banyak satu setiap 3 hari.",
+  "You’re unsubscribed": "Anda telah berhenti berlangganan",
+  "Offers & news is back on": "Penawaran & berita aktif kembali",
+  "{email} won’t get offers and news from Sellio any more.": "{email} tidak akan menerima penawaran dan berita dari Sellio lagi.",
+  "{email} will get offers and news again, at most one every 3 days.": "{email} akan menerima penawaran dan berita lagi, paling banyak satu setiap 3 hari.",
+  "Emails about your account and orders still come.": "Email tentang akun dan pesanan Anda tetap dikirim.",
+  "Changed your mind?": "Berubah pikiran?",
+  "Turn them back on": "Aktifkan kembali",
+  "Turn them off again": "Nonaktifkan lagi",
+  "You can turn them on or off any time in your Sellio account’s Preferences.": "Anda bisa mengaktifkan atau menonaktifkannya kapan saja di Preferensi akun Sellio Anda.",
+  "This link isn’t working": "Tautan ini tidak berfungsi",
+  "Couldn’t reach Sellio. Check the internet and try again.": "Tidak dapat terhubung ke Sellio. Periksa internet lalu coba lagi."
 };
 const All = "Semua";
 const Goods = "Barang";
@@ -3898,7 +3911,8 @@ const explore = {
   "Delete this app": "Hapus aplikasi ini",
   "So alerts don’t come twice": "Supaya notifikasi tidak muncul dua kali",
   "Get the new app": "Dapatkan aplikasi baru",
-  Later
+  Later,
+  "Offers and news to Sellio’s people": "Penawaran dan berita untuk pengguna Sellio"
 };
 const GROUPS = { signup, shop, explore };
 export {

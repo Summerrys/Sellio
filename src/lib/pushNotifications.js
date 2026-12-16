@@ -5,8 +5,9 @@
 // - Once the person allows notifications, this phone is registered for the signed-in account
 //   (register_push_device): at each start, after signing in, and when Firebase gives the
 //   phone a new token. Signing out takes it off again (unregister_push_device).
-// - Alerts come on three channels (send-push picks one), which people can switch off one by
-//   one in Android's settings for Sellio: Orders, Messages, Other updates.
+// - Alerts come on four channels (send-push picks one), which people can switch off one by
+//   one in Android's settings for Sellio: Orders, Messages, Other updates, and Offers & news
+//   (Admin → Announcements), so muting offers never mutes orders.
 // - Tapping an alert opens its page and marks it read. While Sellio is open, Android doesn't
 //   show an alert: the page shows it (NotificationProvider).
 // - Sellio asks with its own banner first (PushPrompt), then Android asks.
@@ -23,6 +24,7 @@ const CHANNELS = [
   { id: 'orders', name: 'Orders', description: 'New orders for your shop, and updates on orders you placed', importance: 4 },
   { id: 'messages', name: 'Messages', description: 'Chat messages from buyers and shops', importance: 4 },
   { id: 'updates', name: 'Other updates', description: 'Ratings and other news from Sellio', importance: 3 },
+  { id: 'offers', name: 'Offers & news', description: 'Deals, new shops and news from Sellio', importance: 3 },
 ];
 const REREGISTER_MS = 6 * 60 * 60 * 1000;
 

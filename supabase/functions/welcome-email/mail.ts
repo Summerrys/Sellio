@@ -126,6 +126,7 @@ export type Message = {
   text: string;
   date?: Date;
   id?: string;      // the Message-ID's own part (made up if not given)
+  headers?: string[]; // more header lines, "Name: value" in printable ASCII (an announcement's List-Unsubscribe)
 };
 
 export function buildMessage(m: Message): string {
@@ -138,6 +139,10 @@ export function buildMessage(m: Message): string {
     `Subject: ${headerWords(oneLine(m.subject))}`,
     `Date: ${(m.date ?? new Date()).toUTCString().replace(/GMT$/, '+0000')}`,
     `Message-ID: <${m.id ?? crypto.randomUUID()}@${domain}>`,
+    ...(m.headers ?? []).map((line) => {
+      if (!/^[A-Za-z][A-Za-z0-9-]*: [\x21-\x7e][\x20-\x7e]*$/.test(line)) throw new Error('Not a header line');
+      return line;
+    }),
     'MIME-Version: 1.0',
     'Auto-Submitted: auto-generated',
     `Content-Type: multipart/alternative;${CRLF} boundary="${boundary}"`,
