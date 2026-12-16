@@ -14,15 +14,15 @@
 // It sends through Hostinger (smtp.hostinger.com, port 465 over TLS: Supabase blocks 25 and 587)
 // as noreply@apptelier.sg, which needs that mailbox's password in the SMTP_PASSWORD secret.
 // Without it: 503 and nothing sent (the email is noted as failed; app.welcome_email_resend sends
-// it again by hand). Replies go to sellio@apptelier.sg.
+// it again by hand). Replies go to hello@sellio.sg.
 //
 // The emails' words and pictures are on the website (public/branding/welcome/, made by
 // scripts/email-templates.py): it reads emails.json from there, again after 10 minutes, so new
 // words go out with the website, without deploying this function again.
 //
-// {"test": {"to": "sellio@apptelier.sg", "kind": "shop", "language": "en", "paid": false}} (with
+// {"test": {"to": "hello@sellio.sg", "kind": "shop", "language": "en", "paid": false}} (with
 // the secret; app.welcome_email_test sends one) sends a sample, its subject marked [Test], only
-// to sellio@apptelier.sg or the hidden copy's address.
+// to hello@sellio.sg or the hidden copy's address.
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3';
 import { handle } from './handler.ts';
 import type { Templates } from './mail.ts';

@@ -70,16 +70,16 @@ Deno.test('what people type is shown as words, never as HTML, and stays on one l
   assertStringIncludes(email.html, 'Ali &lt;b&gt;&quot;Boss&quot;&lt;/b&gt; &amp; Co Bcc: x@evil.test');
   assert(!email.html.includes('<img src=x'), 'no HTML from the shop name');
   assertEquals(email.subject, 'Your Sellio shop is open, Ali <b>"Boss"</b> & Co Bcc: x@evil.test!', 'one line');
-  const message = buildMessage({ from: 'noreply@apptelier.sg', fromName: 'Sellio', replyTo: 'sellio@apptelier.sg', to: 'mei@example.com', subject: email.subject, html: email.html, text: email.text });
+  const message = buildMessage({ from: 'noreply@apptelier.sg', fromName: 'Sellio', replyTo: 'hello@sellio.sg', to: 'mei@example.com', subject: email.subject, html: email.html, text: email.text });
   assert(!/^Bcc:/mi.test(parts(message).head), 'nothing typed becomes a header');
 });
 
 Deno.test('the message: only the person’s address, replies to Sellio, no Bcc line, both parts in UTF-8', () => {
   const email = render(person({ language: 'zh', name: '李美玲' }));
-  const message = buildMessage({ from: 'noreply@apptelier.sg', fromName: 'Sellio', replyTo: 'sellio@apptelier.sg', to: 'mei@example.com', subject: email.subject, html: email.html, text: email.text, date: new Date('2026-11-29T15:00:00Z'), id: 'abc' });
+  const message = buildMessage({ from: 'noreply@apptelier.sg', fromName: 'Sellio', replyTo: 'hello@sellio.sg', to: 'mei@example.com', subject: email.subject, html: email.html, text: email.text, date: new Date('2026-11-29T15:00:00Z'), id: 'abc' });
   const { head, decoded } = parts(message);
   assertMatch(head, /^From: Sellio <noreply@apptelier\.sg>$/m);
-  assertMatch(head, /^Reply-To: Sellio <sellio@apptelier\.sg>$/m);
+  assertMatch(head, /^Reply-To: Sellio <hello@sellio\.sg>$/m);
   assertMatch(head, /^To: mei@example\.com$/m);
   assertMatch(head, /^Date: Sun, 29 Nov 2026 15:00:00 \+0000$/m);
   assertMatch(head, /^Message-ID: <abc@apptelier\.sg>$/m);
@@ -304,12 +304,12 @@ Deno.test('a test send: only to Sellio’s own inboxes, marked [Test], with the 
   const s = stubs();
   let res = await handle(post({ test: { to: 'someone@example.com' } }), s.deps);
   assertEquals(res.status, 400);
-  res = await handle(post({ test: { to: 'sellio@apptelier.sg', kind: 'business', language: 'id', paid: true } }), s.deps);
+  res = await handle(post({ test: { to: 'hello@sellio.sg', kind: 'business', language: 'id', paid: true } }), s.deps);
   assertEquals(await res.json(), { ok: true, sent: true, test: true, template: 'business-id-paid', copied: true });
-  assertEquals(s.sent[0].envelope.to, ['sellio@apptelier.sg', 'copy@example.com']);
+  assertEquals(s.sent[0].envelope.to, ['hello@sellio.sg', 'copy@example.com']);
   const subject = decodeWords(/^Subject: (.*(?:\r\n .*)*)$/m.exec(parts(s.sent[0].message).head)![1]);
   assertEquals(subject, '[Test] Selamat datang di Sellio, Kopi Corner sudah siap');
-  assertEquals((await handle(post({ test: { to: 'sellio@apptelier.sg' } }, 'wrong'), s.deps)).status, 403);
+  assertEquals((await handle(post({ test: { to: 'hello@sellio.sg' } }, 'wrong'), s.deps)).status, 403);
 });
 
 Deno.test('the emails’ words can’t be read (the website down): 503, noted as failed, sent again later', async () => {

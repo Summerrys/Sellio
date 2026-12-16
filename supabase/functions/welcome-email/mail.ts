@@ -119,7 +119,7 @@ export function headerWords(value: string): string {
 export type Message = {
   from: string;     // the sending mailbox (noreply@apptelier.sg)
   fromName: string; // "Sellio"
-  replyTo: string;  // where replies go (sellio@apptelier.sg)
+  replyTo: string;  // where replies go (hello@sellio.sg)
   to: string;       // the person: the only address in the message
   subject: string;
   html: string;

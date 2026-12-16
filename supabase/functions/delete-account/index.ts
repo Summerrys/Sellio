@@ -31,7 +31,7 @@ const corsHeaders = {
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
-const SUPPORT = "Please try again, or email sellio@apptelier.sg.";
+const SUPPORT = "Please try again, or email hello@sellio.sg.";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

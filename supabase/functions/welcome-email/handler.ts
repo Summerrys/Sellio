@@ -21,9 +21,9 @@ type Outcome =
   | { ok: true; template: string; copied: boolean }
   | { ok: false; status: number; error: string };
 
-// The mailbox it's sent from and where replies go: noreply@apptelier.sg and sellio@apptelier.sg
-// for now (Alvin, 29 Nov 2026), sellio.sg's own once Sellio's new Play listing is out. Changing
-// them takes only the secrets SMTP_USER, SMTP_PASSWORD and WELCOME_REPLY_TO.
+// The mailbox it's sent from: noreply@apptelier.sg (Alvin, 29 Nov 2026). Replies go to
+// hello@sellio.sg (16 Dec 2026), which forwards to Alvin. Changing them takes only the secrets
+// SMTP_USER, SMTP_PASSWORD and WELCOME_REPLY_TO.
 function settings(env: Deps['env']) {
   const user = env('SMTP_USER') || 'noreply@apptelier.sg';
   return {
@@ -31,7 +31,7 @@ function settings(env: Deps['env']) {
     port: Number(env('SMTP_PORT') || 465),
     user,
     password: env('SMTP_PASSWORD') || '',
-    replyTo: env('WELCOME_REPLY_TO') || 'sellio@apptelier.sg',
+    replyTo: env('WELCOME_REPLY_TO') || 'hello@sellio.sg',
   };
 }
 

@@ -129,7 +129,7 @@ try {
   assert.equal(r.status, 403); assert.equal(r.body.code, 'ADMIN_ACCOUNT'); assert.equal(ofKind('stripe').length, 0);
   reset({ data: null, error: { code: 'P0001', message: 'boom' } });
   r = await answer(await call({ confirmation: 'DELETE' }));
-  assert.equal(r.status, 500); assert.equal(r.body.code, 'FAILED'); assert.match(r.body.error, /sellio@apptelier\.sg/);
+  assert.equal(r.status, 500); assert.equal(r.body.code, 'FAILED'); assert.match(r.body.error, /hello@sellio\.sg/);
   passed('delete-account: admin accounts are refused; a database error says so');
 
   reset(requested([], { shops: [], deleteAfter: '2026-12-05T02:00:00+00:00' }));
