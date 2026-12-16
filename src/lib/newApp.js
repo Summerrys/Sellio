@@ -5,13 +5,13 @@
 // app. It asks once a day ("Later"), or 3 days after "Get the new app" (to delete this one), at a
 // calm moment. While it asks, the first app doesn't ask for a rating on its own Google Play page.
 //
-// Off until the move starts (NEW_APP_MOVE_ON): once the new app has been tried on a phone (Google
-// sign-in, an order alert, a print), its Google Play page has passed review, and the email to every
-// account goes out (scripts/email-templates.py, new_app_page).
+// On since 16 Dec 2026 (NEW_APP_MOVE_ON): the new app's Google Play page is public, it was tried on
+// phones, and "Sellio has a new app" went to every account that can take email (40 of 44, 8:07 pm;
+// supabase/functions/new-app-email). Set it back to false to stop asking.
 import { appPlatform } from '@/lib/nativeApp';
 import { PLAY_PACKAGES, playListingFor } from '@/lib/appFeedback';
 
-export const NEW_APP_MOVE_ON = false;
+export const NEW_APP_MOVE_ON = true;
 export const [FIRST_APP_ID, NEW_APP_ID] = PLAY_PACKAGES;
 export const NEW_APP_LISTING = playListingFor(NEW_APP_ID);
 
