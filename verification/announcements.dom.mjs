@@ -42,7 +42,7 @@ const mocks = {
     "export const SUPABASE_URL = 'https://project.example.invalid';",
   ].join('\n'),
   profile: 'export const useAppUser = () => globalThis.appUserState; export const cookieUtils = { get: () => null, set() {}, remove() {}, clear() {} };',
-  toast: 'const push = (kind) => (m) => (globalThis.toasts ||= []).push([kind, m]); export const toast = Object.assign(push("info"), { error: push("error"), success: push("success"), warning: push("warning") });',
+  toast: 'const push = (kind) => (m, o) => (globalThis.toasts ||= []).push(o?.description ? [kind, m, o.description] : [kind, m]); export const toast = Object.assign(push("info"), { error: push("error"), success: push("success"), warning: push("warning") });',
   tabbar: "export default function TabBar() { return null; } export const TAB_BAR_SPACE = '80px';",
 };
 const plugin = { name: 'announcements-fixtures', setup(builder) {
@@ -323,15 +323,21 @@ try {
   assert.equal(q('[data-testid="announce-review"]').disabled, true);
   passed('Schedule: a Singapore date and time, quiet hours said, within 60 days');
 
-  // A refusal from the database is shown as it is.
+  // A refusal from the database is shown as it is; anything else in plain words.
   await typeInto(q('[data-testid="announce-later"]'), `${lib.sgInputValue(Date.now() + 2 * DAY).slice(0, 10)}T10:00`);
   await click(q('[data-testid="announce-review"]'));
   answers.announcement_send = () => ({ data: null, error: { code: '22023', message: 'Choose at least one country.' } });
   await click(q('[data-testid="announce-send"]'));
   await settle(10);
-  assert.deepEqual(lastToast(), ['error', 'Choose at least one country.']);
+  assert.deepEqual(lastToast(), ['error', 'Couldn’t send it', 'Choose at least one country.']);
   assert.ok(q('[data-testid="announce-review-sheet"]'), 'the sheet stays open');
-  passed('a refusal from the database is shown, and nothing is lost');
+  answers.announcement_send = () => ({ data: null, error: { code: '42P01', message: 'relation "app.announcements" does not exist' } });
+  await click(q('[data-testid="announce-send"]'));
+  await settle(10);
+  assert.equal(lastToast()[1], 'Couldn’t send it');
+  assert.match(lastToast()[2], /^Something went wrong on Sellio’s side, not yours\./);
+  assert.ok(q('[data-testid="announce-review-sheet"]'), 'the sheet stays open');
+  passed('a refusal from the database is shown, anything else in plain words, and nothing is lost');
 
   await act(async () => { root.render(null); });
 

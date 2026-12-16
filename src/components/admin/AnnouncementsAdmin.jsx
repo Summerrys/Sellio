@@ -4,6 +4,7 @@ import {
   Megaphone, PencilLine, RefreshCw, Send, ShieldCheck, ShoppingBag, Smartphone, Store, Users, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { showError } from '@/lib/plainError';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useSellioAdminPage } from '@/lib/myRoles';
 import {
@@ -274,7 +275,7 @@ export default function AnnouncementsAdmin() {
       const list = ways.length > 1 ? `${ways.slice(0, -1).join(', ')} and ${ways.at(-1)}` : ways[0];
       toast.success(`Sent to you ${list}.${draft.push && !r?.phone ? ' Your account has no phone with alerts on.' : ''}`);
     } catch (error) {
-      toast.error(error?.message || 'Couldn’t send the test. Check your connection and try again.');
+      showError(error, 'Couldn’t send the test');
     } finally {
       setBusy(null);
     }
@@ -295,7 +296,7 @@ export default function AnnouncementsAdmin() {
       setTab('sent');
       await load();
     } catch (error) {
-      toast.error(error?.message || 'Couldn’t send it. Check your connection and try again.');
+      showError(error, 'Couldn’t send it');
     } finally {
       setBusy(null);
     }
@@ -323,7 +324,7 @@ export default function AnnouncementsAdmin() {
       toast.success('Cancelled. It won’t go out.');
       await load();
     } catch (error) {
-      toast.error(error?.message || 'Couldn’t cancel it. Check your connection and try again.');
+      showError(error, 'Couldn’t cancel it');
       await load();
     } finally {
       setBusy(null);

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabaseClient';
+import { dropUpload } from '@/lib/uploadSession';
 import { shrinkImage, LOGO_MAX_SIDE, LONG_CACHE } from '@/lib/imageShrink';
 import { useTenant } from '@/components/tenant/TenantContext';
 import ThemeSelector from '@/components/theme/ThemeSelector';
@@ -63,7 +64,7 @@ function LogoStep({ tenant, tenantId }) {
       if (error) throw error;
       const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(path);
       const { error: saveError } = await supabase.from('tenants').update({ logo_url: publicUrl }).eq('id', tenantId);
-      if (saveError) throw saveError;
+      if (saveError) { dropUpload(tenantId, publicUrl); throw saveError; } // not the logo: not kept
       setLogo(publicUrl);
       queryClient.invalidateQueries({ queryKey: ['currentTenant'] });
       toast.success(t('Logo saved'));

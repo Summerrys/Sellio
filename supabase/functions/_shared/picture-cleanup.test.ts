@@ -66,6 +66,11 @@ Deno.test("more than a run removes at once (100 files, or a quarter of all pictu
   assert(alert, "the admins are told");
   assertEquals(alert!.args.p_type, "picture_cleanup");
   assert(String(alert!.args.p_message).startsWith("40 of 105 pictures looked unused"));
+  // It names ten, but never a whole file name: that would count as a use of the file.
+  const sample = (alert!.args.p_data as any).sample as string[];
+  assertEquals(sample.length, 10);
+  assertEquals(sample[0], "shop-0 / logo / 0.webp");
+  for (const file of pictures(40)) assert(!JSON.stringify(alert!.args).includes(file.name), file.name);
 
   // 120 of 10,000: over 100 files.
   ({ admin, removed } = fakes({ total: 10000, files: pictures(120) }));

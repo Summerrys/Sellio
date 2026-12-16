@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabaseClient';
+import { dropUpload } from '@/lib/uploadSession';
 import { useTenant } from '../components/tenant/TenantContext';
 import RequirePermission from '../components/auth/RequirePermission';
 import PermissionGate from '../components/tenant/PermissionGate';
@@ -81,7 +82,7 @@ export function PaymentQRTab({ tenant, tenantId, refreshVersion = 0 }) {
     if (error) { showError(error, t('Couldn’t upload the QR code'), { t }); setIsUploadingQR(false); return; }
     const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(path);
     const { error: saveError } = await supabase.from('tenants').update({ payment_qr_url: publicUrl }).eq('id', tenantId);
-    if (saveError) { showError(saveError, t('Couldn’t save the QR code'), { t }); setIsUploadingQR(false); return; }
+    if (saveError) { dropUpload(tenantId, publicUrl); showError(saveError, t('Couldn’t save the QR code'), { t }); setIsUploadingQR(false); return; }
     setPaymentQRPreview(publicUrl);
     setIsUploadingQR(false);
     queryClient.invalidateQueries({ queryKey: ['currentTenant'] });

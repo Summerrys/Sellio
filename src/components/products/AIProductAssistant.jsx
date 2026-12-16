@@ -268,7 +268,8 @@ function StockImageSearch({ onResult, onError, themeColor, tenantId, allowance, 
   );
 }
 
-function AIProductAssistantComponent({ onApply, tenantId, businessType, currency, categories, currentImageUrl, onImageChange, onImageCredit, onAdditionalImagesChange, additionalImagesOnOpen, onImageDelete, onCategoriesRefresh, currentProductName }, ref) {
+// onUploaded(url): each picture it puts in storage (the form keeps only those the item uses, lib/uploadSession.js).
+function AIProductAssistantComponent({ onApply, tenantId, businessType, currency, categories, currentImageUrl, onImageChange, onImageCredit, onAdditionalImagesChange, additionalImagesOnOpen, onImageDelete, onCategoriesRefresh, currentProductName, onUploaded }, ref) {
    const { t } = useAppText();
    const [step, setStep] = useState(currentImageUrl ? 'image_only' : 'idle');
    const [preview, setPreview] = useState(currentImageUrl || null);
@@ -348,9 +349,10 @@ function AIProductAssistantComponent({ onApply, tenantId, businessType, currency
     const storagePath = buildPermanentPath(tenantId, withExt(name, photo.ext));
     const { error } = await supabase.storage.from('product-images').upload(storagePath, photo.blob, { upsert: true, contentType: photo.type, cacheControl: LONG_CACHE });
     if (error) throw new Error(error.message);
-    // Track this path for cancel cleanup
+    // This opening's uploads (one deleted in the photo editor goes at once, handleEditSave).
     uploadedPaths.current.push(storagePath);
     const { data } = supabase.storage.from('product-images').getPublicUrl(storagePath);
+    onUploaded?.(data.publicUrl);
     return data.publicUrl;
   };
 
@@ -737,6 +739,7 @@ function AIProductAssistantComponent({ onApply, tenantId, businessType, currency
                 allowance={allowance}
                 onSearched={refreshAllowance}
                 onResult={(imageUrl, credit) => {
+                  onUploaded?.(imageUrl); // the sample photo's copy in this shop's photos
                   if (credit) onImageCredit?.(imageUrl, credit);
                   reportCover(imageUrl);
                   setPreview(imageUrl);

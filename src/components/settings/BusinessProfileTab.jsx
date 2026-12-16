@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTenant } from '@/components/tenant/TenantContext';
 import { getSupabase } from '@/lib/supabaseClient';
+import { dropUpload } from '@/lib/uploadSession';
 import { shrinkImage, checkPhoto, LOGO_MAX_SIDE, LONG_CACHE } from '@/lib/imageShrink';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -234,7 +235,8 @@ export default function BusinessProfileTab({ tenant, tenantId, refreshVersion = 
       const { error } = await supabase.storage.from('product-images').upload(path, logo.blob, { upsert: true, contentType: logo.type, cacheControl: LONG_CACHE });
       if (error) throw error;
       const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(path);
-      await saveLogoUrl(publicUrl);
+      // Not saved as the logo: not kept.
+      await saveLogoUrl(publicUrl).catch((err) => { dropUpload(tenantId, publicUrl); throw err; });
       toast.success(t('Logo saved'));
     } catch (err) {
       showError(err, t('Couldn’t save the logo'), { t });

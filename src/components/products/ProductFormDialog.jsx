@@ -97,6 +97,7 @@ import AIProductAssistant, { cleanupDeletedImages } from './AIProductAssistant';
 import { keepCredits } from '@/lib/samplePhotos';
 import StockAdjustmentPanel from '../inventory/StockAdjustmentPanel';
 import { useAppText, appT } from '@/lib/appText';
+import { uploadSession } from '@/lib/uploadSession';
 
 const VARIANT_TYPE_MAP = {
   size: 'size', sizes: 'size',
@@ -261,10 +262,14 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     const [currentStock, setCurrentStock] = useState(0);
     // The description editor: a new one for each opening (and when the AI writes the words);
     // photos still uploading hold Save back; the photos it put in storage and those the item
-    // had, for tidying up after Save or Cancel.
+    // had, for tidying up after Save (closing without saving: uploadsRef, below).
     const [descriptionKey, setDescriptionKey] = useState(0);
     const [photoUploading, setPhotoUploading] = useState(false);
     const descriptionPhotos = useRef({ uploaded: new Set(), original: new Set() });
+    // Every picture put in storage while the form is open (lib/uploadSession.js): after a save,
+    // those the item doesn't use go; closed without saving, however it closes (✕, the backdrop,
+    // Back, another page), they all go.
+    const uploadsRef = useRef(null);
     // Food details: a food and drinks business's items. Home sellers don't get them (Alvin, 29 Nov
     // 2026), even a home shop that was a business once (it keeps its industry); an item that has
     // food details from then keeps them, and the section to change or clear them.
@@ -274,6 +279,19 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
 
   // A new opening starts without the last one's message.
   useEffect(() => { if (!open) setSaveNote(null); }, [open]);
+
+  // Kept in uploadsRef after closing, so a photo still uploading then goes as soon as it's in.
+  useEffect(() => {
+    if (!open) return undefined;
+    const session = tenantId ? uploadSession(tenantId) : null;
+    uploadsRef.current = session;
+    return () => { session?.discard(); };
+  }, [open, tenantId]);
+
+  // The item is saved: the pictures it uses stay, every other one uploaded since the form opened goes.
+  const settleUploads = () => uploadsRef.current?.settle([
+    formData.image_url, ...(formData.images || []), ...photoUrls(formData.description_doc),
+  ]);
 
   useEffect(() => {
     if (tenant?.theme_config) {
@@ -452,6 +470,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
         };
         const { error } = await supabase.from('products').update(payload).eq('id', product.id);
         if (error) throw error;
+        settleUploads();
 
         await syncProductVariants(supabase, product.id, tenantId, formData.variants, formData.sku || product.sku);
         toast.success(tenant?.seller_type === 'individual' ? t('Listing updated') : t('Product updated'));
@@ -486,6 +505,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
         };
         const { data: inserted, error } = await supabase.from('products').insert(payload).select('id, sku, tenant_id, stock_quantity, low_stock_threshold').single();
         if (error) throw error;
+        settleUploads();
 
         // Create corresponding inventory_items record
         await supabase.from('inventory_items').insert({
@@ -542,37 +562,19 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     }
   };
 
-  // After a save: the photos the description no longer has, uploaded now or before, go.
+  // After a save: the photos the description had before and no longer has go (one uploaded now
+  // and not kept has gone already, with the other unused uploads: settleUploads).
   const tidyDescriptionPhotos = (savedDoc) => {
     const kept = new Set(photoUrls(savedDoc));
-    const { uploaded, original } = descriptionPhotos.current;
-    const gone = [...uploaded, ...original].filter((url) => !kept.has(url));
+    const { original } = descriptionPhotos.current;
+    const gone = [...original].filter((url) => !kept.has(url));
     descriptionPhotos.current = { uploaded: new Set(), original: kept };
     removeDescriptionPhotos(gone, tenantId);
   };
 
-  const handleCancel = async () => {
-    // Photos uploaded for a description that wasn't saved.
-    if (descriptionPhotos.current.uploaded.size) {
-      const unsaved = [...descriptionPhotos.current.uploaded].filter((url) => !descriptionPhotos.current.original.has(url));
-      descriptionPhotos.current.uploaded = new Set();
-      removeDescriptionPhotos(unsaved, tenantId);
-    }
-    // Clean up temp paths from AIProductAssistant
-    if (aiAssistantRef.current) {
-      const tempPaths = aiAssistantRef.current.getTempUploadedPaths?.() || [];
-      if (tempPaths.length > 0) {
-        try {
-          const supabase = await getSupabase();
-          await supabase.storage.from('product-images').remove(tempPaths);
-          aiAssistantRef.current.clearTempUploadedPaths?.();
-          console.log('Cleaned up temp images:', tempPaths);
-        } catch (err) {
-          console.error('Failed to cleanup temp images:', err);
-        }
-      }
-    }
-
+  // Closed without saving: every picture uploaded since it opened goes (the upload session, as it
+  // closes; so it's the same for Back or another page).
+  const handleCancel = () => {
     onOpenChange(false);
   };
 
@@ -670,6 +672,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
               if (url) await deleteImageFromStorage(url);
             }}
             onCategoriesRefresh={loadCategories}
+            onUploaded={(url) => uploadsRef.current?.add(url)}
             currentProductName={formData.name}
             currentImageUrl={formData.image_url}
             additionalImagesOnOpen={product?.images || []}
@@ -714,7 +717,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
                 editable: canEdit,
                 onUploadingChange: setPhotoUploading,
                 photos: {
-                  uploaded: (url) => descriptionPhotos.current.uploaded.add(url),
+                  uploaded: (url) => { descriptionPhotos.current.uploaded.add(url); uploadsRef.current?.add(url); },
                   known: (url) => descriptionPhotos.current.uploaded.has(url) || descriptionPhotos.current.original.has(url),
                 },
               }}

@@ -142,9 +142,13 @@ async function open(product, tenant) {
   document.body.appendChild(host);
   const root = createRoot(host);
   let closed = false;
+  // Closing closes it, as every page that opens the form does (its uploads go as it closes).
+  function Host() {
+    const [isOpen, setOpen] = React.useState(true);
+    return h(ProductFormDialog, { open: isOpen, product, tenantId: tenant.id, onOpenChange: (v) => { setOpen(v); if (!v) closed = true; }, onSaved() {} });
+  }
   await act(async () => {
-    root.render(h(QueryClientProvider, { client: new QueryClient() },
-      h(MemoryRouter, null, h(ProductFormDialog, { open: true, product, tenantId: tenant.id, onOpenChange: (v) => { if (!v) closed = true; }, onSaved() {} }))));
+    root.render(h(QueryClientProvider, { client: new QueryClient() }, h(MemoryRouter, null, h(Host))));
   });
   await settle(200);
   return { host, closed: () => closed, unmount: async () => { await act(async () => root.unmount()); host.remove(); } };

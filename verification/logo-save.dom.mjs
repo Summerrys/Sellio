@@ -4,7 +4,8 @@
 // photo from before), and the logo saves as soon as it's chosen, edited or removed (it waited for
 // Save Changes at the foot of the page); Remove has Undo. Sellio's server and storage are
 // stand-ins, and so are pictures and canvases: the test opens each photo itself, and a saved
-// photo says which photo it was drawn from.
+// photo says which photo it was drawn from. A photo uploaded but not saved as the logo (the shop
+// couldn't be saved) is removed again (17 Dec 2026).
 // Run: node verification/logo-save.dom.mjs   (jsdom installed in /tmp/sellio-verification)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -64,11 +65,15 @@ const act = React.act;
 
 // Sellio's server and storage, as stand-ins.
 const BUCKET_URL = 'https://project.supabase.co/storage/v1/object/public/product-images/';
-const server = { updates: [], uploads: [], failUpload: false };
+const server = { updates: [], uploads: [], removed: [], failUpload: false, failUpdate: false };
 globalThis.fakeClient = {
   from: (table) => {
     if (table === 'tenants') {
-      return { update: (values) => ({ eq: async (column, id) => { server.updates.push({ values, column, id }); return { error: null }; } }) };
+      return { update: (values) => ({ eq: async (column, id) => {
+        if (server.failUpdate) return { error: { message: 'new row violates row-level security policy for table "tenants"' } };
+        server.updates.push({ values, column, id });
+        return { error: null };
+      } }) };
     }
     const query = { select() { return query; }, eq() { return query; }, then(resolve) { return Promise.resolve({ data: [], error: null }).then(resolve); } };
     return query;
@@ -81,6 +86,7 @@ globalThis.fakeClient = {
         return { data: { path: where }, error: null };
       },
       getPublicUrl: (where) => ({ data: { publicUrl: BUCKET_URL + where } }),
+      remove: async (paths) => { server.removed.push(...paths); return { data: [], error: null }; },
     }),
   },
 };
@@ -392,6 +398,22 @@ try {
   assert.doesNotMatch(failure[2] || '', /row-level|policy/i, 'in plain words');
   assert.equal(logo().getAttribute('src'), PICKED, 'the logo stays as it was');
   passed('an upload that fails says so in plain words; the logo stays as it was');
+
+  // Uploaded, but the shop couldn't be saved with it: that photo goes; the logo stays as it was.
+  assert.deepEqual(server.removed, [], 'nothing removed so far');
+  server.failUpdate = true;
+  const uploadsNow = server.uploads.length;
+  await choose(settingsInput(), new File(['lost'], 'lost.png', { type: 'image/png' }));
+  server.failUpdate = false;
+  await settle();
+  assert.equal(server.uploads.length, uploadsNow + 1, 'uploaded');
+  assert.deepEqual(server.removed, [server.uploads.at(-1).path], 'the photo not saved as the logo goes');
+  const unsaved = toasts.at(-1);
+  assert.equal(unsaved[0], 'error');
+  assert.equal(unsaved[1], 'Couldn’t save the logo');
+  assert.doesNotMatch(unsaved[2] || '', /row-level|policy/i, 'in plain words');
+  assert.equal(logo().getAttribute('src'), PICKED, 'the logo stays as it was');
+  passed('an upload whose save fails is removed again; the logo stays as it was');
 
   // A logo that can't be shown: says so; a tap chooses another (the editor couldn't open it).
   await act(async () => { logo().dispatchEvent(new Event('error')); });

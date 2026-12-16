@@ -63,10 +63,13 @@ export async function removeUnusedPictures(admin: AdminClient, options: Options 
   if (files.length === 0) return { ok: true, ...summary, removed: 0 };
 
   if (files.length > limit || (total > 0 && files.length / total > maxShare)) {
+    // The sample names each file with spaces around its slashes ("shop / products / 1.webp"): a
+    // whole name in the alert would count as a use of that file (unused_pictures reads every
+    // table), so every stopped run kept ten more pictures for good (17 Dec 2026).
     await alertAdmins(admin, "Picture clean-up stopped",
       `${files.length} of ${total} pictures looked unused, more than a clean-up removes at once ` +
         `(${limit} files, ${Math.round(maxShare * 100)}%). Nothing was removed. Check public.unused_pictures().`,
-      { count: files.length, total, limit, max_share: maxShare, sample: files.slice(0, 10).map((file) => file.name) });
+      { count: files.length, total, limit, max_share: maxShare, sample: files.slice(0, 10).map((file) => file.name.split("/").join(" / ")) });
     return { ok: false, error: "TOO_MANY", ...summary, limit, maxShare };
   }
 
