@@ -3,14 +3,17 @@ name: iOS app
 # Sellio's iPhone app (Capacitor) for the iOS Simulator, run by hand only (Actions → iOS app →
 # Run workflow): macOS minutes cost more. No signing, TestFlight or App Store steps until
 # there is an Apple Developer account. The "sellio-ios-simulator" download has the app and
-# a screenshot of it running on an iPhone simulator. The app is built for both kinds of Mac
-# (Intel and Apple silicon) and tried on an Intel Mac, the kind Sellio is tested on.
+# pictures of it running on an iPhone simulator. The app is built for both kinds of Mac (Intel
+# and Apple silicon) and tried on both: an Intel Mac, the kind Sellio is tested on, whose
+# simulator draws without a graphics chip, and an Apple silicon one, which draws with it, as an
+# iPhone does.
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read # the second job takes the app from the first
 
 jobs:
   ios:
@@ -65,4 +68,28 @@ jobs:
         with:
           name: sellio-ios-simulator
           path: ios-out/
+          if-no-files-found: error
+
+  apple-silicon:
+    needs: ios
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Take the app from the first job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n sellio-ios-simulator -D built
+          ditto -x -k built/Sellio-simulator.app.zip built/app
+          ls built/app
+
+      - name: Try it on an iPhone simulator
+        run: bash .github/scripts/ios-simulator-check.sh built/app/App.app
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sellio-ios-simulator-apple-silicon
+          path: ios-simulator-check/
           if-no-files-found: error
