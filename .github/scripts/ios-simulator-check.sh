@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
 # Runs on a Mac runner from .github/workflows/ios.yml: installs the simulator build on an iPhone
-# simulator, opens it and takes pictures (ios-simulator-check/, and small and side by side in the
-# log). The first screen, Explore, has to be painted in full: in run 8 (23 Dec 2026) a piece of
-# the page 512 points tall was never painted and stayed black. When that happens, the app is
-# opened again with one part of the page changed at a time, and the website in Safari, to show
-# what causes it.
+# simulator and opens it OPENINGS times (3 by default), closing it in between, with a picture of
+# where each opening ended (ios-simulator-check/, and small and side by side in the log). Each
+# has to end with Explore's listings on screen. Two things it looks for:
+#  - a black block: in run 8 (23 Dec 2026) a piece of Explore 512 points tall was never painted.
+#    When one shows, the app is opened again with the fade under Explore's header drawn without
+#    its mask, to show whether that's the cause;
+#  - still loading: in run 9 the second opening on the Apple silicon Mac sent no request in 30 s.
+# WATCH=true opens a copy of the app that also logs what it asks the internet for, and when.
 set -uo pipefail
 APP="$1"
+OPENINGS="${OPENINGS:-3}"
+WATCH="${WATCH:-false}"
 OUT=ios-simulator-check
 ID=sg.sellio.app
 WORK="${RUNNER_TEMP:-/tmp}/ios-check"
+WAIT="${WAIT:-90}" # how long an opening may take, in seconds
 mkdir -p "$OUT" "$WORK"
 DEVICE=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -21,87 +27,126 @@ print(phones[-1]["udid"] if phones else "")')
 python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pillow > /dev/null 2>&1 \
   || python3 -m pip install --quiet --disable-pip-version-check pillow > /dev/null 2>&1 || true
 
-# How many lines between the header and the bottom bar are black right across.
-cat > "$WORK/black.py" <<'PY'
+# What a picture shows between the header and the bottom bar: BLACK (lines black right across),
+# blank, loading (the grey shapes), or loaded (photos on screen).
+cat > "$WORK/look.py" <<'PY'
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert('RGB')
 im = im.resize((200, round(im.height * 200 / im.width)))
 px, top, bottom = im.load(), round(im.height * 0.10), round(im.height * 0.86)
-lines = sum(all(max(px[x, y]) < 16 for x in range(0, 200, 4)) for y in range(top, bottom))
-print(f"{'BLACK' if lines > 8 else 'painted'} ({lines} of {bottom - top} lines black)")
+black = sum(all(max(px[x, y]) < 16 for x in range(0, 200, 4)) for y in range(top, bottom))
+seen = [px[x, y] for y in range(top, bottom) for x in range(200)]
+strong = sum(max(p) < 150 or max(p) - min(p) > 60 for p in seen) / len(seen)
+print('BLACK' if black > 8 else 'loaded' if strong > 0.12 else 'blank' if strong < 0.005 else 'loading')
 PY
 
 # A copy of the app with a change to its web files (Python regular expression, once per file).
 cat > "$WORK/change.py" <<'PY'
 import re, sys
 from pathlib import Path
-app, kind, find, put = sys.argv[1:]
+app, files, find, put = sys.argv[1:]
 changed = 0
-for file in Path(app, 'public/assets').glob('*.' + kind):
+for file in Path(app, 'public').glob(files):
     before = file.read_text(encoding='utf-8')
-    after = re.sub(find, put, before)
+    after = re.sub(find, lambda m: m.expand(put) if '\\1' in put else put, before, count=0 if files != 'index.html' else 1)
     if after != before:
         file.write_text(after, encoding='utf-8')
         changed += 1
 print(changed)
 PY
+# WATCH: what the page asks for and when, and the locks its sign-in code waits on.
+cat > "$WORK/watch.html" <<'HTML'
+<head><script>(function () {
+  var t0 = Date.now(), list = Array.prototype.slice;
+  function say() { console.log('WATCH +' + (Date.now() - t0) + ' ms ' + list.call(arguments).join(' ')); }
+  var ask = window.fetch;
+  window.fetch = function (input, init) {
+    var url = String((input && input.url) || input).replace(/^https?:\/\//, '').split('?')[0].slice(0, 90);
+    var from = Date.now();
+    say('asks', (init && init.method) || (input && input.method) || 'GET', url);
+    return ask.apply(this, arguments).then(function (r) { say('answer', r.status, url, Date.now() - from + ' ms'); return r; },
+      function (e) { say('no answer', url, e && e.name, Date.now() - from + ' ms'); throw e; });
+  };
+  var locks = navigator.locks, request = locks && locks.request;
+  if (request) locks.request = function (name) {
+    var args = list.call(arguments), run = args.pop(), from = Date.now();
+    say('lock asked', name);
+    args.push(function (lock) { say(lock ? 'lock given' : 'lock taken', name, Date.now() - from + ' ms'); return run(lock); });
+    return request.apply(locks, args).then(function (v) { say('lock back', name, Date.now() - from + ' ms'); return v; });
+  };
+  addEventListener('error', function (e) { say('error', e.message); });
+  addEventListener('unhandledrejection', function (e) { say('rejection', String((e.reason && e.reason.message) || e.reason).slice(0, 120)); });
+  addEventListener('load', function () { say('page loaded'); });
+  say('starts,', navigator.onLine ? 'online' : 'offline');
+})();</script>
+HTML
 
 N=0
-SEEN=""
-picture() { # name, seconds to wait first
+BLACKS=0
+UNLOADED=0
+# Opens the app and looks every few seconds until the listings are there (or a black block
+# stays), at most WAIT seconds.
+open_and_look() { # name, seconds to leave it closed first
+  xcrun simctl terminate "$DEVICE" "$ID" > /dev/null 2>&1 || true
   sleep "$2"
   N=$((N + 1))
-  local file; file="$OUT/$(printf '%02d' "$N")-$1.png"
-  xcrun simctl io "$DEVICE" screenshot "$file" > /dev/null 2>&1
-  SEEN=$(python3 "$WORK/black.py" "$file" 2>&1 | tail -1)
-  echo "PICTURE $N $1: $SEEN"
+  local n file console state="" last="" from took
+  n=$(printf '%02d' "$N"); file="$OUT/$n-$1.png"; console="$OUT/$n-$1.txt"
+  xcrun simctl launch --console-pty "$DEVICE" "$ID" > "$console" 2>&1 &
+  from=$SECONDS
+  while :; do
+    sleep 4
+    xcrun simctl io "$DEVICE" screenshot "$file" > /dev/null 2>&1
+    state=$(python3 "$WORK/look.py" "$file" 2>&1 | tail -1)
+    took=$((SECONDS - from))
+    [ "$state" = loaded ] && break
+    [ "$state" = BLACK ] && [ "$last" = BLACK ] && break
+    [ "$took" -ge "$WAIT" ] && break
+    last="$state"
+  done
+  echo "OPENING $N $1 (closed for $2 s): $state after $took s, at $(date -u +%H:%M:%S) UTC"
+  case "$state" in
+    loaded) ;;
+    BLACK) BLACKS=$((BLACKS + 1)); echo "::warning::A black block on the first screen (opening $N, $1)" ;;
+    *) UNLOADED=$((UNLOADED + 1)); echo "::warning::Explore not loaded after $took s (opening $N, $1): $state" ;;
+  esac
+  if [ "$state" != loaded ] || { [ "$WATCH" = true ] && [ "$N" -le 3 ]; }; then
+    echo "  this Mac's own connection: $(curl -s -o /dev/null -m 15 -w '%{http_code} in %{time_total} s' https://sellio.sg/api/country)"
+    grep -E "WATCH|Sellio |Explore |error|rror:" "$console" | sed 's/^/  /' | cut -c1-200 | tail -90 || true
+  fi
 }
-install_and_open() { # app
+install() { # app
   xcrun simctl terminate "$DEVICE" "$ID" > /dev/null 2>&1 || true
   xcrun simctl uninstall "$DEVICE" "$ID" > /dev/null 2>&1 || true
-  xcrun simctl install "$DEVICE" "$1" && xcrun simctl launch "$DEVICE" "$ID"
+  xcrun simctl install "$DEVICE" "$1"
 }
-open_again() {
-  xcrun simctl terminate "$DEVICE" "$ID" > /dev/null 2>&1 || true
-  xcrun simctl launch "$DEVICE" "$ID"
+openings() { # name: OPENINGS times, left closed for 1 and 10 seconds in turn
+  local i
+  for i in $(seq 1 "$OPENINGS"); do open_and_look "$1" $((i % 2 == 0 ? 1 : 10)); done
 }
-with_change() { # name, js or css, find, put
-  rm -rf "$WORK/App.app"
-  cp -R "$APP" "$WORK/App.app"
-  local files; files=$(python3 "$WORK/change.py" "$WORK/App.app" "$2" "$3" "$4")
-  echo "CHANGE $1: $files file(s)"
-  [ "${files:-0}" -gt 0 ] || return 0
-  install_and_open "$WORK/App.app"; picture "$1" 30
-  open_again; picture "$1-again" 25
+copy_with() { # files, find, put: changes the copy the simulator will get
+  echo "  changed in $(python3 "$WORK/change.py" "$WORK/App.app" "$1" "$2" "$3") file(s)"
 }
 
 echo "Mac: $(uname -m), $(sysctl -n machdep.cpu.brand_string 2> /dev/null || true)"
 xcrun simctl boot "$DEVICE" || true
-xcrun simctl bootstatus "$DEVICE" -b
-install_and_open "$APP"
-picture opened 30; FIRST="$SEEN"
-xcrun simctl spawn "$DEVICE" log show --last 3m --style compact --predicate 'process == "App"' > "$OUT/app-log.txt" 2>&1 || true
-picture a-minute-later 20
-open_again
-picture opened-again 30; SECOND="$SEEN"
+xcrun simctl bootstatus "$DEVICE" -b | tail -3
+rm -rf "$WORK/App.app"; cp -R "$APP" "$WORK/App.app"
+if [ "$WATCH" = true ]; then echo "Watching the app's requests"; copy_with index.html '<head>' "$(cat "$WORK/watch.html")"; fi
+install "$WORK/App.app"
+openings as-built
+echo "RESULT as built: $OPENINGS openings, $BLACKS with a black block, $UNLOADED not loaded"
 
-case "$FIRST$SECOND" in *BLACK*)
-  echo "::warning::A black block on the first screen: opened $FIRST, opened again $SECOND"
-  # The fade under Explore's header (pages/Explore.jsx): without its mask, then painted another
-  # way that looks the same (the page's grey over the colour, no mask).
-  with_change no-mask js 'WebkitMaskImage:[\w$]+,maskImage:[\w$]+' 'maskImage:"none"'
-  with_change same-look-no-mask js 'background:([\w$]+),WebkitMaskImage:[\w$]+,maskImage:[\w$]+' \
-    'background:"linear-gradient(to bottom, rgba(243,244,247,0), #f3f4f7), "+\1'
-  # The page's entrance (index.css .sellio-page-enter).
-  with_change no-entrance css '(\.sellio-page-enter\{)animation:[^}]*\}' '\1animation:none}'
-  xcrun simctl terminate "$DEVICE" "$ID" > /dev/null 2>&1 || true
-  xcrun simctl openurl "$DEVICE" "https://sellio.sg/explore"
-  picture website-in-safari 45
-  echo "--- WebKit's own errors"
-  xcrun simctl spawn "$DEVICE" log show --last 8m --style compact --predicate 'processImagePath CONTAINS "WebKit"' 2> /dev/null \
-    | grep -iE "error|fail|fault|jetsam|terminat|surface" | cut -c1-220 | tail -40 || true
-;; esac
+if [ "$BLACKS" -gt 0 ]; then
+  BLACKS=0; UNLOADED=0
+  echo "The same app without the mask on the fade under Explore's header (pages/Explore.jsx)"
+  copy_with 'assets/*.js' 'WebkitMaskImage:[\w$]+,maskImage:[\w$]+' 'maskImage:"none"'
+  install "$WORK/App.app"
+  openings no-mask
+  echo "RESULT no mask: $OPENINGS openings, $BLACKS with a black block, $UNLOADED not loaded"
+fi
+xcrun simctl terminate "$DEVICE" "$ID" > /dev/null 2>&1 || true
 
 # The pictures side by side, small, in the log (base64 JPEG between the markers), for reading
 # without the download.
@@ -111,11 +156,13 @@ from pathlib import Path
 from PIL import Image
 shots = [Image.open(p).convert('RGB') for p in sorted(Path(sys.argv[1]).glob('*.png'))]
 if shots:
-    w = 330
+    w, across = (330, 6) if len(shots) <= 6 else (220, 8)
     shots = [s.resize((w, round(s.height * w / s.width))) for s in shots]
-    sheet = Image.new('RGB', (w * len(shots) + 10 * (len(shots) - 1), max(s.height for s in shots)), (60, 60, 60))
+    h = max(s.height for s in shots)
+    rows = -(-len(shots) // across)
+    sheet = Image.new('RGB', ((w + 10) * min(across, len(shots)) - 10, (h + 10) * rows - 10), (60, 60, 60))
     for i, s in enumerate(shots):
-        sheet.paste(s, (i * (w + 10), 0))
+        sheet.paste(s, (i % across * (w + 10), i // across * (h + 10)))
     buf = io.BytesIO()
     sheet.save(buf, 'JPEG', quality=70)
     print('SCREENSHOTS-BASE64-BEGIN')
