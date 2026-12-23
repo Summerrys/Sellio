@@ -14,7 +14,7 @@
 // with its own native code (the ones it shipped with, or an update that passed this check), so
 // web code that needs a plugin or permission the installed app lacks never reaches it: those
 // apps wait for the store update. A change to the native inputs below changes the hash, except
-// one listed in SAME_NATIVE (it changes nothing web code can call).
+// one listed in SAME_NATIVE (web code that runs in the app before it still works there).
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -77,14 +77,20 @@ async function hashPaths(base, paths) {
   return hash;
 }
 
-// Native changes that leave what web code can call as it was (no plugin, permission or native
-// method added, removed or renamed): the hash such a change makes stands for the one before it,
-// so installed apps keep taking live updates instead of waiting for the store update. Each entry
-// is one exact set of native inputs; any later change to them makes a new hash as usual.
+// Native changes that don't hold back the apps before them: the hash such a change makes stands
+// for the one before it, so installed apps keep taking live updates instead of waiting for the
+// store update. Either it leaves what web code can call as it was (no plugin, permission or native
+// method added, removed or renamed), or it only adds a plugin, and web code never calls that
+// plugin without asking first whether this app has it (Capacitor.isPluginAvailable), with a test
+// that says so. Each entry is one exact set of native inputs; any later change to them makes a new
+// hash as usual.
 // - android, 7 Dec 2026: R8 shrinks the release build (minifyEnabled in android/app/build.gradle).
 //   Same plugins and permissions as Google Play's version 283, whose hash it keeps.
+// - android, 23 Dec 2026: adds @capgo/capacitor-native-biometric (fingerprint sign-in). Only
+//   src/lib/biometricSignIn.js uses it, and only where the app has it; apps without it show
+//   nothing of it (verification/biometric-sign-in.dom.mjs).
 export const SAME_NATIVE = {
-  android: { cdba0e393ecd: '43f9d9de9904' },
+  android: { cdba0e393ecd: '43f9d9de9904', fb964427d576: '43f9d9de9904' },
   ios: {},
 };
 

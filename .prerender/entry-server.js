@@ -1064,9 +1064,9 @@ const APP_LANGUAGES = [
 ];
 Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
 const LOADERS = {
-  zh: () => import("./assets/index-BN2Z0Bg7.js"),
-  ms: () => import("./assets/index-DOX0SPDr.js"),
-  id: () => import("./assets/index-TjjhV_-N.js")
+  zh: () => import("./assets/index-D2-1pkIP.js"),
+  ms: () => import("./assets/index-C4XozGi-.js"),
+  id: () => import("./assets/index-CfPBGxCQ.js")
 };
 const TRANSLATED = Object.keys(LOADERS);
 const CHOICE_KEY = "sellio_app_language";
@@ -2698,6 +2698,7 @@ const sections$1 = [
       /* @__PURE__ */ jsx("h3", { children: "Device, usage and support information" }),
       /* @__PURE__ */ jsx("p", { children: "We may receive IP address, browser and device type, operating system, referring page, app activity, error and security logs, cookie identifiers, language and interface preferences, and information you provide when asking for support." }),
       /* @__PURE__ */ jsx("p", { children: "The Sellio apps also register a push notification token for your device so we can send you order and message alerts. A storefront keeps a random device identifier with the orders placed from your device, so those orders can be shown back to you and the shop can recognise repeat customers. We do not use these identifiers for advertising." }),
+      /* @__PURE__ */ jsx("p", { children: "If you turn on fingerprint or Face ID sign-in in the Sellio app, your phone checks your fingerprint or face itself, and Sellio never receives or stores it. We keep a one-way copy of a random code for that phone, so we can recognise the phone when you sign in. You can turn this off in the app at any time." }),
       /* @__PURE__ */ jsx("h3", { children: "AI feature inputs" }),
       /* @__PURE__ */ jsx("p", { children: "If you use Sellio AI features, we process the prompts, product images, business questions and related context you submit so the requested result can be generated. Please do not submit confidential, sensitive or unnecessary personal information to an AI feature." })
     ] })
@@ -2896,7 +2897,7 @@ function Privacy() {
       intro: "This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers.",
       description: "Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights.",
       path: "/privacy",
-      lastUpdated: "29 November 2026",
+      lastUpdated: "23 December 2026",
       dateModified: "2026-11-20",
       sections: sections$1
     }

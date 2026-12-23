@@ -21,6 +21,7 @@ import ShopPass from './ShopPass';
 import { LanguagePicker } from '@/components/ui-custom/AppLanguageSwitch';
 import { BRAND_GRADIENT, ExploreTabHeader, LOGO_URL } from './shared';
 import { useAppText } from '@/lib/appText';
+import { BiometricSetting } from '@/components/auth/BiometricSignIn';
 
 // Me — the one Me tab for everyone (a free shop's bar opens this same page): the account,
 // what they've bought (My purchases), the shop (its link, the Dashboard, Settings) and
@@ -299,6 +300,7 @@ export default function ExploreMe() {
           </section>
         )}
 
+        {appUser && <BiometricSetting />}
         {appUser && (
           <button
             type="button"

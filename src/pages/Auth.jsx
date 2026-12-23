@@ -28,6 +28,8 @@ import { emailCodeTokenHash } from '@/lib/sha224';
 import Join from './Join';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { isCapacitorApp, outsideLinkProps, sellsPlans, PLANS_ON_WEBSITE } from '@/lib/nativeApp';
+import { noteSignInForOffer, useBiometricSignIn } from '@/lib/biometricSignIn';
+import { BiometricButton } from '@/components/auth/BiometricSignIn';
 import { useAppText, N_, appT } from '@/lib/appText';
 
 const BYPASS_EMAILS = ['alvin.leeyq@gmail.com', 'alvin_y_q_lee@ite.edu.sg'];
@@ -56,6 +58,7 @@ async function landingWithoutShop(supabase, appUserRow) {
 function welcomeBackOn(destination) {
   if (destination === '/delete-account' || destination === '/Join') return;
   noteSignInWelcome(appT('Welcome back!'));
+  noteSignInForOffer(); // the app may offer the phone's fingerprint or Face ID for next time
 }
 
 // Same rules as PHONE_COUNTRIES in src/lib/accountFlow.js (Indonesia: 12 Nov 2026).
@@ -124,6 +127,9 @@ export default function Auth() {
   const [isLogin, setIsLogin] = useState(!urlToken); // default to signup tab if token present
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  // A sign-in saved on this phone behind its fingerprint or Face ID (the apps only): its icon
+  // sits beside the button, whichever way of logging in is chosen.
+  const biometric = useBiometricSignIn();
   const [checkingToken, setCheckingToken] = useState(false);
   const [googleGateError, setGoogleGateError] = useState('');
   const [googleSignupError, setGoogleSignupError] = useState('');
@@ -951,6 +957,27 @@ export default function Auth() {
     if (next.length === CODE_LENGTH && !emailBusy) checkLoginCode(null, next);
   };
 
+  // The icon beside the button (lib/biometricSignIn.js): the phone checks the fingerprint or face,
+  // Sellio's server answers with a one-time token for this phone's account, and that signs them in.
+  const [biometricLeaving, setBiometricLeaving] = useState(false);
+  const logInWithBiometric = async () => {
+    setErrors({});
+    const result = await biometric.logIn();
+    if (!result) return; // cancelled
+    if (!result.tokenHash) { setErrors({ form: result.message }); return; }
+    setBiometricLeaving(true);
+    try {
+      const supabase = await getSupabase();
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: result.tokenHash, type: 'magiclink' });
+      if (error) throw error;
+      await finishEmailSignIn(supabase, data?.session?.user?.email || data?.user?.email);
+    } catch (err) {
+      setBiometricLeaving(false);
+      setErrors({ form: accountErrorMessage(err) });
+    }
+  };
+  const biometricBusy = biometric.busy === 'login' || biometricLeaving;
+
   // Keep my account is done (a code's closed account): the account is open again, and the same
   // code (Supabase didn't use it up while the account was closed) now signs them in.
   const continueAfterCodeRestore = async () => {
@@ -1481,14 +1508,17 @@ export default function Auth() {
 
                 <FormError>{errors.form}</FormError>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3 rounded-xl text-white font-semibold text-sm transition-opacity disabled:opacity-70"
-                  style={BUTTON_STYLE}
-                >
-                  {loading ? t('Please wait...') : isLogin ? t('Login') : t('Sign Up')}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={loading || biometricBusy}
+                    className="flex-1 min-w-0 py-3 rounded-xl text-white font-semibold text-sm transition-opacity disabled:opacity-70"
+                    style={BUTTON_STYLE}
+                  >
+                    {loading ? t('Please wait...') : isLogin ? t('Login') : t('Sign Up')}
+                  </button>
+                  {isLogin && biometric.saved && <BiometricButton kind={biometric.kind} busy={biometricBusy} disabled={loading} onClick={logInWithBiometric} />}
+                </div>
               </form>
             )}
 
@@ -1521,12 +1551,15 @@ export default function Auth() {
                   <p id="auth-login-email-hint" className="mt-1.5 text-xs text-slate-400">{t('We’ll email you a 6-digit code. No password needed.')}</p>
                 </div>
                 <FormError>{errors.form}</FormError>
-                <button type="submit" disabled={emailBusy || !loginEmail.trim()}
-                  className="w-full py-3 rounded-xl text-white font-semibold text-sm transition-opacity disabled:opacity-70" style={BUTTON_STYLE}>
-                  <span className="inline-flex items-center justify-center gap-2">
-                    {emailBusy ? t('Sending…') : t('Email me a code')}{!emailBusy && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
-                  </span>
-                </button>
+                <div className="flex gap-2">
+                  <button type="submit" disabled={emailBusy || biometricBusy || !loginEmail.trim()}
+                    className="flex-1 min-w-0 py-3 rounded-xl text-white font-semibold text-sm transition-opacity disabled:opacity-70" style={BUTTON_STYLE}>
+                    <span className="inline-flex items-center justify-center gap-2">
+                      {emailBusy ? t('Sending…') : t('Email me a code')}{!emailBusy && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                    </span>
+                  </button>
+                  {biometric.saved && <BiometricButton kind={biometric.kind} busy={biometricBusy} disabled={emailBusy} onClick={logInWithBiometric} />}
+                </div>
               </form>
             )}
             {codeStage && (

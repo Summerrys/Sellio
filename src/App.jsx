@@ -55,6 +55,7 @@ const CoinsAdmin = lazy(() => import('@/components/admin/CoinsAdmin'));
 const DeletionsAdmin = lazy(() => import('@/components/admin/DeletionsAdmin'));
 const AnnouncementsAdmin = lazy(() => import('@/components/admin/AnnouncementsAdmin'));
 const AppRatingPrompt = lazy(() => import('@/components/feedback/AppRatingPrompt'));
+const BiometricOfferHost = lazy(() => import('@/components/auth/BiometricOfferHost'));
 const NewAppPrompt = lazy(() => import('@/components/feedback/NewAppPrompt'));
 const Refer = lazy(() => import('./pages/Refer'));
 const ReferralInvite = lazy(() => import('./pages/ReferralInvite'));
@@ -261,6 +262,9 @@ function App() {
         {/* "How's Sellio working for you?": once, on the third day someone opens the Android app
             (src/lib/appFeedback.js). Admin → Feedback (/admin/feedback) reads the answers. */}
         {appPlatform() === 'android' && <Suspense fallback={null}><AppRatingPrompt /></Suspense>}
+        {/* "Sign in faster next time": fingerprint or Face ID sign-in, offered after signing in to
+            the app (src/lib/biometricSignIn.js). */}
+        {appPlatform() && <Suspense fallback={null}><BiometricOfferHost /></Suspense>}
         {/* "Sellio has a new app": in the first Android app only, once the move is on (src/lib/newApp.js). */}
         {appPlatform() === 'android' && NEW_APP_MOVE_ON && <Suspense fallback={null}><NewAppPrompt /></Suspense>}
         <LaunchSplash />
