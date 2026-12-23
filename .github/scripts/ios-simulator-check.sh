@@ -6,7 +6,8 @@
 #  - a black block: in run 8 (23 Dec 2026) a piece of Explore 512 points tall was never painted.
 #    When one shows, the app is opened again with the fade under Explore's header drawn without
 #    its mask, to show whether that's the cause;
-#  - still loading: in run 9 the second opening on the Apple silicon Mac sent no request in 30 s.
+#  - still loading, or not open at all: on the Apple silicon Mac, one opening of run 9 sent no
+#    request in 30 s, and one of run 10 had the iPhone's home screen up after 23 s.
 # WATCH=true opens a copy of the app that also logs what it asks the internet for, and when.
 set -uo pipefail
 APP="$1"
@@ -27,14 +28,19 @@ print(phones[-1]["udid"] if phones else "")')
 python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pillow > /dev/null 2>&1 \
   || python3 -m pip install --quiet --disable-pip-version-check pillow > /dev/null 2>&1 || true
 
-# What a picture shows between the header and the bottom bar: BLACK (lines black right across),
-# blank, loading (the grey shapes), or loaded (photos on screen).
+# What a picture shows: home (the iPhone's home screen: the app's pages are white at the very
+# bottom), else between the header and the bottom bar: BLACK (lines black right across), blank,
+# loading (the grey shapes), or loaded (photos on screen).
 cat > "$WORK/look.py" <<'PY'
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert('RGB')
 im = im.resize((200, round(im.height * 200 / im.width)))
 px, top, bottom = im.load(), round(im.height * 0.10), round(im.height * 0.86)
+foot = [px[x, y] for y in range(round(im.height * 0.955), round(im.height * 0.975)) for x in range(0, 60)]
+if sum(min(p) > 235 for p in foot) < len(foot) * 0.9:
+    print('home')
+    sys.exit()
 black = sum(all(max(px[x, y]) < 16 for x in range(0, 200, 4)) for y in range(top, bottom))
 seen = [px[x, y] for y in range(top, bottom) for x in range(200)]
 strong = sum(max(p) < 150 or max(p) - min(p) > 60 for p in seen) / len(seen)
@@ -112,6 +118,7 @@ open_and_look() { # name, seconds to leave it closed first
     *) UNLOADED=$((UNLOADED + 1)); echo "::warning::Explore not loaded after $took s (opening $N, $1): $state" ;;
   esac
   if [ "$state" != loaded ] || { [ "$WATCH" = true ] && [ "$N" -le 3 ]; }; then
+    echo "  the app's process: $(xcrun simctl spawn "$DEVICE" launchctl list 2> /dev/null | grep "$ID" || echo 'not running')"
     echo "  this Mac's own connection: $(curl -s -o /dev/null -m 15 -w '%{http_code} in %{time_total} s' https://sellio.sg/api/country)"
     grep -E "WATCH|Sellio |Explore |error|rror:" "$console" | sed 's/^/  /' | cut -c1-200 | tail -90 || true
   fi
@@ -147,6 +154,24 @@ if [ "$BLACKS" -gt 0 ]; then
   echo "RESULT no mask: $OPENINGS openings, $BLACKS with a black block, $UNLOADED not loaded"
 fi
 xcrun simctl terminate "$DEVICE" "$ID" > /dev/null 2>&1 || true
+
+# Crash reports of the app, when there are any: what stopped it and where.
+sleep 5
+for report in "$HOME"/Library/Logs/DiagnosticReports/App-*.ips; do
+  [ -f "$report" ] || { echo "No crash reports of the app"; break; }
+  echo "CRASH REPORT $(basename "$report")"
+  cp "$report" "$OUT/" || true
+  python3 - "$report" <<'PY' || true
+import json, sys
+head, body = open(sys.argv[1], encoding='utf-8', errors='replace').read().split('\n', 1)
+body = json.loads(body)
+print('  at', body.get('captureTime'), '| exception', body.get('exception'), '| termination', body.get('termination'))
+thread = next((t for t in body.get('threads', []) if t.get('triggered')), {})
+images = body.get('usedImages', [])
+for frame in thread.get('frames', [])[:14]:
+    print('   ', images[frame['imageIndex']].get('name'), frame.get('symbol', hex(frame.get('imageOffset', 0))))
+PY
+done
 
 # The pictures side by side, small, in the log (base64 JPEG between the markers), for reading
 # without the download.
