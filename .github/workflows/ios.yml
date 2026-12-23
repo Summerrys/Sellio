@@ -27,6 +27,17 @@ jobs:
       - name: Install
         run: npm ci
 
+      # As the Android app's (android.yml): package.json's first two numbers, then a number that
+      # goes up with every build. Given to xcodebuild, not written in the project (a native input
+      # of live updates: scripts/app-update.mjs).
+      - name: Version
+        run: |
+          CODE=$((GITHUB_RUN_NUMBER + 99))
+          NAME="$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").$CODE"
+          echo "SELLIO_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "SELLIO_VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "Build $CODE, version $NAME"
+
       - name: Build the web app into the iOS project
         run: npm run build:app
 
@@ -35,7 +46,9 @@ jobs:
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/ios ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath build/ios ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="$SELLIO_VERSION_NAME" CURRENT_PROJECT_VERSION="$SELLIO_VERSION_CODE" build
+          plutil -extract CFBundleShortVersionString raw build/ios/Build/Products/Debug-iphonesimulator/App.app/Info.plist
           for f in App App.debug.dylib; do lipo -info "build/ios/Build/Products/Debug-iphonesimulator/App.app/$f"; done
 
       - name: Try it on an iPhone simulator

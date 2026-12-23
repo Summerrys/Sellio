@@ -16,7 +16,10 @@ name: Android app
 # - With GOOGLE_SERVICES_JSON_BASE64 (google-services.json from the Firebase project, in
 #   base64): push alerts (src/lib/pushNotifications.js); without it the app builds without them.
 # The version code is 99 + this workflow's run number, so it goes up with every build
-# (Google Play needs a higher one for every upload; Base44's builds went up to 13). The signed
+# (Google Play needs a higher one for every upload; Base44's builds went up to 13). The version
+# name, which people see on Google Play, is the first two numbers of package.json's version and
+# then the code (2.1.318), so no two builds share one (Alvin, 23 Dec 2026: "the version should not
+# always be 2.0"). Raise package.json's with a release that brings something new. The signed
 # builds must be signed with the upload key Google has on file (UPLOAD_KEY_SHA1, from Play's
 # upload key reset email of 3 Nov 2026); the build stops if they aren't.
 
@@ -60,8 +63,11 @@ jobs:
 
       - name: Version
         run: |
-          echo "SELLIO_VERSION_CODE=$((GITHUB_RUN_NUMBER + 99))" >> "$GITHUB_ENV"
-          echo "Version code $((GITHUB_RUN_NUMBER + 99)), version name 2.0"
+          CODE=$((GITHUB_RUN_NUMBER + 99))
+          NAME="$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").$CODE"
+          echo "SELLIO_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "SELLIO_VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "Version code $CODE, version name $NAME"
 
       - name: Firebase config for push alerts
         env:
