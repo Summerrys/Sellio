@@ -190,9 +190,9 @@ try {
   assert.match(nav, /browser\.location\.replace\(destination\);\n\}/);
   assert.doesNotMatch(nav, /location\.assign/);
   const layout = await read('src/Layout.jsx');
-  assert.match(layout, /if \(currentPageName === 'Explore' && staffAccount\) \{\n\s*return <Navigate to=\{createPageUrl\('Dashboard'\)\} replace \/>;/);
+  assert.match(layout, /if \(currentPageName === 'Explore' && staffAccount && !openChat\) \{\n\s*return <Navigate to=\{createPageUrl\('Dashboard'\)\} replace \/>;/); // openChat: verification/shop-menu.dom.mjs
   assert.match(layout, /!\(staff && item\.page === 'Explore'\)/);
-  assert.equal((layout.match(/staff=\{staffAccount\}/g) || []).length, 3);
+  assert.equal((layout.match(/staff=\{staffAccount\}/g) || []).length, 4); // both menus, the bottom bar, the header's chat icon
   const tabBar = await read('src/components/navigation/MerchantTabBar.jsx');
   assert.match(tabBar, /staff\n\s*\? tab\('home', t\('Home'\), House, createPageUrl\('Dashboard'\)\)/);
   assert.match(tabBar, /onStaffMe\?\.\(\)/);

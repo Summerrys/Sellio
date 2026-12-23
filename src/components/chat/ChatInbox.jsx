@@ -77,7 +77,8 @@ function ChatAvatar({ chat, size }) {
   );
 }
 
-export function ChatRow({ chat, href, selected = false, showBox = false, onOptions = null, finePointer = false }) {
+// shop: which of the seller's shops the chat is about, when their list has several (lib/chatShop.js).
+export function ChatRow({ chat, href, selected = false, showBox = false, shop = '', onOptions = null, finePointer = false }) {
   const { t, locale } = useAppText('explore');
   const buying = chat.box === 'buying';
   const who = whoFor(chat);
@@ -104,6 +105,7 @@ export function ChatRow({ chat, href, selected = false, showBox = false, onOptio
           </div>
           <p className="text-xs text-slate-500 truncate">
             {showBox && <span className="font-semibold text-slate-400">{buying ? t('Buying') : t('Selling')} · </span>}
+            {shop && <span className="font-semibold text-slate-600" data-testid="chat-shop">{shop} · </span>}
             {chat.product_name}
           </p>
           <div className="flex items-center gap-2">
@@ -356,7 +358,7 @@ function ArchivedNote({ finePointer }) {
 }
 
 export default function ChatInbox({
-  box, tenantId = null, hrefFor, selectedId = null, emptyText, archived = false, archivedHref = null, onRemoved = null,
+  box, tenantId = null, hrefFor, selectedId = null, emptyText, archived = false, archivedHref = null, onRemoved = null, shopOf = null,
 }) {
   const { t } = useAppText('explore');
   const queryClient = useQueryClient();
@@ -511,6 +513,7 @@ export default function ChatInbox({
                 href={hrefFor(chat)}
                 selected={chat.id === selectedId}
                 showBox={box === 'all'}
+                shop={shopOf ? shopOf(chat) : ''}
                 finePointer={finePointer}
                 onOptions={() => { setOpenId(null); setMenuChat(chat); }}
               />

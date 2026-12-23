@@ -8,15 +8,15 @@ import { useAppText } from '@/lib/appText';
 
 const NotificationContext = createContext();
 
-// The chat with this id is open and on screen: Explore's chat page (/explore/chats/<id>) or the
-// shop's Chats beside its list (/Chats?c=<id>).
+// The chat with this id is open and on screen: full screen (/explore/chats/<id>), or beside the
+// list on a computer (?c=<id> on Explore's Chat, its Archived chats, or a staff login's /Chats).
 export function chatOnScreen(conversationId, browser = window) {
   if (!conversationId || browser.document.visibilityState !== 'visible') return false;
   const { pathname, search } = browser.location;
   let path = pathname;
   try { path = decodeURIComponent(pathname); } catch { /* keep it as it is */ }
   if (path === `/explore/chats/${conversationId}`) return true;
-  return pathname.toLowerCase() === '/chats' && new URLSearchParams(search).get('c') === conversationId;
+  return /^\/(chats|explore\/chats(\/archived)?)\/?$/i.test(pathname) && new URLSearchParams(search).get('c') === conversationId;
 }
 
 export function NotificationProvider({ children }) {

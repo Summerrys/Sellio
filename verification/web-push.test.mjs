@@ -317,6 +317,20 @@ try {
     await click(sw, { link: '//evil.example', id: 'n-2' });
     assert.deepEqual(sw.opened, ['https://sellio.sg/Chats?c=c-1&sellio_alert=n-1', 'https://sellio.sg/Orders', 'https://sellio.sg/Notifications?sellio_alert=n-2']);
 
+    // One chat, whichever of its addresses the window has (beside the list on a computer).
+    for (const at of ['/explore/chats?c=c-1', '/explore/chats/archived?c=c-1', '/explore/chats/c-1', '/Chats?c=c-1']) {
+      for (const link of ['/Chats?c=c-1', '/explore/chats/c-1']) {
+        same = tab(`https://sellio.sg${at}`);
+        sw = worker([tab('https://sellio.sg/explore/chats'), tab('https://sellio.sg/explore/chats?c=c-2'), tab('https://sellio.sg/explore/chats/archived'), same]);
+        await click(sw, { link, id: 'n-1' });
+        assert.equal(same.focused, 1, `${link} is open at ${at}`);
+        assert.deepEqual(sw.opened, []);
+      }
+    }
+    sw = worker([tab('https://sellio.sg/explore/chats'), tab('https://sellio.sg/explore/chats/new?listing=c-1')]);
+    await click(sw, { link: '/Chats?c=c-1', id: '' });
+    assert.deepEqual(sw.opened, ['https://sellio.sg/Chats?c=c-1'], 'the list alone, or a first message, is not that chat');
+
     same = tab('https://sellio.sg/Orders', { fails: true });
     sw = worker([same]);
     await click(sw, { link: '/Orders', id: 'n-3' });

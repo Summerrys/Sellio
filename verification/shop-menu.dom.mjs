@@ -46,7 +46,7 @@ const mocks = {
   passthrough: 'export function ThemeProvider({ children }) { return children; } export function NotificationProvider({ children }) { return children; }',
   appUser: 'export const useAppUser = () => globalThis.appUserState;',
   refresh: 'export const useAppRefreshHandler = () => {};',
-  chat: 'export const useChatUnread = () => ({ buying: 1, selling: 1, by_tenant: { "shop-1": 1 }, archived: {} });',
+  chat: 'export const useChatUnread = () => ({ buying: 1, selling: 1, by_tenant: { "shop-1": 1, "biz-1": 1 }, archived: {} });',
   sell: 'export function SellProvider({ children }) { return children; } export const useSell = () => ({ openSell() {} });',
   clients: [
     'const query = { select() { return query; }, eq() { return query; }, in() { return query; }, order() { return query; }, limit() { return query; }, maybeSingle: async () => ({ data: null, error: null }), then(r) { return Promise.resolve({ data: [], error: null }).then(r); } };',
@@ -111,6 +111,8 @@ try {
           React.createElement(Routes, null,
             React.createElement(Route, { path: '/explore/chats', element: React.createElement(Layout, { currentPageName: 'Explore' }, React.createElement(Page, { title: 'Chats' })) }),
             React.createElement(Route, { path: '/explore/listings', element: React.createElement(Layout, { currentPageName: 'Explore' }, React.createElement(Page, { title: 'My listings' })) }),
+            ...['/explore', '/explore/me', '/explore/chats/:conversationId'].map((path) => React.createElement(Route, { key: path, path, element: React.createElement(Layout, { currentPageName: 'Explore' }, React.createElement('main', null, 'an Explore page')) })),
+            React.createElement(Route, { path: '/Products', element: React.createElement(Layout, { currentPageName: 'Products' }, React.createElement('main', null, 'Products page')) }),
             React.createElement(Route, { path: '*', element: React.createElement('p', null, 'elsewhere') }),
           ))));
     });
@@ -204,12 +206,56 @@ try {
   assert.ok(drawer(), 'a tap opens the menu');
   assert.match(text(drawer()), /Kopi Corner/);
   for (const label of ['Dashboard', 'Categories', 'Orders', 'Chats', 'Inventory', 'Tables & QR', 'Settings', 'Explore']) assert.ok(link(label), label);
-  assert.equal(link('Chats').getAttribute('href'), '/Chats', "a business's Chats is still its shop's Chats page");
+  // One Chat (Alvin, 20 Dec 2026: "one single source of truth"): the menu's Chats is the bottom
+  // bar's Chat, lit up there, with the bottom bar's count.
+  assert.equal(link('Chats').getAttribute('href'), '/explore/chats', "Chats is the bottom bar's Chat");
+  assert.ok(lit(link('Chats')), 'Chats lit up');
+  assert.match(text(link('Chats')), /^Chats\s*2$/, 'with the bottom bar’s count (buying and selling)');
+  await click(link('Chats'));
+  assert.equal(drawer(), null, 'the page already open: the menu just closes');
+  assert.equal(where, '/explore/chats');
+  await click(menuButton());
   await click(link('Dashboard'));
   assert.equal(drawer(), null);
   assert.equal(where, '/Dashboard', 'the menu takes the owner to the Dashboard');
   await close();
-  passed("a business's Chat has the same menu button, opening the business's menu");
+  passed("a business's Chat has the same menu button, opening the business's menu, Chats lit up with the bottom bar's count");
+
+  // The same from a business's own page, in the phone's menu and the computer's side bar.
+  const sideChats = () => [...document.querySelectorAll('[data-tour="desktop-nav"] a')].find((a) => text(a).replace(/\d+$/, '').trim() === 'Chats');
+  close = await show('/Products', 'Products');
+  assert.equal(sideChats()?.getAttribute('href'), '/explore/chats', "the computer's side bar: the one Chat");
+  assert.match(text(sideChats()), /^Chats\s*2$/, 'with the same count');
+  await click(document.querySelector('[data-tour="avatar-menu-btn"]'));
+  assert.equal(link('Chats').getAttribute('href'), '/explore/chats', "the phone's menu: the one Chat");
+  assert.match(text(link('Chats')), /^Chats\s*2$/);
+  assert.equal(lit(link('Chats')), false, 'not lit on Products');
+  await close();
+  // A staff login has no Explore: its Chats is the shop's Chats page, with the shop's own count.
+  const ownerAppUser = globalThis.appUserState;
+  const ownerTenant = globalThis.tenantState;
+  globalThis.appUserState = { appUser: { id: 'u-3', email: 'ali@kopi.sg', full_name: 'Ali', role: 'staff', tenant_id: 'biz-1' }, clearAppUser() {} };
+  globalThis.tenantState = { ...ownerTenant, isOwner: false, tenantUser: { is_owner: false } };
+  close = await show('/Products', 'Products');
+  assert.equal(sideChats()?.getAttribute('href'), '/Chats', "a staff login's side bar: the shop's Chats page");
+  assert.match(text(sideChats()), /^Chats\s*1$/, 'with the shop’s own count');
+  await click(document.querySelector('[data-tour="avatar-menu-btn"]'));
+  assert.equal(link('Chats').getAttribute('href'), '/Chats', "and its phone's menu");
+  await close();
+  // Of Explore, a staff login gets an open chat only (a phone opens the shop's chats there).
+  close = await show('/explore/chats/3f6c1c1e-1111-4222-8333-444455556666', 'Chat');
+  assert.equal(where, '/explore/chats/3f6c1c1e-1111-4222-8333-444455556666');
+  assert.match(text(document.body), /an Explore page/, 'an open chat shows');
+  await close();
+  for (const at of ['/explore', '/explore/me', '/explore/listings', '/explore/chats', '/explore/chats/archived', '/explore/chats/new']) {
+    close = await show(at, 'Explore');
+    assert.equal(where, '/Dashboard', `${at}: their Dashboard instead`);
+    await close();
+  }
+  passed('a staff login gets an open chat full screen on a phone, and nothing else of Explore');
+  globalThis.appUserState = ownerAppUser;
+  globalThis.tenantState = ownerTenant;
+  passed("a business's own page: the phone's menu and the computer's side bar open the one Chat; a staff login keeps the shop's Chats page");
 
   // Not a shop's owner: no button.
   globalThis.tenantState = home({ tenant: null, tenantId: null, isOwner: false, noStore: true, tenantUser: null, hasPermission: () => false });

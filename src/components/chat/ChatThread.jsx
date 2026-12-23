@@ -7,6 +7,7 @@ import PhotoPickerControl from '@/components/ui-custom/PhotoPickerControl';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { rememberReturnPath } from '@/lib/authNavigation';
 import { offerPushAlerts } from '@/lib/pushOffer';
+import { useChatShop } from '@/lib/chatShop';
 import {
   ONLINE_GREEN, chatThread, chatSend, chatMarkRead, chatErrorMessage, chatPhotoUrls, exploreItem,
   lastSeenText, uploadChatPhoto, useChatLive, useChatUser,
@@ -122,7 +123,12 @@ function PhotoBubble({ src, onOpen }) {
   );
 }
 
+// Half-written messages, by chat, while Sellio stays open: turning a tablet moves the open chat
+// between beside the list and full screen, which draws it afresh.
+const drafts = new Map();
+
 export default function ChatThread({ conversationId = null, productId = null, variant = 'page', onBack, onCreated }) {
+  const { outletOf } = useChatShop();
   const { t, locale } = useAppText('explore');
   const queryClient = useQueryClient();
   const { loading: userLoading, user } = useChatUser();
@@ -132,7 +138,9 @@ export default function ChatThread({ conversationId = null, productId = null, va
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [pending, setPending] = useState([]);
-  const [draft, setDraft] = useState('');
+  const draftOf = conversationId || `new ${productId}`;
+  const [draft, setDraft] = useState(() => drafts.get(draftOf) || '');
+  useEffect(() => { if (draft) drafts.set(draftOf, draft); else drafts.delete(draftOf); }, [draftOf, draft]);
   const [photos, setPhotos] = useState({});
   const [viewing, setViewing] = useState(null);
   const scroller = useRef(null);
@@ -370,7 +378,7 @@ export default function ChatThread({ conversationId = null, productId = null, va
                 <ShopAvatar name={head.buyer_name} logo={null} size={36} />
                 <span className="min-w-0">
                   <span className="block text-[15px] font-bold text-slate-900 truncate">{title}</span>
-                  <PresenceLine presence={presence} online={!!head.online} rest={t('Buyer · {shop}', { shop: head.shop_name })} />
+                  <PresenceLine presence={presence} online={!!head.online} rest={t('Buyer · {shop}', { shop: [head.shop_name, outletOf(head)].filter(Boolean).join(' · ') })} />
                 </span>
               </div>
             )

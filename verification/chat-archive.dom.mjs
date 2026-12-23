@@ -506,8 +506,10 @@ try {
     passed('Sellio tells the database it is open: at the start, every minute, once on leaving, again on return; not when signed out');
   }
 
-  // ── 11. The shop's Chats page: Archived, and a deleted open chat closes ─────────────────
+  // ── 11. The shop's Chats page (a staff login's; an owner has the one Chat: one-chat.dom.mjs):
+  //        Archived, and a deleted open chat closes ─────────────────────────────────────────
   {
+    globalThis.tenantFixture = { ...globalThis.tenantFixture, tenantUser: { is_owner: false } };
     db.archived.add('c-mei');
     const view = await mount(h(app.ChatsPage), { at: '/Chats' });
     const archivedRow = document.querySelector('[data-testid="archived-chats-row"]');

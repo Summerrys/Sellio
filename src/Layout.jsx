@@ -95,8 +95,12 @@ function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin
     });
   };
   const superAdminItems = [];
-  // A free home shop (no counter): the same test as its bottom bar (freeShopNav in Layout).
-  const homeShop = isShopTenant(tenant) && !hasPermission?.('orders.create');
+  // One Chat for a shop's owner: the menu's Chats is the bottom bar's Chat (Explore's: chats as a
+  // buyer and as the shop), with its count, on a phone and a computer alike. A free home shop's
+  // since 10 Nov 2026 ("Sidebar menu Chat should be the same as the bottom Chat"), a business's
+  // since 20 Dec 2026 ("one single source of truth"). A staff login has no Explore: its Chats, in
+  // the menu and the bottom bar, is the shop's Chats page.
+  const oneChat = !staff;
 
   // Check if user is admin
   const isAdmin = user?.role === 'admin';
@@ -110,9 +114,8 @@ function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin
     { label: isShopTenant(tenant) ? t('Manage listings') : itemWords(tenant?.seller_type, t).Products, icon: ShoppingBag, page: 'Products', to: isShopTenant(tenant) ? '/explore/listings' : null, permission: 'products.view' },
     { label: t('Categories'), icon: Grid3X3, page: 'Categories', permission: 'categories.view' },
     { label: t('Orders'), icon: ClipboardList, page: 'Orders', permission: 'orders.view' },
-    // A free home shop's Chats is its bottom bar's Chat: Explore's, chats it buys and sells in
-    // (Alvin, 10 Nov 2026: "Sidebar menu Chat should be the same as the bottom Chat").
-    { label: t('Chats'), icon: MessageCircle, page: 'Chats', to: homeShop ? '/explore/chats' : null, permission: 'orders.view' },
+    // Chats: the owner's one Chat, or a staff login's shop Chats page (oneChat).
+    { label: t('Chats'), icon: MessageCircle, page: 'Chats', to: oneChat ? '/explore/chats' : null, permission: 'orders.view' },
     { label: t('Ratings'), icon: Star, page: 'Ratings', permission: 'orders.view' },
     { label: t('Inventory'), icon: Package, page: 'Inventory', permission: 'inventory.view' },
     ...(isFnBIndustry(tenant?.industry) ? [{ label: t('Tables & QR'), icon: QrCode, page: 'Tables', permission: 'tables.view' }] : []),
@@ -133,8 +136,8 @@ function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin
 
   const navItems = [...superAdminItems, ...tenantItems];
   const chatUnread = useChatUnread(!!tenant?.id && hasPermission?.('orders.view'));
-  // A home shop: the bottom bar's Chat count (buying and selling); otherwise this shop's chats.
-  const chatsWaiting = homeShop
+  // The one Chat: the bottom bar's count (buying and selling); a staff login: this shop's chats.
+  const chatsWaiting = oneChat
     ? (Number(chatUnread.buying) || 0) + (Number(chatUnread.selling) || 0)
     : Number(chatUnread.by_tenant?.[tenant?.id]) || 0;
 
@@ -646,8 +649,10 @@ function AppLayout({ children, currentPageName }) {
   const trialReminderClosable = canDismissTrialModal || !sellsPlans();
   useBackToClose(showTrialModal && trialReminderClosable && workspaceShown, dismissTrialModal);
 
-  // Staff logins have no Explore (its pages, listings, chats and Me): their shop instead.
-  if (currentPageName === 'Explore' && staffAccount) {
+  // Staff logins have no Explore (its pages, listings, chats and Me): their shop instead. Only an
+  // open chat is theirs too: on a phone, a chat in the shop's Chats opens full screen there.
+  const openChat = /^\/explore\/chats\/(?!(?:archived|new)\/?$)[^/]+\/?$/i.test(location.pathname);
+  if (currentPageName === 'Explore' && staffAccount && !openChat) {
     return <Navigate to={createPageUrl('Dashboard')} replace />;
   }
 
@@ -756,7 +761,7 @@ function AppLayout({ children, currentPageName }) {
               </Link>
             )}
             <div className={HEADER_ICON_GROUP}>
-              {displayUser && tenantId && hasPermission('orders.view') && <ChatHeaderButton tenantId={tenantId} />}
+              {displayUser && tenantId && hasPermission('orders.view') && <ChatHeaderButton tenantId={tenantId} staff={staffAccount} />}
               {displayUser && <NotificationBell />}
             </div>
           </div>

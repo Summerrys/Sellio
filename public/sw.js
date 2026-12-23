@@ -77,12 +77,20 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(openAlertPage(target, typeof id === 'string' ? id : ''));
 });
 
+// A chat has more than one address: its alerts link to /Chats?c=<id> (selling) or
+// /explore/chats/<id> (buying), and a computer shows it beside the list, at /explore/chats?c=<id>.
+function pageOf(url) {
+  const list = /^\/(chats|explore\/chats(\/archived)?)\/?$/i.test(url.pathname);
+  const chat = list ? url.searchParams.get('c') : (/^\/explore\/chats\/([^/]+)\/?$/i.exec(url.pathname) || [])[1];
+  return chat && chat !== 'new' ? `chat ${chat}` : url.pathname + url.search;
+}
+
 async function openAlertPage(target, id) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const here = windows.find((client) => {
     try {
       const at = new URL(client.url);
-      return at.origin === target.origin && at.pathname === target.pathname && at.search === target.search;
+      return at.origin === target.origin && pageOf(at) === pageOf(target);
     } catch {
       return false;
     }

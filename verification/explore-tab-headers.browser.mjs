@@ -307,7 +307,8 @@ try {
     const bells = {};
     for (const [key, url, ready] of PAGES.filter(([key]) => ['explore', 'listings', 'chats', 'me'].includes(key))) {
       await desk.goto(base + url);
-      await desk.waitForSelector(ready);
+      // On a computer a chat opens beside the list (/explore/chats?c=…), not on a page of its own.
+      await desk.waitForSelector(key === 'chats' ? 'a[href^="/explore/chats?c="]' : ready);
       await desk.waitForTimeout(300);
       bells[key] = await desk.$eval('button[aria-label^="Notifications"]', (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });
       if (shots) await desk.screenshot({ path: path.join(shots, `${key}-computer.png`), clip: { x: 0, y: 0, width: 1280, height: 200 } });

@@ -1,40 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { useTenant } from '@/components/tenant/TenantContext';
+import { useAppUser } from '@/lib/AppUserContext';
+import { isStaffAccount } from '@/lib/staffAccess';
+import { useWideScreen } from '@/lib/useWideScreen';
 import ChatInbox from '@/components/chat/ChatInbox';
 import ChatThread from '@/components/chat/ChatThread';
 import { chatUrl } from '@/components/explore/shared';
-import { isShopTenant } from '@/lib/shopSelling';
 import { useAppText } from '@/lib/appText';
 
-// The shop's chats with buyers. Wide screens: the list and the open chat side by side.
-// Phones: the list; a chat opens full screen (the same screen as in Explore).
-// A free home shop has one Chat, Explore's (its bottom bar and its menu open it): this address
-// goes there (Alvin, 10 Nov 2026).
-
-const WIDE = '(min-width: 1024px)';
-
-function useWide() {
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(WIDE).matches);
-  useEffect(() => {
-    const query = window.matchMedia(WIDE);
-    const onChange = () => setWide(query.matches);
-    query.addEventListener?.('change', onChange);
-    return () => query.removeEventListener?.('change', onChange);
-  }, []);
-  return wide;
-}
+// A staff login's Chats: the shop's chats with buyers. Wide screens: the list and the open chat
+// side by side. Phones: the list; a chat opens full screen (the same screen as in Explore).
+// A shop's owner has one Chat, Explore's (its bottom bar and its menu open it): this address goes
+// there, an open chat included. A free home shop's since 10 Nov 2026, a business's since 20 Dec
+// 2026 (Alvin: "one single source of truth").
 
 // The shop's Archived chats (each person's own): /Chats?archived=1.
 const ARCHIVED_HREF = '/Chats?archived=1';
 
 export default function Chats() {
   const { t, textKey } = useAppText('explore');
-  const { tenant, tenantId, hasPermission } = useTenant();
+  const { tenant, tenantId, tenantUser, hasPermission } = useTenant();
+  const { appUser } = useAppUser() || {};
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const wide = useWide();
+  const wide = useWideScreen();
   const selected = params.get('c');
   const archived = params.get('archived') === '1';
 
@@ -44,8 +35,9 @@ export default function Chats() {
     return () => { document.title = previous; };
   }, [archived, textKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (isShopTenant(tenant) && !hasPermission('orders.create')) {
-    const to = selected ? chatUrl(selected) : archived ? '/explore/chats/archived' : '/explore/chats';
+  if (!isStaffAccount(appUser, tenantUser)) {
+    const open = (base) => (wide ? `${base}?c=${encodeURIComponent(selected)}` : chatUrl(selected));
+    const to = selected ? open(archived ? '/explore/chats/archived' : '/explore/chats') : archived ? '/explore/chats/archived' : '/explore/chats';
     return <Navigate to={to} replace />;
   }
 

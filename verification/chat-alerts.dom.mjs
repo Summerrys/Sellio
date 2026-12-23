@@ -122,6 +122,15 @@ try {
   assert.equal(onScreen('abc-123'), true, "The shop's Chats with that chat beside the list");
   goTo('/Chats');
   assert.equal(onScreen('abc-123'), false);
+  for (const page of ['/explore/chats', '/explore/chats/archived']) { // the one Chat on a computer
+    goTo(`${page}?c=abc-123`);
+    assert.equal(onScreen('abc-123'), true, `${page} with that chat beside the list`);
+    assert.equal(onScreen('other'), false);
+    goTo(page);
+    assert.equal(onScreen('abc-123'), false, `${page} alone`);
+  }
+  goTo('/explore?c=abc-123');
+  assert.equal(onScreen('abc-123'), false, 'not a chat page');
   assert.equal(onScreen(null), false);
   passed('chatOnScreen knows when a chat is open and visible');
 
