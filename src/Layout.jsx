@@ -80,6 +80,8 @@ import { useAppText } from '@/lib/appText';
 const publicPages = ['CustomerMenu', 'CustomerOrder', 'Auth', 'Join', 'Account', 'World', 'Explore'];
 // A business's workspace pages on its bottom bar (Home and Me are on Explore).
 const BUSINESS_TAB_PAGES = ['Products', 'Counter', 'Chats'];
+// And on the bar of staff whose role has no Chats, in Chat's place (MerchantTabBar).
+const NO_CHATS_TAB_PAGES = ['Orders', 'Inventory'];
 
 function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin, isRealSuperAdmin, hasPermission, clearAppUser, onNavigate, subscription, onOpenProfile, onToggleCollapse, onClose, onOpenPricing = null, staff = false }) {
   const { t } = useAppText();
@@ -115,7 +117,7 @@ function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin
     { label: t('Categories'), icon: Grid3X3, page: 'Categories', permission: 'categories.view' },
     { label: t('Orders'), icon: ClipboardList, page: 'Orders', permission: 'orders.view' },
     // Chats: the owner's one Chat, or a staff login's shop Chats page (oneChat).
-    { label: t('Chats'), icon: MessageCircle, page: 'Chats', to: oneChat ? '/explore/chats' : null, permission: 'orders.view' },
+    { label: t('Chats'), icon: MessageCircle, page: 'Chats', to: oneChat ? '/explore/chats' : null, permission: 'chats.view' },
     { label: t('Ratings'), icon: Star, page: 'Ratings', permission: 'orders.view' },
     { label: t('Inventory'), icon: Package, page: 'Inventory', permission: 'inventory.view' },
     ...(isFnBIndustry(tenant?.industry) ? [{ label: t('Tables & QR'), icon: QrCode, page: 'Tables', permission: 'tables.view' }] : []),
@@ -135,7 +137,7 @@ function SidebarContent({ collapsed, currentPageName, tenant, user, isSuperAdmin
   );
 
   const navItems = [...superAdminItems, ...tenantItems];
-  const chatUnread = useChatUnread(!!tenant?.id && hasPermission?.('orders.view'));
+  const chatUnread = useChatUnread(!!tenant?.id && hasPermission?.('chats.view'));
   // The one Chat: the bottom bar's count (buying and selling); a staff login: this shop's chats.
   const chatsWaiting = oneChat
     ? (Number(chatUnread.buying) || 0) + (Number(chatUnread.selling) || 0)
@@ -761,7 +763,7 @@ function AppLayout({ children, currentPageName }) {
               </Link>
             )}
             <div className={HEADER_ICON_GROUP}>
-              {displayUser && tenantId && hasPermission('orders.view') && <ChatHeaderButton tenantId={tenantId} staff={staffAccount} />}
+              {displayUser && tenantId && hasPermission('chats.view') && <ChatHeaderButton tenantId={tenantId} staff={staffAccount} />}
               {displayUser && <NotificationBell />}
             </div>
           </div>
@@ -848,7 +850,7 @@ function AppLayout({ children, currentPageName }) {
         />
       ) : (
         <MerchantTabBar
-          active={currentPageName === 'Chats' ? 'chats' : BUSINESS_TAB_PAGES.includes(currentPageName) ? currentPageName : (staffAccount && currentPageName === 'Dashboard' ? 'home' : null)}
+          active={currentPageName === 'Chats' ? 'chats' : [...BUSINESS_TAB_PAGES, ...NO_CHATS_TAB_PAGES].includes(currentPageName) ? currentPageName : (staffAccount && currentPageName === 'Dashboard' ? 'home' : null)}
           onTab={(key, isActive) => handleTabNavigate(key, isActive)}
           bottomInset={bottomSafeAreaInset}
           staff={staffAccount}

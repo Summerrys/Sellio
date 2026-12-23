@@ -242,6 +242,16 @@ try {
   await click(document.querySelector('[data-tour="avatar-menu-btn"]'));
   assert.equal(link('Chats').getAttribute('href'), '/Chats', "and its phone's menu");
   await close();
+  // Its role has no Chat with Buyers (the owner's switch, 23 Dec 2026): no Chats in either menu.
+  const withChats = globalThis.tenantState;
+  globalThis.tenantState = { ...withChats, hasPermission: (p) => p !== 'chats.view' };
+  close = await show('/Products', 'Products');
+  assert.equal(sideChats(), undefined, 'none in the side bar');
+  await click(document.querySelector('[data-tour="avatar-menu-btn"]'));
+  assert.ok(link('Orders'), 'the rest of the menu is there');
+  assert.equal(link('Chats'), undefined, "none in the phone's menu");
+  await close();
+  globalThis.tenantState = withChats;
   // Of Explore, a staff login gets an open chat only (a phone opens the shop's chats there).
   close = await show('/explore/chats/3f6c1c1e-1111-4222-8333-444455556666', 'Chat');
   assert.equal(where, '/explore/chats/3f6c1c1e-1111-4222-8333-444455556666');
@@ -273,6 +283,7 @@ try {
   // The wiring that stays in the source: Back closes it on Explore too; the profile and plan
   // windows its footer opens are there; ExploreChats and ExploreListings ask for the button.
   const layout = await readFile(path.join(process.cwd(), 'src/Layout.jsx'), 'utf8');
+  assert.match(layout, /\{displayUser && tenantId && hasPermission\('chats\.view'\) && <ChatHeaderButton tenantId=\{tenantId\} staff=\{staffAccount\} \/>\}/, "the header's chat icon: the same rule");
   assert.match(layout, /const exploreShopMenu = currentPageName === 'Explore' && isOwner && !!displayUser && !!tenantId && !staffAccount;/);
   assert.match(layout, /useBackToClose\(mobileOpen && \(workspaceShown \|\| exploreShopMenu\), \(\) => setMobileOpen\(false\)\);/);
   assert.match(layout, /<ShopMenuContext\.Provider value=\{exploreShopMenu \? openShopMenu : null\}>[\s\S]*?\{exploreShopMenu && mobileOpen && menuDrawer\(true\)\}[\s\S]*?<AccountProfileModal[\s\S]*?onOpenPricing=\{\(\) => setShowPricingModal\(true\)\}[\s\S]*?<PricingModal open=\{showPricingModal\}/);

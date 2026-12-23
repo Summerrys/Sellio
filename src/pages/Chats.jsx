@@ -41,7 +41,7 @@ export default function Chats() {
     return <Navigate to={to} replace />;
   }
 
-  if (!hasPermission('orders.view')) {
+  if (!hasPermission('chats.view')) {
     return (
       <div className="max-w-xl mx-auto mt-10 bg-white rounded-2xl border border-slate-100 p-6 text-center">
         <p className="text-base font-semibold text-slate-900">{t('Chats aren\'t part of your role')}</p>

@@ -191,6 +191,12 @@ try {
   close = await mount('/Chats');
   assert.equal(where(), '/Chats', 'a staff login of a shop without a counter too: it has no Explore');
   await close();
+  globalThis.tenantFixture = { ...STAFF, hasPermission: (p) => p !== 'chats.view' };
+  calls.length = 0;
+  close = await mount('/Chats');
+  assert.match(text(document.body), /Chats aren't part of your role.*Ask the shop owner if you need to answer buyers\./, 'a role without Chat with Buyers');
+  assert.ok(!calls.some(([n]) => n === 'chat_list'), 'and nothing is asked for');
+  await close();
   passed("/Chats sends an owner to the one Chat (an open chat and Archived chats too); a staff login keeps the shop's page, a phone's full-screen chat included");
 
   // ── 2. A computer: the list and the open chat side by side ──────────────────────────────

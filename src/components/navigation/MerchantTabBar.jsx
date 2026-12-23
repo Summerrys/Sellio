@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react';
-import { House, ShoppingBag, MessageCircle, CircleUserRound, Monitor } from 'lucide-react';
+import { House, ShoppingBag, MessageCircle, CircleUserRound, ClipboardList, Monitor, Package } from 'lucide-react';
 import { createPageUrl } from '@/utils';
 import { useTenant } from '@/components/tenant/TenantContext';
 import { itemWords } from '@/lib/planFeatures';
 import { isShopTenant } from '@/lib/shopSelling';
 import { useChatUnread } from '@/lib/chat';
 import BottomTabBar from './BottomTabBar';
-import OrdersTab from './OrdersTab';
+import OrdersTab, { useNewOrderCount } from './OrdersTab';
 import { useAppText } from '@/lib/appText';
 
 // A business's phone bottom bar, the same on its workspace pages and on Explore:
@@ -15,8 +15,10 @@ import { useAppText } from '@/lib/appText';
 // 30 Nov 2026). Orders is the tab on the right edge of the screen (OrdersTab). Everyone on the
 // team sees all five; the Counter page tells staff without Counter access that they don't have
 // it (as other pages do). The Dashboard opens from "My shop" (Explore's header and Me), Settings
-// from Me. An owner's Chat is Explore's (as a buyer and as the shop); a staff login's, the shop's.
-//   active: 'home' | 'Products' | 'Counter' | 'chats' | 'me' (or null)
+// from Me. An owner's Chat is Explore's (as a buyer and as the shop); a staff login's, the shop's,
+// if its role has Chat with Buyers (User Management → Roles; Alvin, 23 Dec 2026). If not, Orders
+// takes the tab's place, and the tab on the edge goes (Inventory, for a role without Orders).
+//   active: 'home' | 'Products' | 'Counter' | 'chats' | 'Orders' | 'Inventory' | 'me' (or null)
 //   rocket: Explore is on screen (Home turns into a rocket back to the top, scrolled down)
 //   onTab(key, isActive): runs on every tab (the workspace keeps each tab's scroll)
 //   homeClick / meClick: Explore's own Home and Me steps (Back returns to Home)
@@ -24,9 +26,12 @@ import { useAppText } from '@/lib/appText';
 //   Me opens the menu (its pages, profile and sign out)
 export default function MerchantTabBar({ active = null, onTab, homeClick, meClick, chatClick, rocket = false, hideFrom = 'lg', bottomInset, zIndex = 'z-30', staff = false, onStaffMe }) {
   const { t } = useAppText();
-  const { user, tenant, tenantId, isOwner } = useTenant();
+  const { user, tenant, tenantId, isOwner, hasPermission } = useTenant();
+  const noChats = staff && !hasPermission('chats.view');
+  const inventoryInstead = noChats && !hasPermission('orders.view') && hasPermission('inventory.view');
+  const newOrders = useNewOrderCount(tenantId, noChats && !inventoryInstead);
   // Chat's count: an owner's chats as a buyer and as the shop (Explore's Chat); staff, the shop's.
-  const unread = useChatUnread(true);
+  const unread = useChatUnread(!noChats);
   const chatCount = staff ? (Number(unread.by_tenant?.[tenantId]) || 0) : (Number(unread.buying) || 0) + (Number(unread.selling) || 0);
   // The getting-started tour: each page still to visit pulses (Settings is under Me).
   const tour = user?.tour_progress || {};
@@ -68,13 +73,15 @@ export default function MerchantTabBar({ active = null, onTab, homeClick, meClic
             ? tab('home', t('Home'), House, createPageUrl('Dashboard'))
             : tab('home', t('Home'), House, '/explore', { click: homeClick })), rocket: rocket && !staff },
           tab('Products', itemWords(tenant?.seller_type, t).Products, ShoppingBag, createPageUrl('Products'), { pulse: tourActive && !tour.products }),
-          { ...tab('chats', t('Chat'), MessageCircle, staff ? createPageUrl('Chats') : '/explore/chats', { click: chatClick }), badge: chatCount },
+          inventoryInstead ? tab('Inventory', t('Inventory'), Package, createPageUrl('Inventory'))
+            : noChats ? { ...tab('Orders', t('Orders'), ClipboardList, createPageUrl('Orders')), badge: newOrders }
+            : { ...tab('chats', t('Chat'), MessageCircle, staff ? createPageUrl('Chats') : '/explore/chats', { click: chatClick }), badge: chatCount },
           staff
             ? tab('me', t('Me'), CircleUserRound, createPageUrl('Dashboard'), { click: (event) => { event.preventDefault(); onStaffMe?.(); } })
             : tab('me', t('Me'), CircleUserRound, '/explore/me', { click: meClick, pulse: tourActive && !tour.settings }),
         ]}
       />
-      <OrdersTab hideFrom={hideFrom} pulse={tourActive && !tour.orders} />
+      {!noChats && <OrdersTab hideFrom={hideFrom} pulse={tourActive && !tour.orders} />}
     </>
   );
 }

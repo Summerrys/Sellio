@@ -22,7 +22,7 @@ import StaffImportDialog from '../components/staff/StaffImportDialog';
 import StaffTable from '../components/staff/StaffTable';
 import StaffCards from '../components/staff/StaffCards';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Shield, Plus, Pencil, Trash2, Copy, Users, UserPlus, Search, LayoutGrid, List, Download, Upload, FileDown, FileSpreadsheet, X, Info, ClipboardList, ShoppingBag, Grid3X3, Package, QrCode, BarChart3, Settings2, Check, LayoutDashboard } from 'lucide-react';
+import { Shield, Plus, Pencil, Trash2, Copy, Users, UserPlus, Search, LayoutGrid, List, Download, Upload, FileDown, FileSpreadsheet, X, Info, ClipboardList, ShoppingBag, Grid3X3, Package, QrCode, BarChart3, Settings2, Check, LayoutDashboard, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { showError } from '@/lib/plainError';
 import { cn } from '@/lib/utils';
@@ -43,6 +43,7 @@ import LoadingShapes, { ListShapes } from '@/components/ui-custom/LoadingShapes'
 const GROUP_VISUALS = {
   dashboard:  { icon: LayoutDashboard, iconBg: 'bg-orange-50',  iconColor: 'text-orange-600',  accent: '#f97316' },
   orders:     { icon: ClipboardList, iconBg: 'bg-blue-50',    iconColor: 'text-blue-600',    accent: '#3b82f6' },
+  chats:      { icon: MessageCircle, iconBg: 'bg-green-50',   iconColor: 'text-green-600',   accent: '#16a34a' },
   products:   { icon: ShoppingBag,   iconBg: 'bg-purple-50',  iconColor: 'text-purple-600',  accent: '#8b5cf6' },
   categories: { icon: Grid3X3,       iconBg: 'bg-pink-50',    iconColor: 'text-pink-600',    accent: '#ec4899' },
   inventory:  { icon: Package,       iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600', accent: '#10b981' },
@@ -73,6 +74,14 @@ function normalisePermissions(perms) {
     }
   });
   return list.filter(p => !drop.has(p));
+}
+
+// The owner always has the shop's chats, whatever the Owner role lists (roles made before chats
+// had a switch don't list them), so that role shows them on.
+function withOwnersChats(role) {
+  const owner = role?.is_system && String(role.slug || role.name || '').toLowerCase() === 'owner';
+  if (!owner || role.permissions?.includes('chats.view')) return role;
+  return { ...role, permissions: [...(role.permissions || []), 'chats.view'] };
 }
 
 // Role templates live in TenantContext; these extras keep them in line with
@@ -115,7 +124,7 @@ function RolePermissionSummary({ role }) {
             <div className="flex flex-wrap gap-1 pl-8">
               {grantedSubs.length === 0 ? (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                  View only
+                  {meta.note || 'View only'}
                 </span>
               ) : (
                 grantedSubs.map(sp => (
@@ -381,7 +390,7 @@ function RolesContent({ onUpgrade }) {
         .order('created_date', { ascending: true })
         .order('id', { ascending: true });
       if (error) throw error;
-      return data || [];
+      return (data || []).map(withOwnersChats);
     },
     enabled: !!tenantId,
   });
@@ -513,7 +522,7 @@ function RolesContent({ onUpgrade }) {
 
   // Full default role definitions (capitalised names, matching completeOnboarding)
   const ALL_DEFAULT_ROLES = [
-    { name: 'Owner',          slug: 'owner',           is_system: true,  permissions: ['dashboard.ai_assistant','dashboard.design_store','orders.view','orders.create','orders.edit','orders.cancel','products.view','products.create','products.edit','products.delete','categories.view','categories.create','categories.edit','categories.delete','inventory.view','inventory.adjust','tables.view','tables.create','tables.edit','tables.delete','staff.view','staff.create','staff.edit','staff.delete','roles.view','roles.create','roles.edit','roles.delete','reports.view','reports.export','settings.view','settings.edit','theme.edit','payments.view','payments.edit','orders.print_chit'] },
+    { name: 'Owner',          slug: 'owner',           is_system: true,  permissions: ['dashboard.ai_assistant','dashboard.design_store','orders.view','orders.create','orders.edit','orders.cancel','chats.view','products.view','products.create','products.edit','products.delete','categories.view','categories.create','categories.edit','categories.delete','inventory.view','inventory.adjust','tables.view','tables.create','tables.edit','tables.delete','staff.view','staff.create','staff.edit','staff.delete','roles.view','roles.create','roles.edit','roles.delete','reports.view','reports.export','settings.view','settings.edit','theme.edit','payments.view','payments.edit','orders.print_chit'] },
     { name: 'Manager',        slug: 'manager',         is_system: false, permissions: ['staff.view','staff.edit','products.view','products.create','products.edit','categories.view','categories.create','categories.edit','inventory.view','inventory.adjust','orders.view','orders.create','orders.edit','orders.print_chit','tables.view','tables.edit','payments.view','settings.view','reports.view'] },
     { name: 'Staff',          slug: 'staff',           is_system: false, permissions: ['products.view','orders.view','orders.create','orders.print_chit','tables.view'] },
     { name: 'Cashier',        slug: 'cashier',         is_system: false, permissions: [...ROLE_TEMPLATES.cashier.permissions, 'settings.view'] },
@@ -747,7 +756,7 @@ function RolesContent({ onUpgrade }) {
                     const hasMaster = !!meta.masterLabel;
                     const masterOn = hasMaster ? isGroupMasterOn(groupKey) : true;
                     const activeSubCount = meta.subPermissions.filter(sp => form.permissions.includes(sp.key)).length;
-                    const viewOnly = hasMaster && masterOn && activeSubCount === 0;
+                    const viewOnly = hasMaster && masterOn && activeSubCount === 0 && !meta.note;
                     return (
                       <div
                         key={groupKey}
@@ -767,6 +776,7 @@ function RolesContent({ onUpgrade }) {
                                 </span>
                               )}
                             </div>
+                            {hasMaster && masterOn && meta.note && <span className="text-[11px] text-slate-400">{meta.note}</span>}
                             {hasMaster && masterOn && activeSubCount > 0 && (
                               <span className="text-[11px] text-slate-400">{activeSubCount} of {meta.subPermissions.length} extra {activeSubCount === 1 ? 'permission' : 'permissions'} on</span>
                             )}

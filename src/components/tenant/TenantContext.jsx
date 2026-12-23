@@ -19,6 +19,11 @@ export const ALL_PERMISSIONS = {
   'orders.edit': 'Edit orders',
   'orders.cancel': 'Cancel orders',
   'orders.print_chit': 'Print order chits',
+  // Chats: reading and answering the shop's buyers. Its own switch since 23 Dec 2026 (Alvin: "a
+  // setting for owners so that they can switch it on or off for staff"; it came with View orders
+  // before), off until the owner switches it on for a role. The server checks it too
+  // (app.chat_is_seller, app.chat_seller_tenants), and only those with it get chat alerts.
+  'chats.view': 'Chat with buyers',
   // Products
   'products.view': 'View products',
   'products.create': 'Create products',
@@ -71,6 +76,10 @@ export const PERMISSION_GROUPS = {
   orders: {
     label: 'Orders',
     permissions: ['orders.view','orders.create','orders.edit','orders.cancel','orders.print_chit'],
+  },
+  chats: {
+    label: 'Chats',
+    permissions: ['chats.view'],
   },
   products: {
     label: 'Products',
@@ -141,6 +150,14 @@ export const PERMISSION_GROUP_META = {
       { key: 'orders.cancel', label: 'Cancel Orders' },
       { key: 'orders.print_chit', label: 'Print Order Chits' },
     ],
+  },
+  chats: {
+    label: 'Chats',
+    masterLabel: 'Chat with Buyers',
+    // One switch: reading and replying go together (note: shown where the others say "View only").
+    note: 'Read and reply to buyers',
+    viewKeys: ['chats.view'],
+    subPermissions: [],
   },
   products: {
     label: 'Products',

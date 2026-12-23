@@ -127,7 +127,7 @@ try {
   // since 20 Dec 2026, a business's owner (one Chat); a staff login keeps the shop's Chats page.
   // And /Chats itself sends them there.
   const layout = await readFile(path.join(process.cwd(), 'src/Layout.jsx'), 'utf8');
-  assert.match(layout, /\{ label: t\('Chats'\), icon: MessageCircle, page: 'Chats', to: oneChat \? '\/explore\/chats' : null, permission: 'orders\.view' \}/);
+  assert.match(layout, /\{ label: t\('Chats'\), icon: MessageCircle, page: 'Chats', to: oneChat \? '\/explore\/chats' : null, permission: 'chats\.view' \}/);
   assert.match(layout, /const oneChat = !staff;/);
   assert.match(layout, /const chatsWaiting = oneChat\s*\? \(Number\(chatUnread\.buying\) \|\| 0\) \+ \(Number\(chatUnread\.selling\) \|\| 0\)\s*: Number\(chatUnread\.by_tenant\?\.\[tenant\?\.id\]\) \|\| 0;/);
   assert.match(layout, /const to = item\.to \|\| createPageUrl\(item\.page\);[\s\S]{0,140}const isActive = item\.to \? location\.pathname\.startsWith\(item\.to\)\s*: item\.page === 'Explore' \? location\.pathname === '\/explore'\s*: currentPageName === item\.page;/);
