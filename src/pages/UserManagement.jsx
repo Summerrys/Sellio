@@ -32,6 +32,8 @@ import { inAppFiles, saveFileInApp } from '@/lib/appFiles';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { sellsPlans } from '@/lib/nativeApp';
 import LoadingShapes, { ListShapes } from '@/components/ui-custom/LoadingShapes';
+import { useAppText } from '@/lib/appText';
+import { roleWords, roleStored } from '@/lib/staffWords';
 
 // Visual identity per permission group in the toggle-based Roles editor — reuses
 // the exact same color language as Dashboard's Quick Access cards (Orders=blue,
@@ -95,6 +97,7 @@ function templatePermissions(key) {
 }
 
 function RolePermissionSummary({ role }) {
+  const { t } = useAppText();
   const rolePerms = role?.permissions || [];
   const groups = Object.entries(PERMISSION_GROUP_META).map(([groupKey, meta]) => {
     const visual = GROUP_VISUALS[groupKey];
@@ -106,7 +109,7 @@ function RolePermissionSummary({ role }) {
   }).filter(g => g.granted);
 
   if (groups.length === 0) {
-    return <p className="text-xs text-slate-400 text-center py-6">No permissions granted</p>;
+    return <p className="text-xs text-slate-400 text-center py-6">{t('No permissions granted')}</p>;
   }
 
   return (
@@ -119,12 +122,12 @@ function RolePermissionSummary({ role }) {
               <div className={cn("w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0", visual.iconBg)}>
                 <Icon className={cn("w-3 h-3", visual.iconColor)} />
               </div>
-              <span className="text-xs font-semibold text-slate-800">{meta.masterLabel || meta.label}</span>
+              <span className="text-xs font-semibold text-slate-800">{t(meta.masterLabel || meta.label)}</span>
             </div>
             <div className="flex flex-wrap gap-1 pl-8">
               {grantedSubs.length === 0 ? (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                  {meta.note || 'View only'}
+                  {meta.note ? t(meta.note) : t('View only')}
                 </span>
               ) : (
                 grantedSubs.map(sp => (
@@ -133,7 +136,7 @@ function RolePermissionSummary({ role }) {
                     className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-white"
                     style={{ background: visual.accent }}
                   >
-                    {sp.label}
+                    {t(sp.label)}
                   </span>
                 ))
               )}
@@ -146,6 +149,7 @@ function RolePermissionSummary({ role }) {
 }
 
 export default function UserManagement({ embedded = false, onUpgrade }) {
+  const { t } = useAppText();
   const { hasPermission } = useTenant();
   const canStaff = hasPermission('staff.view');
   const canRoles = hasPermission('roles.view');
@@ -159,7 +163,7 @@ export default function UserManagement({ embedded = false, onUpgrade }) {
 
   return (
     <div className="space-y-6">
-      {!embedded && <PageHeader title="User Management" description="Manage your staff and roles" />}
+      {!embedded && <PageHeader title={t('User Management')} description={t('Manage your staff and roles')} />}
       {canStaff && canRoles && (
       <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
         <button
@@ -170,7 +174,7 @@ export default function UserManagement({ embedded = false, onUpgrade }) {
             : { background: 'transparent', color: '#64748b' }
           }
         >
-          Staff
+          {t('Staff')}
         </button>
         <button
           onClick={() => setActiveTab('roles')}
@@ -180,7 +184,7 @@ export default function UserManagement({ embedded = false, onUpgrade }) {
             : { background: 'transparent', color: '#64748b' }
           }
         >
-          Roles
+          {t('Roles')}
         </button>
       </div>
       )}
@@ -191,6 +195,10 @@ export default function UserManagement({ embedded = false, onUpgrade }) {
 }
 
 function StaffContent({ onUpgrade }) {
+  const { t, language } = useAppText();
+  // Malay's and Indonesian's words are longer: a little smaller on a phone, so the filters and the
+  // view switch fit on one row at 360 px.
+  const filterClass = cn('flex-1', (language === 'ms' || language === 'id') && 'flex-auto w-auto min-w-0 px-2 text-[13px] sm:flex-1 sm:px-3 sm:text-sm');
   const { tenantId, hasPermission } = useTenant();
   const canCreateStaff = hasPermission('staff.create');
   const queryClient = useQueryClient();
@@ -232,7 +240,7 @@ function StaffContent({ onUpgrade }) {
     const csv = 'name,email,role,status\nJohn Doe,john@example.com,staff,active';
     const blob = new Blob([csv], { type: 'text/csv' });
     if (inAppFiles()) {
-      saveFileInApp(blob, 'staff_import_template.csv', { tenantId, label: 'Template' });
+      saveFileInApp(blob, 'staff_import_template.csv', { tenantId, label: t('Template') });
       return;
     }
     const url = URL.createObjectURL(blob);
@@ -245,7 +253,7 @@ function StaffContent({ onUpgrade }) {
     const csv = ['name,email,role,status', ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     if (inAppFiles()) {
-      saveFileInApp(blob, `staff_export_${new Date().toISOString().split('T')[0]}.csv`, { tenantId, label: 'Staff list' });
+      saveFileInApp(blob, `staff_export_${new Date().toISOString().split('T')[0]}.csv`, { tenantId, label: t('Staff list') });
       return;
     }
     const url = URL.createObjectURL(blob);
@@ -263,10 +271,10 @@ function StaffContent({ onUpgrade }) {
   const staffCapReached = !isPro && staff.length >= staffCap;
 
   const handleDelete = async (member) => {
-    if (!window.confirm(`Remove ${member.user_name || member.user_email} from your team?`)) return;
+    if (!window.confirm(t('Remove {name} from your team?', { name: member.user_name || member.user_email }))) return;
     await db.entities.TenantUser.delete(member.id);
     queryClient.invalidateQueries({ queryKey: ['staff', tenantId] });
-    toast.success('Staff member removed');
+    toast.success(t('Staff member removed'));
   };
 
   return (
@@ -279,23 +287,23 @@ function StaffContent({ onUpgrade }) {
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                     <Download className="w-4 h-4 sm:mr-2" />
-                    <span className="hidden sm:inline">Download</span>
+                    <span className="hidden sm:inline">{t('Download')}</span>
                   </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleDownloadTemplate}><FileDown className="w-4 h-4 mr-2" />Download Template</DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExport}><FileSpreadsheet className="w-4 h-4 mr-2" />Export All Staff</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDownloadTemplate}><FileDown className="w-4 h-4 mr-2" />{t('Download Template')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExport}><FileSpreadsheet className="w-4 h-4 mr-2" />{t('Export All Staff')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <div title={staffCapReached ? 'Upgrade your plan to add more staff' : undefined}>
+            <div title={staffCapReached ? t('Upgrade your plan to add more staff') : undefined}>
               <Button onClick={() => setImportOpen(true)} variant="outline" size="sm" disabled={staffCapReached}>
                 <Upload className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Import</span>
+                <span className="hidden sm:inline">{t('Import')}</span>
               </Button>
             </div>
-            <div title={staffCapReached ? 'Upgrade your plan to add more staff' : undefined}>
+            <div title={staffCapReached ? t('Upgrade your plan to add more staff') : undefined}>
               <Button onClick={() => setCreateOpen(true)} size="sm" className="text-white gap-1.5" style={{ background: 'var(--color-primary-gradient)' }} disabled={staffCapReached}>
-                <UserPlus className="w-4 h-4" />Add Staff
+                <UserPlus className="w-4 h-4" />{t('Add Staff')}
               </Button>
             </div>
           </div>
@@ -305,11 +313,11 @@ function StaffContent({ onUpgrade }) {
         {staffCapReached && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500">
             <Info className="w-3.5 h-3.5 flex-shrink-0 text-slate-400" />
-            <span>You've reached the {staffCap}-staff limit on your current plan.</span>
+            <span>{t("You've reached the {count}-staff limit on your current plan.", { count: staffCap })}</span>
             {!sellsPlans() ? null : onUpgrade ? (
-              <button onClick={onUpgrade} className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">Upgrade</button>
+              <button onClick={onUpgrade} className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">{t('Upgrade')}</button>
             ) : (
-              <Link to="/TenantSettings" className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">Upgrade</Link>
+              <Link to="/TenantSettings" className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">{t('Upgrade')}</Link>
             )}
           </div>
         )}
@@ -317,25 +325,25 @@ function StaffContent({ onUpgrade }) {
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input placeholder="Search staff..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 h-11" />
+          <Input placeholder={t('Search staff...')} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 h-11" />
         </div>
 
         {/* Filter Row */}
         <div className="flex gap-2 items-center">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="flex-1" style={{ height: 36, background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.06)', border: '1px solid #e2e8f0', borderRadius: 8 }}><SelectValue /></SelectTrigger>
+            <SelectTrigger className={filterClass} style={{ height: 36, background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.06)', border: '1px solid #e2e8f0', borderRadius: 8 }}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="invited">Invited</SelectItem>
-              <SelectItem value="suspended">Suspended</SelectItem>
+              <SelectItem value="all">{t('All Status')}</SelectItem>
+              <SelectItem value="active">{t('Active')}</SelectItem>
+              <SelectItem value="invited">{t('Invited')}</SelectItem>
+              <SelectItem value="suspended">{t('Suspended')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="flex-1" style={{ height: 36, background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.06)', border: '1px solid #e2e8f0', borderRadius: 8 }}><SelectValue /></SelectTrigger>
+            <SelectTrigger className={filterClass} style={{ height: 36, background: 'white', boxShadow: '0 1px 2px rgba(0,0,0,0.06)', border: '1px solid #e2e8f0', borderRadius: 8 }}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Roles</SelectItem>
-              {roles.map(role => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}
+              <SelectItem value="all">{t('All Roles')}</SelectItem>
+              {roles.map(role => <SelectItem key={role.id} value={role.id}>{roleWords(role.name, t)}</SelectItem>)}
             </SelectContent>
           </Select>
           <div style={{ display: 'flex', gap: 4, background: '#f1f5f9', borderRadius: 8, padding: 3, flexShrink: 0, marginLeft: 'auto' }}>
@@ -345,9 +353,9 @@ function StaffContent({ onUpgrade }) {
         </div>
 
         {isLoading ? (
-          <LoadingShapes label="Loading staff"><ListShapes rows={5} picture="round" /></LoadingShapes>
+          <LoadingShapes label={t('Loading staff')} t={t}><ListShapes rows={5} picture="round" /></LoadingShapes>
         ) : filteredStaff.length === 0 ? (
-          <EmptyState icon={Users} title={searchQuery || statusFilter !== 'all' || roleFilter !== 'all' ? "No staff found" : "No staff members yet"} description={searchQuery || statusFilter !== 'all' || roleFilter !== 'all' ? "Try adjusting your filters" : "Add your first team member to get started"} actionLabel={canCreateStaff ? 'Add Staff' : undefined} onAction={canCreateStaff ? () => setCreateOpen(true) : undefined} />
+          <EmptyState icon={Users} title={searchQuery || statusFilter !== 'all' || roleFilter !== 'all' ? t('No staff found') : t('No staff members yet')} description={searchQuery || statusFilter !== 'all' || roleFilter !== 'all' ? t('Try adjusting your filters') : t('Add your first team member to get started')} actionLabel={canCreateStaff ? t('Add Staff') : undefined} onAction={canCreateStaff ? () => setCreateOpen(true) : undefined} />
         ) : viewMode === 'table' ? (
           <StaffTable staff={filteredStaff} onEdit={setEditingStaff} />
         ) : (
@@ -363,6 +371,7 @@ function StaffContent({ onUpgrade }) {
 }
 
 function RolesContent({ onUpgrade }) {
+  const { t } = useAppText();
   const { tenantId, tenant } = useTenant();
   const { tier, isPro, roleCap } = useSubscription();
   const queryClient = useQueryClient();
@@ -404,11 +413,16 @@ function RolesContent({ onUpgrade }) {
   const saveMutation = useMutation({
     mutationFn: async (data) => {
       const supabase = await getSupabase();
+      // The form shows Sellio's own role names and descriptions in this person's language; they're
+      // stored in English (lib/staffWords.js), and one that wasn't touched stays exactly as it was.
+      const stored = (field) => (editing && data[field] === originalForm?.[field] ? editing[field] || '' : roleStored(data[field], t));
+      const name = stored('name');
+      const description = stored('description');
       if (editing) {
-        const { error } = await supabase.from('roles').update({ name: data.name, slug: data.name.toLowerCase().replace(/\s+/g, '-'), permissions: normalisePermissions(data.permissions), description: data.description }).eq('id', editing.id).eq('tenant_id', tenantId);
+        const { error } = await supabase.from('roles').update({ name, slug: name.toLowerCase().replace(/\s+/g, '-'), permissions: normalisePermissions(data.permissions), description }).eq('id', editing.id).eq('tenant_id', tenantId);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('roles').insert({ ...data, permissions: normalisePermissions(data.permissions), tenant_id: tenantId, slug: data.name.toLowerCase().replace(/\s+/g, '-') });
+        const { error } = await supabase.from('roles').insert({ ...data, name, description, permissions: normalisePermissions(data.permissions), tenant_id: tenantId, slug: name.toLowerCase().replace(/\s+/g, '-') });
         if (error) throw error;
       }
     },
@@ -416,9 +430,9 @@ function RolesContent({ onUpgrade }) {
       queryClient.invalidateQueries({ queryKey: ['allRoles'] });
       queryClient.invalidateQueries({ queryKey: ['userRole'] });
       close();
-      toast.success(editing ? 'Role updated' : 'Role created');
+      toast.success(editing ? t('Role updated') : t('Role created'));
     },
-    onError: (error) => showError(error, 'Couldn’t save the role'),
+    onError: (error) => showError(error, t('Couldn’t save the role'), { t }),
   });
 
   const deleteMutation = useMutation({
@@ -431,7 +445,8 @@ function RolesContent({ onUpgrade }) {
         .eq('role_id', id);
       if (countError) throw countError;
       if ((count || 0) > 0) {
-        throw new Error(`Reassign ${count} staff account${count === 1 ? '' : 's'} before deleting this role.`);
+        // friendly: already in the person's words (lib/plainError.js)
+        throw Object.assign(new Error(count === 1 ? t('Reassign 1 staff account before deleting this role.') : t('Reassign {count} staff accounts before deleting this role.', { count })), { friendly: true });
       }
 
       const { error } = await supabase
@@ -441,18 +456,18 @@ function RolesContent({ onUpgrade }) {
         .eq('tenant_id', tenantId);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['allRoles'] }); toast.success('Role deleted'); },
-    onError: (error) => showError(error, 'Couldn’t delete the role'),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['allRoles'] }); toast.success(t('Role deleted')); },
+    onError: (error) => showError(error, t('Couldn’t delete the role'), { t }),
   });
 
   const duplicateMutation = useMutation({
-    mutationFn: (role) => db.entities.Role.create({ tenant_id: tenantId, name: `${role.name} (Copy)`, slug: `${role.slug}-copy-${Date.now()}`, description: role.description, permissions: normalisePermissions(role.permissions), is_system: false }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['allRoles'] }); toast.success('Role duplicated'); },
-    onError: (error) => showError(error, 'Couldn’t duplicate the role'),
+    mutationFn: (role) => db.entities.Role.create({ tenant_id: tenantId, name: t('{name} (Copy)', { name: roleWords(role.name, t) }), slug: `${role.slug}-copy-${Date.now()}`, description: role.description, permissions: normalisePermissions(role.permissions), is_system: false }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['allRoles'] }); toast.success(t('Role duplicated')); },
+    onError: (error) => showError(error, t('Couldn’t duplicate the role'), { t }),
   });
 
   const open = (role) => {
-    const initial = role ? { name: role.name, description: role.description || '', permissions: role.permissions || [] } : { name: '', description: '', permissions: [] };
+    const initial = role ? { name: roleWords(role.name, t), description: roleWords(role.description || '', t), permissions: role.permissions || [] } : { name: '', description: '', permissions: [] };
     setEditing(role || null);
     setForm(initial);
     setOriginalForm(initial);
@@ -503,7 +518,7 @@ function RolesContent({ onUpgrade }) {
 
   const applyTemplate = (templateKey) => {
     const template = ROLE_TEMPLATES[templateKey];
-    if (template) setForm({ name: form.name || template.name, description: form.description || template.description, permissions: templatePermissions(templateKey) });
+    if (template) setForm({ name: form.name || roleWords(template.name, t), description: form.description || roleWords(template.description, t), permissions: templatePermissions(templateKey) });
   };
 
   const getUserCount = (roleId) => tenantUsers.filter(u => u.role_id === roleId).length;
@@ -548,11 +563,11 @@ function RolesContent({ onUpgrade }) {
 
   const handleSetupDefaultRoles = async () => {
     if (slotsAvailable <= 0) {
-      toast.error('You have reached the maximum number of roles for your plan.');
+      toast.error(t('You have reached the maximum number of roles for your plan.'));
       return;
     }
     if (toInsertDefaults.length === 0) {
-      toast.info('All default roles for your plan are already set up.');
+      toast.info(t('All default roles for your plan are already set up.'));
       return;
     }
     setSeedingRoles(true);
@@ -562,19 +577,16 @@ function RolesContent({ onUpgrade }) {
       const { error } = await supabase.from('roles').insert(rows);
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ['allRoles', tenantId] });
-      toast.success('Default roles created successfully');
+      toast.success(t('Default roles created successfully'));
     } catch (error) {
-      showError(error, 'Couldn’t create the default roles');
-
+      showError(error, t('Couldn’t create the default roles'), { t });
     } finally {
       setSeedingRoles(false);
     }
   };
 
-  const roleBannerText = tier === 'starter'
-    ? `Your plan includes up to ${roleCap} roles. Upgrade to Pro for unlimited roles.`
-    : tier === 'growth'
-    ? `Your plan includes up to ${roleCap} roles. Upgrade to Pro for unlimited roles.`
+  const roleBannerText = tier === 'starter' || tier === 'growth'
+    ? t('Your plan includes up to {count} roles. Upgrade to Pro for unlimited roles.', { count: roleCap })
     : null;
 
   return (
@@ -586,9 +598,9 @@ function RolesContent({ onUpgrade }) {
             <Info className="w-3.5 h-3.5 flex-shrink-0 text-slate-400" />
             <span>{roleBannerText}</span>
             {!sellsPlans() ? null : onUpgrade ? (
-              <button onClick={onUpgrade} className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">Upgrade</button>
+              <button onClick={onUpgrade} className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">{t('Upgrade')}</button>
             ) : (
-              <Link to="/TenantSettings" className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">Upgrade</Link>
+              <Link to="/TenantSettings" className="ml-auto font-medium text-slate-700 underline underline-offset-2 whitespace-nowrap">{t('Upgrade')}</Link>
             )}
           </div>
         )}
@@ -596,7 +608,7 @@ function RolesContent({ onUpgrade }) {
         {hasDuplicates && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
             <Info className="w-3.5 h-3.5 flex-shrink-0 text-amber-500" />
-            <span>Duplicate roles detected. Please delete the duplicates to ensure correct behaviour.</span>
+            <span>{t('Duplicate roles detected. Please delete the duplicates to ensure correct behaviour.')}</span>
           </div>
         )}
 
@@ -604,12 +616,12 @@ function RolesContent({ onUpgrade }) {
           <RequirePermission permission="roles.create" silent>
             {!allDefaultsExist && (
               <Button onClick={handleSetupDefaultRoles} disabled={seedingRoles} variant="outline" size="sm" className="gap-1.5">
-                <Shield className="w-4 h-4" /> {seedingRoles ? 'Setting up...' : 'Setup Default Roles'}
+                <Shield className="w-4 h-4" /> {seedingRoles ? t('Setting up...') : t('Setup Default Roles')}
               </Button>
             )}
             {!roleCapReached && (
               <Button onClick={() => open(null)} size="sm" className="text-white gap-1.5" style={{ background: 'var(--color-primary-gradient)' }}>
-                <Plus className="w-4 h-4" /> Create Role
+                <Plus className="w-4 h-4" /> {t('Create Role')}
               </Button>
             )}
           </RequirePermission>
@@ -628,22 +640,22 @@ function RolesContent({ onUpgrade }) {
                           <Shield className="w-5 h-5 text-slate-600" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-semibold text-slate-900">{role.name}</h3>
+                          <h3 className="text-sm font-semibold text-slate-900">{roleWords(role.name, t)}</h3>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-slate-400">{role.permissions?.length || 0} permissions</span>
+                            <span className="text-xs text-slate-400">{t('{count} permissions', { count: role.permissions?.length || 0 })}</span>
                             <span className="text-xs text-slate-300">•</span>
-                            <span className="text-xs text-slate-400 flex items-center gap-1"><Users className="w-3 h-3" /> {userCount} user{userCount !== 1 ? 's' : ''}</span>
+                            <span className="text-xs text-slate-400 flex items-center gap-1"><Users className="w-3 h-3" /> {userCount === 1 ? t('1 user') : t('{count} users', { count: userCount })}</span>
                           </div>
                         </div>
                       </div>
-                      {role.description && <p className="text-xs text-slate-500 ml-13">{role.description}</p>}
+                      {role.description && <p className="text-xs text-slate-500 ml-13">{roleWords(role.description, t)}</p>}
                       {role.is_system && (
-                        <Badge className="mt-2 text-xs bg-white border" style={{ borderColor: 'rgb(var(--color-primary))', color: 'rgb(var(--color-primary))' }}>Default Role</Badge>
+                        <Badge className="mt-2 text-xs bg-white border" style={{ borderColor: 'rgb(var(--color-primary))', color: 'rgb(var(--color-primary))' }}>{t('Default Role')}</Badge>
                       )}
                     </div>
                     <div className="flex gap-1">
                       <RequirePermission permission="roles.create" silent>
-                        <Button size="icon" variant="ghost" className="h-8 w-8" style={{ color: 'rgb(var(--color-primary))' }} onClick={(e) => { e.stopPropagation(); duplicateMutation.mutate(role); }} title="Duplicate">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" style={{ color: 'rgb(var(--color-primary))' }} onClick={(e) => { e.stopPropagation(); duplicateMutation.mutate(role); }} title={t('Duplicate')}>
                           <Copy className="w-3.5 h-3.5" />
                         </Button>
                       </RequirePermission>
@@ -659,10 +671,10 @@ function RolesContent({ onUpgrade }) {
                             variant="ghost"
                             className="h-8 w-8 text-red-500"
                             disabled={userCount > 0 || deleteMutation.isPending}
-                            title={userCount > 0 ? `Reassign ${userCount} staff account${userCount === 1 ? '' : 's'} before deleting` : 'Delete role'}
+                            title={userCount === 1 ? t('Reassign 1 staff account before deleting') : userCount > 1 ? t('Reassign {count} staff accounts before deleting', { count: userCount }) : t('Delete role')}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (window.confirm('Delete this unassigned role?')) deleteMutation.mutate(role.id);
+                              if (window.confirm(t('Delete this unassigned role?'))) deleteMutation.mutate(role.id);
                             }}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -680,11 +692,11 @@ function RolesContent({ onUpgrade }) {
                     <Card className="hidden lg:block border-0 shadow-sm p-5 lg:sticky lg:top-6 h-fit">
             {selectedRole ? (
               <div>
-                <h3 className="text-sm font-semibold text-slate-900 mb-4">{selectedRole.name}</h3>
+                <h3 className="text-sm font-semibold text-slate-900 mb-4">{roleWords(selectedRole.name, t)}</h3>
                 <RolePermissionSummary role={selectedRole} />
               </div>
             ) : (
-              <div className="text-center py-8 text-sm text-slate-400">Select a role to view permissions</div>
+              <div className="text-center py-8 text-sm text-slate-400">{t('Select a role to view permissions')}</div>
             )}
           </Card>
         </div>
@@ -699,7 +711,7 @@ function RolesContent({ onUpgrade }) {
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-                <h3 className="text-sm font-semibold text-slate-900">{mobilePreviewRole.name}</h3>
+                <h3 className="text-sm font-semibold text-slate-900">{roleWords(mobilePreviewRole.name, t)}</h3>
                 <button onClick={() => setMobilePreviewRole(null)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100">
                   <X className="w-4 h-4 text-slate-500" />
                 </button>
@@ -714,37 +726,37 @@ function RolesContent({ onUpgrade }) {
 
         <Dialog open={showForm} onOpenChange={setShowForm}>
           <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{editing ? 'Edit Role' : 'Create New Role'}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{editing ? t('Edit Role') : t('Create New Role')}</DialogTitle></DialogHeader>
             <div className="space-y-4 py-2">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Role Name</Label>
-                  <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g., Kitchen Staff" />
+                  <Label>{t('Role Name')}</Label>
+                  <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder={t('e.g., Kitchen Staff')} />
                 </div>
                 <div>
-                  <Label>Template</Label>
+                  <Label>{t('Template')}</Label>
                   <Select onValueChange={applyTemplate}>
-                    <SelectTrigger className="h-9"><SelectValue placeholder="Start from template" /></SelectTrigger>
+                    <SelectTrigger className="h-9"><SelectValue placeholder={t('Start from template')} /></SelectTrigger>
                     <SelectContent>
                       {Object.entries(ROLE_TEMPLATES).filter(([key]) => {
                         const industry = normalizeIndustry(tenant?.industry) || 'service';
                         const availableRoles = INDUSTRY_ROLES[industry] || INDUSTRY_ROLES.service;
                         return key !== 'superadmin' && availableRoles.includes(key);
                       }).map(([key, template]) => (
-                        <SelectItem key={key} value={key}>{template.name}</SelectItem>
+                        <SelectItem key={key} value={key}>{roleWords(template.name, t)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div>
-                <Label>Description</Label>
-                <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="What this role can do" rows={2} />
+                <Label>{t('Description')}</Label>
+                <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder={t('What this role can do')} rows={2} />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <Label className="text-sm font-semibold text-slate-800">Permissions</Label>
-                  <span className="text-xs font-medium text-slate-400">{normalisePermissions(form.permissions).length} selected</span>
+                  <Label className="text-sm font-semibold text-slate-800">{t('Permissions')}</Label>
+                  <span className="text-xs font-medium text-slate-400">{t('{count} selected', { count: normalisePermissions(form.permissions).length })}</span>
                 </div>
                 <div className="space-y-2 max-h-[26rem] overflow-y-auto pr-1 -mr-1">
                   {Object.entries(PERMISSION_GROUP_META).map(([groupKey, meta]) => {
@@ -769,16 +781,16 @@ function RolesContent({ onUpgrade }) {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={cn("text-sm font-semibold truncate", masterOn ? "text-slate-800" : "text-slate-400")}>{meta.masterLabel || meta.label}</span>
+                              <span className={cn("text-sm font-semibold truncate", masterOn ? "text-slate-800" : "text-slate-400")}>{t(meta.masterLabel || meta.label)}</span>
                               {viewOnly && (
                                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 flex-shrink-0">
-                                  View only
+                                  {t('View only')}
                                 </span>
                               )}
                             </div>
-                            {hasMaster && masterOn && meta.note && <span className="text-[11px] text-slate-400">{meta.note}</span>}
+                            {hasMaster && masterOn && meta.note && <span className="text-[11px] text-slate-400">{t(meta.note)}</span>}
                             {hasMaster && masterOn && activeSubCount > 0 && (
-                              <span className="text-[11px] text-slate-400">{activeSubCount} of {meta.subPermissions.length} extra {activeSubCount === 1 ? 'permission' : 'permissions'} on</span>
+                              <span className="text-[11px] text-slate-400">{activeSubCount === 1 ? t('{on} of {total} extra permission on', { on: activeSubCount, total: meta.subPermissions.length }) : t('{on} of {total} extra permissions on', { on: activeSubCount, total: meta.subPermissions.length })}</span>
                             )}
                           </div>
                           {hasMaster && (
@@ -806,7 +818,7 @@ function RolesContent({ onUpgrade }) {
                                   style={checked ? { backgroundColor: visual.accent } : undefined}
                                 >
                                   <Check className={cn("w-3 h-3 transition-opacity", checked ? "opacity-100" : "opacity-0 w-0")} />
-                                  {sp.label}
+                                  {t(sp.label)}
                                 </button>
                               );
                             })}
@@ -825,7 +837,7 @@ function RolesContent({ onUpgrade }) {
               )}
               style={{ boxShadow: isDirty ? '0 -4px 12px rgba(15, 23, 42, 0.06)' : 'none' }}
             >
-              <Button variant="outline" onClick={close}>Cancel</Button>
+              <Button variant="outline" onClick={close}>{t('Cancel')}</Button>
               <Button
                 onClick={() => saveMutation.mutate(form)}
                 disabled={!form.name || saveMutation.isPending}
@@ -835,7 +847,7 @@ function RolesContent({ onUpgrade }) {
                 {isDirty && !saveMutation.isPending && (
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-white animate-pulse" />
                 )}
-                {saveMutation.isPending ? 'Saving...' : editing ? 'Update Role' : 'Create Role'}
+                {saveMutation.isPending ? t('Saving...') : editing ? t('Update Role') : t('Create Role')}
               </Button>
             </DialogFooter>
           </DialogContent>

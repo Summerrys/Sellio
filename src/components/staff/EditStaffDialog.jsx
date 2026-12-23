@@ -31,13 +31,16 @@ import { KeyRound, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { explainError } from '@/lib/plainError';
 import ErrorNote from '@/components/ui-custom/ErrorNote';
+import { useAppText, N_ } from '@/lib/appText';
+import { roleWords } from '@/lib/staffWords';
 
 const schema = z.object({
-  role_id: z.string().min(1, 'Please select a role'),
+  role_id: z.string().min(1, N_('Please select a role')),
   status: z.enum(['active', 'invited', 'suspended']),
 });
 
 export default function EditStaffDialog({ open, onOpenChange, staff, tenantId }) {
+  const { t } = useAppText();
   const queryClient = useQueryClient();
   const { user: currentUser, hasPermission } = useTenant();
   const hasEditPerm = hasPermission('staff.edit');
@@ -95,11 +98,11 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['staff', tenantId] });
       queryClient.invalidateQueries({ queryKey: ['roleUsers', tenantId] });
-      toast.success('Staff updated successfully');
+      toast.success(t('Staff updated successfully'));
       onOpenChange(false);
     },
     onError: (error) => {
-      setStaffNote(explainError(error, { title: 'Couldn’t save the changes' }));
+      setStaffNote(explainError(error, { title: t('Couldn’t save the changes'), t }));
     },
   });
 
@@ -107,13 +110,13 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
     mutationFn: () => db.entities.TenantUser.delete(staff.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['staff', tenantId] });
-      toast.success('Staff removed from team');
+      toast.success(t('Staff removed from team'));
       setShowDeleteDialog(false);
       onOpenChange(false);
     },
     onError: (error) => {
       setShowDeleteDialog(false);
-      setStaffNote(explainError(error, { title: 'Couldn’t remove this person' }));
+      setStaffNote(explainError(error, { title: t('Couldn’t remove this person'), t }));
     },
   });
 
@@ -132,11 +135,11 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
   const handleResetPassword = async () => {
     setResetError('');
     if (newPassword.length < 8) {
-      setResetError('Password must be at least 8 characters.');
+      setResetError(t('Password must be at least 8 characters.'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setResetError('Passwords do not match.');
+      setResetError(t('Passwords do not match.'));
       return;
     }
 
@@ -163,10 +166,11 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
       }
       if (data?.error) throw new Error(data.error);
 
-      toast.success('Staff password reset successfully');
+      toast.success(t('Staff password reset successfully'));
       closeResetDialog();
     } catch (error) {
-      setResetError(explainError(error, { title: 'Couldn’t reset the password' }).description);
+      // The server's known answers have a translation (lib/staffWords.js).
+      setResetError(explainError(error, { title: t('Couldn’t reset the password'), t }).description);
     } finally {
       setResettingPassword(false);
     }
@@ -185,12 +189,12 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Edit Staff Member</DialogTitle>
+            <DialogTitle>{t('Edit Staff Member')}</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <Label>Mobile Number</Label>
+              <Label>{t('Mobile Number')}</Label>
               <Input
                 value={(() => {
                   if (staff.user_phone) return staff.user_phone;
@@ -209,7 +213,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
             </div>
 
             <div>
-              <Label>Role *</Label>
+              <Label>{t('Role')} *</Label>
               <Select
                 value={watch('role_id')}
                 onValueChange={(v) => setValue('role_id', v)}
@@ -221,18 +225,18 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                 <SelectContent>
                   {roles.map((role) => (
                     <SelectItem key={role.id} value={role.id}>
-                      {role.name}
+                      {roleWords(role.name, t)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               {errors.role_id && (
-                <p className="text-xs text-red-500 mt-1">{errors.role_id.message}</p>
+                <p className="text-xs text-red-500 mt-1">{t(errors.role_id.message)}</p>
               )}
             </div>
 
             <div>
-              <Label>Status</Label>
+              <Label>{t('Status')}</Label>
               <Select
                 value={watch('status')}
                 onValueChange={(v) => setValue('status', v)}
@@ -242,9 +246,9 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="invited">Invited</SelectItem>
-                  <SelectItem value="suspended">Suspended</SelectItem>
+                  <SelectItem value="active">{t('Active')}</SelectItem>
+                  <SelectItem value="invited">{t('Invited')}</SelectItem>
+                  <SelectItem value="suspended">{t('Suspended')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -252,7 +256,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
             {staff.is_owner && (
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
                 <p className="text-xs text-amber-700">
-                  This user is an owner and cannot be edited or removed.
+                  {t('This user is an owner and cannot be edited or removed.')}
                 </p>
               </div>
             )}
@@ -260,7 +264,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
             {staff.user_email === currentUser?.email && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                 <p className="text-xs text-blue-700">
-                  You cannot edit your own account.
+                  {t('You cannot edit your own account.')}
                 </p>
               </div>
             )}
@@ -278,10 +282,10 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                   {updateMutation.isPending ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Saving...
+                      {t('Saving...')}
                     </>
                   ) : (
-                    'Save Changes'
+                    t('Save Changes')
                   )}
                 </Button>
                 <Button
@@ -290,7 +294,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                   onClick={() => onOpenChange(false)}
                   className="flex-1"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </Button>
               </div>
               {canEdit && hasEditPerm && (
@@ -301,7 +305,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                   className="w-full"
                 >
                   <KeyRound className="w-4 h-4 mr-2" />
-                  Reset Password
+                  {t('Reset Password')}
                 </Button>
               )}
               {canEdit && hasDeletePerm && (
@@ -312,7 +316,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                   className="w-full"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
-                  Remove
+                  {t('Remove')}
                 </Button>
               )}
             </div>
@@ -326,14 +330,14 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
       }}>
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
-            <DialogTitle>Reset Staff Password</DialogTitle>
+            <DialogTitle>{t('Reset Staff Password')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-slate-500">
-              Set a new password for {staff.user_name || staff.user_email}. Share it with the staff member securely.
+              {t('Set a new password for {name}. Share it with the staff member securely.', { name: staff.user_name || staff.user_email })}
             </p>
             <div className="space-y-1.5">
-              <Label>New Password</Label>
+              <Label>{t('New Password')}</Label>
               <Input
                 type="password"
                 autoComplete="new-password"
@@ -342,11 +346,11 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                   setNewPassword(event.target.value);
                   setResetError('');
                 }}
-                placeholder="Minimum 8 characters"
+                placeholder={t('Minimum 8 characters')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Confirm New Password</Label>
+              <Label>{t('Confirm New Password')}</Label>
               <Input
                 type="password"
                 autoComplete="new-password"
@@ -355,7 +359,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
                   setConfirmPassword(event.target.value);
                   setResetError('');
                 }}
-                placeholder="Re-enter the new password"
+                placeholder={t('Re-enter the new password')}
               />
             </div>
             {resetError && (
@@ -366,7 +370,7 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={closeResetDialog} disabled={resettingPassword}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               type="button"
@@ -378,10 +382,10 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
               {resettingPassword ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Resetting...
+                  {t('Resetting...')}
                 </>
               ) : (
-                'Reset Password'
+                t('Reset Password')
               )}
             </Button>
           </DialogFooter>
@@ -391,14 +395,13 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Staff Member?</AlertDialogTitle>
+            <AlertDialogTitle>{t('Remove Staff Member?')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove <strong>{staff.user_email}</strong> from your team? 
-              They will lose access to this business immediately.
+              {t('Are you sure you want to remove {person} from your team? They will lose access to this business immediately.', { person: <strong>{staff.user_email}</strong> })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteMutation.mutate()}
               className="bg-red-600 hover:bg-red-700"
@@ -406,10 +409,10 @@ export default function EditStaffDialog({ open, onOpenChange, staff, tenantId })
               {deleteMutation.isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Removing...
+                  {t('Removing...')}
                 </>
               ) : (
-                'Remove Staff'
+                t('Remove Staff')
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

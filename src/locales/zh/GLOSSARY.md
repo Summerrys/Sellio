@@ -78,6 +78,9 @@ SKU, Logo and QR as a payment method name stay as they are.
 | order statuses: new, confirmed, preparing, ready, served, completed, cancelled | 新订单, 已确认, 准备中, 已备好, 已上菜, 已完成, 已取消 |
 | out for delivery, delivered, ready for collection, collected | 送货中, 已送达, 可以自取了, 已自取 |
 | Active, Inactive (a product; a plan's status) | 启用, 停用 |
+| role, permission, default role (User Management) | 角色, 权限, 默认角色 |
+| Sellio's own roles: Owner, Admin, Manager, Cashier, Waiter, Chef, Kitchen Staff, Staff | 店主, 管理员, 经理, 收银员, 服务员, 厨师, 厨房员工, 员工 |
+| Active, Invited, Suspended (a staff login) | 启用, 已邀请, 已暂停 |
 | Singapore, Malaysia, Indonesia | 新加坡, 马来西亚, 印尼 |
 
 - Dates and times read as Intl writes them for zh-SG (`src/lib/appDates.js`): 2026年11月14日,
@@ -89,6 +92,8 @@ SKU, Logo and QR as a payment method name stay as they are.
   need the printer's double-byte mode (`src/lib/printWords.js`). New-order alerts and the emails
   Supabase sends stay English too.
 - The CSV template and exports keep English column names: an import matches its columns by them.
+- Sellio's own role names and descriptions are stored in English and shown in each person's language
+  (`src/lib/staffWords.js`); a name the shop typed itself stays as typed.
 - Store pages quote their own words in English ("Store unavailable"), as the Indonesian does.
 - Canned chat questions (今天可以自取吗？) go out in the buyer's language: they are sent as they read.
 - Once the explore group is live in 中文, the store page's own Chinese should say 我 › 我喜欢的 where

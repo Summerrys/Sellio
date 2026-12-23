@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabaseClient';
 import { featureOn, planAllowsPermission } from '@/lib/planFeatures';
-import { noteShop } from '@/lib/appText';
+import { noteShop, N_ } from '@/lib/appText';
 import { shopCountry } from '@/lib/countries';
 
 const TenantContext = createContext(null);
@@ -125,118 +125,119 @@ export const PERMISSION_GROUPS = {
 // only make sense (and only render, in the editor UI) once the master is on.
 // This is purely a presentation-layer addition — it still reads/writes the same
 // flat permission-key strings as PERMISSION_GROUPS above, so nothing about how
-// hasPermission() checks permissions changes.
+// hasPermission() checks permissions changes. The Roles editor shows masterLabel, note and the
+// sub-permissions' labels (and the Dashboard's label) through its t.
 export const PERMISSION_GROUP_META = {
   // No master toggle here — the Dashboard page itself is always visible to
   // everyone, so there's nothing for a master switch to represent. These two
   // are independent, always-shown toggles (empty viewKeys/subPermissions is how
   // the Roles editor UI knows to render this group without a Switch header).
   dashboard: {
-    label: 'Dashboard',
+    label: N_('Dashboard'),
     masterLabel: null,
     viewKeys: [],
     subPermissions: [
-      { key: 'dashboard.ai_assistant', label: 'AI Assistant' },
-      { key: 'dashboard.design_store', label: 'Design Store' },
+      { key: 'dashboard.ai_assistant', label: N_('AI Assistant') },
+      { key: 'dashboard.design_store', label: N_('Design Store') },
     ],
   },
   orders: {
     label: 'Orders',
-    masterLabel: 'Manage Orders',
+    masterLabel: N_('Manage Orders'),
     viewKeys: ['orders.view'],
     subPermissions: [
-      { key: 'orders.create', label: 'Create Orders' },
-      { key: 'orders.edit', label: 'Update Orders' },
-      { key: 'orders.cancel', label: 'Cancel Orders' },
-      { key: 'orders.print_chit', label: 'Print Order Chits' },
+      { key: 'orders.create', label: N_('Create Orders') },
+      { key: 'orders.edit', label: N_('Update Orders') },
+      { key: 'orders.cancel', label: N_('Cancel Orders') },
+      { key: 'orders.print_chit', label: N_('Print Order Chits') },
     ],
   },
   chats: {
     label: 'Chats',
-    masterLabel: 'Chat with Buyers',
+    masterLabel: N_('Chat with Buyers'),
     // One switch: reading and replying go together (note: shown where the others say "View only").
-    note: 'Read and reply to buyers',
+    note: N_('Read and reply to buyers'),
     viewKeys: ['chats.view'],
     subPermissions: [],
   },
   products: {
     label: 'Products',
-    masterLabel: 'Manage Products',
+    masterLabel: N_('Manage Products'),
     viewKeys: ['products.view'],
     subPermissions: [
-      { key: 'products.create', label: 'Add Products' },
-      { key: 'products.edit', label: 'Update Products' },
-      { key: 'products.delete', label: 'Remove Products' },
+      { key: 'products.create', label: N_('Add Products') },
+      { key: 'products.edit', label: N_('Update Products') },
+      { key: 'products.delete', label: N_('Remove Products') },
     ],
   },
   categories: {
     label: 'Categories',
-    masterLabel: 'Manage Categories',
+    masterLabel: N_('Manage Categories'),
     viewKeys: ['categories.view'],
     subPermissions: [
-      { key: 'categories.create', label: 'Add Categories' },
-      { key: 'categories.edit', label: 'Update Categories' },
-      { key: 'categories.delete', label: 'Remove Categories' },
+      { key: 'categories.create', label: N_('Add Categories') },
+      { key: 'categories.edit', label: N_('Update Categories') },
+      { key: 'categories.delete', label: N_('Remove Categories') },
     ],
   },
   inventory: {
     label: 'Inventory',
-    masterLabel: 'Manage Inventory',
+    masterLabel: N_('Manage Inventory'),
     viewKeys: ['inventory.view'],
     subPermissions: [
-      { key: 'inventory.adjust', label: 'Adjust Stock' },
+      { key: 'inventory.adjust', label: N_('Adjust Stock') },
     ],
   },
   tables: {
     label: 'Tables & QR',
-    masterLabel: 'Manage Tables & QR',
+    masterLabel: N_('Manage Tables & QR'),
     viewKeys: ['tables.view'],
     subPermissions: [
-      { key: 'tables.create', label: 'Add Tables' },
-      { key: 'tables.edit', label: 'Update Tables' },
-      { key: 'tables.delete', label: 'Remove Tables' },
+      { key: 'tables.create', label: N_('Add Tables') },
+      { key: 'tables.edit', label: N_('Update Tables') },
+      { key: 'tables.delete', label: N_('Remove Tables') },
     ],
   },
   staff: {
     label: 'Staff Management',
-    masterLabel: 'Manage Staff',
+    masterLabel: N_('Manage Staff'),
     viewKeys: ['staff.view'],
     subPermissions: [
-      { key: 'staff.create', label: 'Add Staff' },
-      { key: 'staff.edit', label: 'Update Staff' },
-      { key: 'staff.delete', label: 'Remove Staff' },
+      { key: 'staff.create', label: N_('Add Staff') },
+      { key: 'staff.edit', label: N_('Update Staff') },
+      { key: 'staff.delete', label: N_('Remove Staff') },
     ],
   },
   roles: {
     label: 'Role Management',
-    masterLabel: 'Manage Roles',
+    masterLabel: N_('Manage Roles'),
     viewKeys: ['roles.view'],
     subPermissions: [
-      { key: 'roles.create', label: 'Add Roles' },
-      { key: 'roles.edit', label: 'Update Roles' },
-      { key: 'roles.delete', label: 'Remove Roles' },
+      { key: 'roles.create', label: N_('Add Roles') },
+      { key: 'roles.edit', label: N_('Update Roles') },
+      { key: 'roles.delete', label: N_('Remove Roles') },
     ],
   },
   reports: {
     label: 'Reports & Analytics',
-    masterLabel: 'Access Reports',
+    masterLabel: N_('Access Reports'),
     viewKeys: ['reports.view'],
     subPermissions: [
-      { key: 'reports.export', label: 'Export Reports' },
+      { key: 'reports.export', label: N_('Export Reports') },
     ],
   },
   settings: {
     label: 'Settings & Configuration',
-    masterLabel: 'Manage Settings',
+    masterLabel: N_('Manage Settings'),
     // Payments view is bundled in here too — the Payment QR lives inside the
     // Settings page itself, so "can see Settings" naturally includes "can see
     // the payment QR that's configured there". Modify Payments is still its
     // own separate sub-toggle, same as Edit Business Settings and Modify Theme.
     viewKeys: ['settings.view', 'payments.view'],
     subPermissions: [
-      { key: 'settings.edit', label: 'Edit Business Settings' },
-      { key: 'payments.edit', label: 'Modify Payments' },
-      { key: 'theme.edit', label: 'Modify Theme' },
+      { key: 'settings.edit', label: N_('Edit Business Settings') },
+      { key: 'payments.edit', label: N_('Modify Payments') },
+      { key: 'theme.edit', label: N_('Modify Theme') },
     ],
   },
 };

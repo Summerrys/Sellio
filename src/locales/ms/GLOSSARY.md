@@ -89,6 +89,9 @@ Stripe, Google, WhatsApp, SKU, Logo and QR stay as they are.
 | order statuses: new, confirmed, preparing, ready, served, completed, cancelled | Baharu, Disahkan, Sedang disediakan, Sedia, Dihidangkan, Selesai, Dibatalkan |
 | out for delivery, delivered, ready for collection, collected | Sedang dihantar, Telah dihantar, Sedia untuk diambil, Sudah diambil |
 | Active, Inactive (a product; a plan's status) | Aktif, Tidak aktif |
+| role, permission, default role (User Management) | peranan, kebenaran, peranan lalai |
+| Sellio's own roles: Owner, Admin, Manager, Cashier, Waiter, Chef, Kitchen Staff, Staff | Pemilik, Pentadbir, Pengurus, Juruwang, Pelayan, Cef, Kakitangan Dapur, Kakitangan |
+| Active, Invited, Suspended (a staff login) | Aktif, Dijemput, Digantung |
 | Singapore, Malaysia, Indonesia | Singapura, Malaysia, Indonesia |
 
 - Dates and times read as `src/lib/appDates.js` writes them for ms-MY: 14 Nov 2026,
@@ -98,6 +101,8 @@ Stripe, Google, WhatsApp, SKU, Logo and QR stay as they are.
   for a shop in Singapore or Malaysia (`src/lib/printWords.js`). New-order alerts and the emails
   Supabase sends stay English too.
 - The CSV template and exports keep English column names: an import matches its columns by them.
+- Sellio's own role names and descriptions are stored in English and shown in each person's language
+  (`src/lib/staffWords.js`); a name the shop typed itself stays as typed.
 - Store pages quote their own words in English ("Store unavailable"), as the Indonesian does.
 - Canned chat questions (Boleh saya ambil hari ini?) go out in the buyer's language: they are sent
   as they read.

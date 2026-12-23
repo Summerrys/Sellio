@@ -10,6 +10,7 @@ import { appLanguage } from './appText';
 // 14 Nov 2026, 2:30 PTG. For toLocaleString and the like, pass appLocale().
 const INDONESIAN_ORDER = {
   'MMM d, yyyy': 'd MMM yyyy',
+  'MMM dd, yyyy': 'dd MMM yyyy',
   'MMM dd, yyyy HH:mm': 'dd MMM yyyy HH.mm',
   'MMM dd': 'dd MMM',
   'MMM d': 'd MMM',
@@ -22,6 +23,8 @@ const INDONESIAN_ORDER = {
 
 const CHINESE_ORDER = {
   'MMM d, yyyy': 'yyyy年M月d日',
+  'MMM dd, yyyy': 'yyyy年M月d日',
+  'MMM yyyy': 'yyyy年M月',
   'MMM dd, yyyy HH:mm': 'yyyy年M月d日 HH:mm',
   'MMM dd': 'M月d日',
   'MMM d': 'M月d日',
@@ -33,6 +36,7 @@ const CHINESE_ORDER = {
 };
 const MALAY_ORDER = {
   'MMM d, yyyy': 'd MMM yyyy',
+  'MMM dd, yyyy': 'd MMM yyyy',
   'MMM dd, yyyy HH:mm': 'd MMM yyyy, HH:mm',
   'MMM dd': 'd MMM',
   'MMM d': 'd MMM',

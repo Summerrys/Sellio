@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 import { useTenant } from '../tenant/TenantContext';
 import db from '@/lib/db';
 import { shopCountry } from '@/lib/countries';
+import { useAppText } from '@/lib/appText';
+import { roleWords } from '@/lib/staffWords';
 
 const SUPABASE_URL = 'https://gzktuteedbtnaxfdylyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd6a3R1dGVlZGJ0bmF4ZmR5bHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5NzY2NzIsImV4cCI6MjA5MDU1MjY3Mn0.zZL0Tyizzj3U8JTggYYKZ8BFrhDOKAzwISGNPJDAFzg';
@@ -21,6 +23,7 @@ const COUNTRY_CODES = [
 ];
 
 export default function CreateStaffDialog({ open, onClose, onSuccess }) {
+  const { t } = useAppText();
   const { tenantId, tenant } = useTenant();
   // The shop's own country's code first (lib/countries.js).
   const homeCode = `+${shopCountry(tenant).dial}`;
@@ -47,13 +50,13 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
   };
 
   const validate = () => {
-    if (!form.fullName.trim()) return 'Full name is required';
-    if (!form.phone.trim()) return 'Mobile number is required';
-    if (!/^\d{7,12}$/.test(form.phone.trim())) return 'Enter a valid mobile number';
-    if (!form.password) return 'Password is required';
-    if (form.password.length < 6) return 'Password must be at least 6 characters';
-    if (form.password !== form.confirmPassword) return 'Passwords do not match';
-    if (!form.roleId) return 'Please select a role';
+    if (!form.fullName.trim()) return t('Full name is required');
+    if (!form.phone.trim()) return t('Mobile number is required');
+    if (!/^\d{7,12}$/.test(form.phone.trim())) return t('Enter a valid mobile number');
+    if (!form.password) return t('Password is required');
+    if (form.password.length < 6) return t('Password must be at least 6 characters');
+    if (form.password !== form.confirmPassword) return t('Passwords do not match');
+    if (!form.roleId) return t('Please select a role');
     return null;
   };
 
@@ -69,7 +72,7 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
       const supabase = await getSupabase();
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        throw new Error('Your session has expired. Please sign in again.');
+        throw new Error(t('Your session has expired. Please sign in again.'));
       }
 
       const response = await fetch(
@@ -94,15 +97,16 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
 
       const data = await response.json();
       console.log('→ createStaffUser response:', response.status, data);
-      if (!response.ok) throw new Error(data.error || 'Failed to create staff');
+      // The server answers in English: its known answers have a translation (lib/staffWords.js).
+      if (!response.ok) throw new Error(data.error ? t(data.error) : t('Failed to create staff'));
 
       // The privileged function creates Auth, app_users and tenant_users together.
       // The caller's own session remains untouched.
-      toast.success('Staff account created successfully');
+      toast.success(t('Staff account created successfully'));
       setForm({ fullName: '', countryCode: homeCode, phone: '', password: '', confirmPassword: '', roleId: '' });
       onSuccess?.();
     } catch (err) {
-      setError(err?.response?.data?.error || err.message || 'Something went wrong');
+      setError(err?.response?.data?.error || err.message || t('Something went wrong'));
     } finally {
       setLoading(false);
     }
@@ -120,15 +124,15 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Staff Member</DialogTitle>
+          <DialogTitle>{t('Add Staff Member')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           {/* Full Name */}
           <div className="space-y-1.5">
-            <Label>Full Name <span className="text-red-500">*</span></Label>
+            <Label>{t('Full Name')} <span className="text-red-500">*</span></Label>
             <Input
-              placeholder="Sarah"
+              placeholder={t('Sarah')}
               value={form.fullName}
               onChange={set('fullName')}
             />
@@ -136,7 +140,7 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
 
           {/* Mobile Number */}
           <div className="space-y-1.5">
-            <Label>Mobile Number <span className="text-red-500">*</span></Label>
+            <Label>{t('Mobile Number')} <span className="text-red-500">*</span></Label>
             <div className="flex gap-2">
               <Select value={form.countryCode} onValueChange={set('countryCode')}>
                 <SelectTrigger className="w-28 shrink-0">
@@ -160,16 +164,16 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
 
           {/* Role */}
           <div className="space-y-1.5">
-            <Label>Role <span className="text-red-500">*</span></Label>
+            <Label>{t('Role')} <span className="text-red-500">*</span></Label>
             <Select value={form.roleId} onValueChange={set('roleId')}>
               <SelectTrigger>
-                <SelectValue placeholder="Select a role" />
+                <SelectValue placeholder={t('Select a role')} />
               </SelectTrigger>
               <SelectContent>
                 {roles
                   .filter((role) => String(role.slug || role.name).toLowerCase() !== 'owner')
                   .map((role) => (
-                    <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                    <SelectItem key={role.id} value={role.id}>{roleWords(role.name, t)}</SelectItem>
                   ))}
               </SelectContent>
             </Select>
@@ -177,10 +181,10 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
 
           {/* Password */}
           <div className="space-y-1.5">
-            <Label>Password <span className="text-red-500">*</span></Label>
+            <Label>{t('Password')} <span className="text-red-500">*</span></Label>
             <Input
               type="password"
-              placeholder="Min. 6 characters"
+              placeholder={t('Min. 6 characters')}
               value={form.password}
               onChange={set('password')}
             />
@@ -188,10 +192,10 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
 
           {/* Confirm Password */}
           <div className="space-y-1.5">
-            <Label>Confirm Password <span className="text-red-500">*</span></Label>
+            <Label>{t('Confirm Password')} <span className="text-red-500">*</span></Label>
             <Input
               type="password"
-              placeholder="Re-enter password"
+              placeholder={t('Re-enter password')}
               value={form.confirmPassword}
               onChange={set('confirmPassword')}
             />
@@ -212,10 +216,10 @@ export default function CreateStaffDialog({ open, onClose, onSuccess }) {
             className="flex-[2] text-white"
             style={{ background: 'var(--color-primary-gradient)' }}
           >
-            {loading ? 'Creating...' : 'Create Account'}
+            {loading ? t('Creating...') : t('Create Account')}
           </Button>
           <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={loading} className="flex-1">
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </DialogContent>

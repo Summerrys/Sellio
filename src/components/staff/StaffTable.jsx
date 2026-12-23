@@ -3,10 +3,13 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '../ui-custom/StatusBadge';
 import { Edit2, Crown } from 'lucide-react';
-import { format } from 'date-fns';
 import { useTenant } from '../tenant/TenantContext';
+import { useAppText } from '@/lib/appText';
+import { formatAppDate } from '@/lib/appDates';
+import { roleWords, staffStatus } from '@/lib/staffWords';
 
 export default function StaffTable({ staff, onEdit }) {
+  const { t } = useAppText();
   const { hasPermission } = useTenant();
   const canEdit = hasPermission('staff.edit');
   return (
@@ -16,11 +19,11 @@ export default function StaffTable({ staff, onEdit }) {
         <table className="w-full">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
-              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Staff Member</th>
-              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Role</th>
-              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Status</th>
-              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Joined</th>
-              <th className="text-right text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">Actions</th>
+              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">{t('Staff Member')}</th>
+              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">{t('Role')}</th>
+              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">{t('Status')}</th>
+              <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">{t('Joined')}</th>
+              <th className="text-right text-xs font-medium text-slate-500 uppercase tracking-wider px-6 py-3">{t('Actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -43,14 +46,14 @@ export default function StaffTable({ staff, onEdit }) {
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <span className="text-sm text-slate-700 font-medium">{member.role_name || 'Staff'}</span>
+                  <span className="text-sm text-slate-700 font-medium">{roleWords(member.role_name || 'Staff', t)}</span>
                 </td>
                 <td className="px-6 py-4">
-                  <StatusBadge status={member.status} />
+                  <StatusBadge status={member.status} label={staffStatus(member.status, t)} />
                 </td>
                 <td className="px-6 py-4">
                   <span className="text-sm text-slate-500">
-                    {format(new Date(member.created_date), 'MMM dd, yyyy')}
+                    {formatAppDate(new Date(member.created_date), 'MMM dd, yyyy')}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-right">
@@ -86,9 +89,9 @@ export default function StaffTable({ staff, onEdit }) {
               <p className="text-xs text-slate-400 truncate">{member.user_email}</p>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
-                  {member.role_name || 'Staff'}
+                  {roleWords(member.role_name || 'Staff', t)}
                 </span>
-                <StatusBadge status={member.status} />
+                <StatusBadge status={member.status} label={staffStatus(member.status, t)} />
               </div>
             </div>
 

@@ -29,7 +29,8 @@ const statusStyles = {
   invited: 'bg-blue-50 text-blue-700 border-blue-200',
 };
 
-export default function StatusBadge({ status, className }) {
+// label: the status in the words of a translated screen; without it, the status itself.
+export default function StatusBadge({ status, label, className }) {
   return (
     <Badge
       variant="outline"
@@ -39,7 +40,7 @@ export default function StatusBadge({ status, className }) {
         className
       )}
     >
-      {status?.replace(/_/g, ' ')}
+      {label || status?.replace(/_/g, ' ')}
     </Badge>
   );
 }
