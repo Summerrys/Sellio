@@ -1,7 +1,7 @@
 import React from 'react';
 import { ExternalLink, Store } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
-import { Sheet, CloseButton, Coin } from './Sheet';
+import { Sheet, CloseButton, Coin, Photo } from './Sheet';
 
 function rewardLine({ shop, signedIn, canEarn, visited, visitsLeft, reward, capLeft }) {
   if (shop.mine) return ['Your own stall does not earn visit coins', false];
@@ -24,7 +24,7 @@ export function StallSheet({ open, shop, onClose, onVisit, onStyle, busy, signed
     <Sheet open={open} labelId="pw-stall-name">
       <div className="pw-head">
         <span className="pw-avatar" aria-hidden="true" style={{ background: s.mine ? undefined : s.tint }}>
-          {s.logo_url ? <img src={s.logo_url} alt="" referrerPolicy="no-referrer" /> : (s.name || '?').charAt(0)}
+          <Photo src={s.logo_url} instead={(s.name || '?').charAt(0)} />
         </span>
         <div className="pw-min0">
           <h2 id="pw-stall-name">{s.name}</h2>
@@ -40,7 +40,7 @@ export function StallSheet({ open, shop, onClose, onVisit, onStyle, busy, signed
             <ul className="pw-menu">
               {s.menu.map((m, i) => (
                 <li key={i}>
-                  {m.image_url && <img className="pw-thumb" src={m.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+                  {m.image_url && <Photo className="pw-thumb" src={m.image_url} loading="lazy" instead={<span className="pw-thumb" />} />}
                   <span className="pw-name">{m.name}</span>
                   <span className="pw-price">{formatMoney(m.price, s.currency)}</span>
                 </li>

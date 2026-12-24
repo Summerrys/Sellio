@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 const coarse = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -34,6 +34,12 @@ export function CloseButton({ onClick, label = 'Close' }) {
       <X size={18} strokeWidth={2.4} aria-hidden="true" />
     </button>
   );
+}
+
+// A shop's photo. One that can't be loaded gives way to `instead`, never a broken-picture sign.
+export function Photo({ src, instead = null, ...rest }) {
+  const [failed, setFailed] = useState(null);
+  return src && failed !== src ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(src)} {...rest} /> : instead;
 }
 
 export function Coin({ small }) {

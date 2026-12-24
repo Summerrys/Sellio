@@ -29,9 +29,15 @@ const FOLLOW_KEY = 'sellio-world-follow';
 const LAST_KEY = 'sellio-world-last'; // where this player was last, and on which day
 const TIME_KEY = 'sellio-world-time'; // 'day' or 'dusk' (nothing: by the clock)
 const SAVER_KEY = 'sellio-world-saver';
-const SIDE_PANEL = (390 + 20) / 2, EXPLORE_PANEL = (420 + 20) / 2;
-// Panels stand at the side on wide screens and on a phone held sideways (the same rule as in world.css).
-const sidePanel = () => window.innerWidth >= 900 || (window.innerWidth >= 640 && window.innerHeight <= 460);
+const SIDE_PANEL = (390 + 20) / 2, EXPLORE_PANEL = (420 + 20) / 2, EXPLORE_CARD = (336 + 20) / 2;
+const sideways = () => window.innerWidth >= 640 && window.innerHeight <= 460; // a phone held so
+// Panels stand at the side on wide screens (the same rule as in world.css); the hero picker needs
+// more room, for the heroes beside it.
+const sidePanel = (name) => sideways() || window.innerWidth >= (name === 'hero' ? 900 : 700);
+// The Explore window is a card at the left on a computer, and a strip between the thumbs on a phone
+// held sideways. Anywhere else, so on a tablet or an unfolded phone too, it comes up from the bottom:
+// the left corner is the walking stick's.
+const exploreAside = (touch) => sideways() || (!touch && window.innerWidth >= 900);
 const CAPACITY = 48;
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const PLACE_NAMES = { plaza: PLAZA.name, ...Object.fromEntries(DISTRICTS.map((d) => [d.key, d.name])) };
@@ -128,7 +134,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
   const returning = useRef(null);
   const playing = stage === 'playing', playingRef = useRef(false);
   playingRef.current = playing;
-  const [docked, setDocked] = useState(sidePanel);
+  const [docked, setDocked] = useState(() => exploreAside(touch));
   const [startIn, setStartIn] = useState(opensIn);
   const [explore, setExplore] = useState(() => keptExplore()?.at || 'peek'); // peek | half | full
   const [near, setNear] = useState(() => keptExplore()?.near || { order: [], dist: {} }); // the shops by distance from the hero
@@ -287,10 +293,11 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
   /* the island view keeps clear of its title and its button */
   useEffect(() => { if (worldOn && stage === 'island') worldRef.current?.setOverviewPadding({ top: 120, bottom: 170 }); }, [worldOn, stage]);
   useEffect(() => {
-    const on = () => setDocked(sidePanel());
+    const on = () => setDocked(exploreAside(touch));
+    on();
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
-  }, []);
+  }, [touch]);
 
   /* one of Sellio's own windows is open over the game (the new-listing form, say): whatever is on top
      in the upper and the lower half of the screen isn't the game's */
@@ -312,7 +319,9 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
     if (!sheet) w.clearFocus();
     const update = () => {
       const h = rootRef.current?.clientHeight || window.innerHeight;
-      if (sheet && sidePanel()) w.setViewInset(SIDE_PANEL, 0, !upRef.current);
+      // (on a computer the Explore card or its window is at the left: the hero stays between the two)
+      const left = !playing || !docked || sideways() ? 0 : browsing ? EXPLORE_PANEL : EXPLORE_CARD;
+      if (sheet && sidePanel(sheet)) w.setViewInset(SIDE_PANEL - left, 0, !upRef.current, window.innerWidth - 2 * (SIDE_PANEL + left));
       else if (sheet) {
         const el = rootRef.current?.querySelector('.pw-sheet.open'), bar = sheet === 'hero' ? h - (el?.offsetTop || 0) - (el?.offsetHeight || 0) : 0;
         w.setViewInset(0, ((el?.offsetHeight || 0) + bar) * (sheet === 'help' || sheet === 'hop' || sheet === 'daily' ? 0.3 : 0.5), !upRef.current);
@@ -323,7 +332,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
     const raf = requestAnimationFrame(update);
     window.addEventListener('resize', update);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', update); };
-  }, [sheet, browsing, docked, worldOn, engine, stage]);
+  }, [sheet, browsing, docked, playing, worldOn, engine, stage]);
   // Nothing of the game shows behind the whole list or a window over it, so it stops drawing.
   const hidden = covered || (explore === 'full' && !docked);
   useEffect(() => {
@@ -680,7 +689,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
         : { title: 'Cafés and restaurants', items: fnbShops };
 
   const ui = (
-    <div className={`pw${shell ? ' in-app' : ''}${playing ? '' : ' quiet'}`} ref={rootRef} data-pull-refresh-block>
+    <div className={`pw${shell ? ' in-app' : ''}${playing ? '' : ' quiet'}${docked ? ' aside' : ''}`} ref={rootRef} data-pull-refresh-block>
       <div className="pw-stage" ref={stageRef} data-no-edge-swipe />
       <div className="pw-fx" ref={fxRef} aria-hidden="true" />
       {playing && (

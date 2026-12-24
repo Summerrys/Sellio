@@ -15,6 +15,7 @@
 //     the same search, and "Back to the game" comes back;
 //   - "Open Sellio in: List": Home is Explore, with a way into the game;
 //   - no 3D, or no connection: Explore instead, never a dead end;
+//   - an unfolded phone or a tablet: nothing over the walking stick, shops' panels at the side;
 //   - nothing of the picture goes missing behind a panel (Chrome 159: see .pw-canvas in world.css).
 // How it plays (the camera, walking, coins, every door) is checked on the game alone.
 // Run: node verification/world-home.browser.mjs /tmp/sellio-verification [folder for pictures] [part, e.g. window]
@@ -187,6 +188,19 @@ await section('On a computer', async () => {
   await o.page.click('.ex-find'); await sleep(900); check(await o.until(() => document.querySelectorAll('.ex-list [data-testid="item-card"]').length > 5), 'the window opens at the side'); await o.shot('desk-list');
   await o.page.click('[data-testid="world-header"] nav a:has-text("Home")'); await sleep(500); check(await o.at() === 'peek' && await o.there('.pw-hud') === 1, 'Home closes it, and the page does not load again');
   await o.page.click('[data-testid="world-header"] nav a:has-text("Chat")'); check(await o.until(() => location.pathname === '/explore/chats'), 'the other tabs open as they do from Explore'); await o.page.click('header nav a:has-text("Home")'); check(await o.until(() => !!document.querySelector('.pw-hud') && !document.querySelector('.pw-loading')), 'and Home comes back to the game');
+});
+
+await section('An unfolded phone and a tablet', async () => {
+  for (const [name, width, height] of [['a folding phone, open', 749, 827], ['one set to show more', 902, 817], ['a tablet', 1180, 820]]) {
+    const o = await phone({ view: { viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } }); await o.page.goto(`${SITE}/explore`); await o.game(); await sleep(3500);
+    const at = (sel) => o.page.evaluate((s) => { const el = document.querySelector(s), r = el?.getBoundingClientRect(); return !!r && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(s.split(' ')[0]); }, sel);
+    check(await at('.pw-stick .pw-stick-base') && await at('.pw-main') && await at('.ex-find'), `${name}: the stick, the big button and the search are all in reach`); await o.shot(`wide-${width}`);
+    await o.tap('.ex-find'); await o.until(() => document.querySelectorAll('.ex-list .ex-card .ex-take').length > 5); await o.page.evaluate(() => document.activeElement.blur()); await sleep(500);
+    check(await o.page.evaluate(() => getComputedStyle(document.querySelector('.ex-list .ex-grid')).gridTemplateColumns.split(' ').length) >= 4, 'more cards side by side than on a phone');
+    await o.tap('.ex-list .ex-take >> nth=0'); await o.until(() => document.querySelector('.pw-sheet.open'), null, 90000); await sleep(700);
+    const side = await o.page.evaluate(() => { const r = document.querySelector('.pw-sheet.open').getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), width: innerWidth }; });
+    check(side.left > side.width * 0.42 && side.right <= 24, "a shop's panel stands at the side, beside the shop and the hero", side);
+  }
 });
 
 await section('The whole picture', async () => {

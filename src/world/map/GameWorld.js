@@ -506,11 +506,11 @@ export function createGameWorld(host, {
   const nearer = (base, by) => { const now = rig.pose.yaw; return Math.abs(wrap(base + by - now)) < Math.abs(wrap(base - by - now)) ? base + by : base - by; };
   function shotOfPlot(plot) { // a shop's front, seen from across the boulevard
     const base = plot.side > 0 ? 0 : Math.PI; // the camera stands south of a shop on the north side
-    return { x: plot.x, y: 3.9, z: -(plot.front), yaw: nearer(base, 0.42), pitch: 0.12, dist: tall() ? 21 : 15.5 };
+    return { x: plot.x, y: 3.9, z: -(plot.front), yaw: nearer(base, 0.42), pitch: 0.12, dist: tall() ? 21 : 15.5, half: 4.2 };
   }
   function shotOfPitch(st) { // a stall, seen from the middle of the street and above
     const m = popup.toMap(st.center.x, st.center.z), east = m.x > STREET_X;
-    return { x: m.x + (east ? -0.7 : 0.7), y: 1.95, z: -m.y, yaw: nearer(east ? -Math.PI / 2 : Math.PI / 2, 0.52), pitch: 0.27, dist: tall() ? 9.4 : 8 };
+    return { x: m.x + (east ? -0.7 : 0.7), y: 1.95, z: -m.y, yaw: nearer(east ? -Math.PI / 2 : Math.PI / 2, 0.52), pitch: 0.27, dist: tall() ? 9.4 : 8, half: 2.1 };
   }
 
   /* ------------------------------------------------- arriving and hopping */
@@ -624,7 +624,7 @@ export function createGameWorld(host, {
     burstAtStall(tenantId) { const s = popup.stalls.get(tenantId); if (!s) return; const m = popup.toMap(s.side * 4.8, s.z); fx.burst(new THREE.Vector3(m.x, 2.6, -m.y)); sfx.unlock(); },
     celebrate() { fx.burst(new THREE.Vector3(avatar.position.x, 2, -avatar.position.y), 16); sfx.reward(); },
     /** A panel covers part of the picture: px to shift the subject left and up. */
-    setViewInset(x, y, snap) { rig.setInset(x, y, snap); },
+    setViewInset(x, y, snap, room) { rig.setInset(x, y, snap, room); },
     setInputBlocked(on) { blocked = !!on; if (blocked) { keys.clear(); stick.x = stick.y = 0; avatar.stop(); } steer(); },
     setStick(x, y) { stirred(); stick.x = x; stick.y = y; steer(); },
     tapAt(x, y) { onTap(x, y); },

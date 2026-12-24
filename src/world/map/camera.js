@@ -40,6 +40,7 @@ export function createCameraRig({ reduceMotion = false } = {}) {
   let mode = 'island', shot = null;
   let blend = null; // { from: pose, k, time, arc }
   const offset = { x: 0, y: 0, tx: 0, ty: 0 };
+  let room = 0; // px of the picture's width that no panel covers (0: all of it)
   const pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, dist: 1, ahead: 0, fov: 55 };
 
   /* ------------------------------------------------------------ the arm */
@@ -77,7 +78,12 @@ export function createCameraRig({ reduceMotion = false } = {}) {
     out.x = island.x; out.y = 0; out.z = island.z; out.yaw = island.yaw; out.pitch = island.pitch; out.dist = island.dist * island.zoom; out.ahead = 0; out.fov = tall ? 46 : 37;
     return out;
   }
-  function shotPose(out) { Object.assign(out, { ahead: 0, fov: shot.fov || fov }, shot); return out; }
+  function shotPose(out) {
+    Object.assign(out, { ahead: 0, fov: shot.fov || fov }, shot);
+    // with a panel at the side: as far back as it takes for the shop, and the hero in front of it, to fit beside it
+    if (shot.half && room) out.dist = Math.max(shot.dist, shot.half * size.h / Math.tan(out.fov * Math.PI / 360) / Math.max(200, room));
+    return out;
+  }
   const live = {};
   function currentPose() { return mode === 'island' ? islandPose(live) : mode === 'shot' && shot ? shotPose(live) : chasePose(live); }
   function startBlend(time) { blend = time > 0 && !reduceMotion ? { from: { ...pose }, k: 0, time } : null; }
@@ -139,7 +145,7 @@ export function createCameraRig({ reduceMotion = false } = {}) {
     /** how far up the camera is: 0 on the street, 1 with the whole island in view */
     get climb() { return clamp((Math.log(pose.dist) - Math.log(40)) / (Math.log(300) - Math.log(40)), 0, 1); },
     update, setSize, fitIsland,
-    setInset(x, y, snap = false) { offset.tx = x; offset.ty = y; if (snap) { offset.x = x; offset.y = y; } },
+    setInset(x, y, snap = false, open = 0) { offset.tx = x; offset.ty = y; room = open; if (snap) { offset.x = x; offset.y = y; } },
     /** Player input: radians turned and tilted. */
     look(dx, dy) {
       flick = 0;

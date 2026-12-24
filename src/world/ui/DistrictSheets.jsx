@@ -1,6 +1,6 @@
 import React from 'react';
 import { DoorOpen, Footprints, Sparkles, Tag, Globe2, Eye, Zap, Coffee, Store, ShoppingBag, Flower2, MapPin, KeyRound } from 'lucide-react';
-import { Sheet, CloseButton, Coin } from './Sheet';
+import { Sheet, CloseButton, Coin, Photo } from './Sheet';
 import { formatMoney } from '@/lib/money';
 
 const ICONS = { plaza: MapPin, fnb: Coffee, popup: Store, retail: ShoppingBag, services: Flower2 };
@@ -41,7 +41,7 @@ export function StorefrontSheet({ open, shop, onClose, onVisit, busy, signedIn, 
       {s.banner_url && <div className="pw-banner" style={{ backgroundImage: `url("${String(s.banner_url).replace(/"/g, '%22')}")` }} aria-hidden="true" />}
       <div className="pw-head">
         <span className="pw-avatar" aria-hidden="true" style={{ background: s.tint }}>
-          {s.logo_url ? <img src={s.logo_url} alt="" referrerPolicy="no-referrer" /> : (name || '?').charAt(0)}
+          <Photo src={s.logo_url} instead={(name || '?').charAt(0)} />
         </span>
         <div className="pw-min0">
           <h2 id="pw-store-name">{name}</h2>
@@ -58,7 +58,7 @@ export function StorefrontSheet({ open, shop, onClose, onVisit, busy, signedIn, 
             <ul className="pw-menu">
               {s.menu.map((m, i) => (
                 <li key={i}>
-                  {m.image_url && <img className="pw-thumb" src={m.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+                  {m.image_url && <Photo className="pw-thumb" src={m.image_url} loading="lazy" instead={<span className="pw-thumb" />} />}
                   <span className="pw-name">{m.name}</span>
                   <span className="pw-price">{formatMoney(m.price, s.currency)}</span>
                 </li>
