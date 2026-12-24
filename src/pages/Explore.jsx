@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Search, Plus, X, Loader2, RefreshCw, Store, ChevronRight, Heart, ScanLine } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Search, Plus, X, Loader2, RefreshCw, Store, ChevronRight, Heart, ScanLine, Gamepad2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
@@ -32,10 +32,16 @@ import { LocationPin, LocationSheet } from '@/components/explore/ExploreLocation
 import ExploreRecent from '@/components/explore/ExploreRecent';
 import ShopCarousel from '@/components/explore/ShopCarousel';
 import { FlippingHint, useFlippingHint } from '@/components/explore/SearchHint';
+import AppLoader from '@/components/ui-custom/AppLoader';
+import { goBack } from '@/lib/goBack';
+import { useWorldHome } from '@/lib/worldAccess';
+import { canShow3d, opensIn } from '@/world/device';
 
 // Sellio's own QR scanner (Alvin, 3 Dec 2026: an icon inside the search bar, before the search
 // button). Its code loads only when it's opened.
 const ScanSheet = lazy(() => import('@/components/explore/ScanSheet'));
+// Sellio World as Home, for the people it's open to (Explore, at the end of this file).
+const WorldHome = lazy(() => import('@/components/world/WorldHome'));
 
 // In Sellio's app, and on the home screen (Sellio added as a web app), where a phone camera's
 // links open the browser instead of Sellio. In a browser tab the phone's own camera does the job.
@@ -65,7 +71,7 @@ const WASH_FADE = 'linear-gradient(to bottom, #000 0%, transparent 100%)';
 const PAGE_BG = '#f3f4f7';
 const PAGE_SIZE = 24;
 
-const KINDS = [
+export const KINDS = [
   { key: 'all', label: N_('All') },
   { key: 'food', label: N_('Food/drinks') },
   { key: 'goods', label: N_('Goods') },
@@ -178,7 +184,7 @@ function CardHeart({ item, signedIn, onNeedSignIn }) {
 
 // The card opens the listing anywhere but its heart (a button can't sit inside a link,
 // so the price row is a second link to the same listing, left out of the Tab order).
-function ItemCard({ item, rating = null, signedIn = false, onNeedSignIn }) {
+export function ItemCard({ item, rating = null, signedIn = false, onNeedSignIn }) {
   const { t } = useAppText('explore');
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = item.image_url && !imageFailed;
@@ -260,7 +266,7 @@ function Thumb({ src }) {
 }
 
 // One card per paid merchant: its storefront, not a flood of its items.
-function MerchantCard({ shop, rating = null }) {
+export function MerchantCard({ shop, rating = null }) {
   const { t } = useAppText('explore');
   const images = (shop.preview_images || []).filter(Boolean).slice(0, 4);
   const count = Number(shop.item_count) || 0;
@@ -618,16 +624,20 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
   );
 }
 
-export default function Explore() {
+// world: for the people Sellio World is open to, the way into the game from this page: 'back' (opened
+// from the game: its window's filter button) or 'open' (they chose the list for Home); null: none.
+function ExplorePage({ world = null }) {
   const { t } = useAppText('explore');
   const { appUser } = useAppUser() || {};
   const signedIn = !!appUser;
   const hasShop = !!appUser?.tenant_id;
   const { openSell } = useSell();
 
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [kind, setKind] = useState('all');
+  // From the game's Explore window: its search and category carry over.
+  const { state: from } = useLocation();
+  const [query, setQuery] = useState(() => (world && from?.search) || '');
+  const [search, setSearch] = useState(query);
+  const [kind, setKind] = useState(() => (world && from?.kind) || 'all');
   // The country Explore shows (its location pin; null: every country). By default where the
   // visitor is (lib/exploreSearch.js: detected from their connection, the last answer kept on the
   // device so Explore opens in it at once while it asks again); or every country, or one, as
@@ -660,8 +670,8 @@ export default function Explore() {
   // Searching: from the moment the search box is tapped until Cancel or the phone's Back. The
   // search's sort and filters (lib/exploreSearch.js) start from the category picked on Explore;
   // total: how many listings the search finds (explore_search's total_count).
-  const [searching, setSearching] = useState(false);
-  const [filters, setFilters] = useState(() => searchFilters());
+  const [searching, setSearching] = useState(!!query);
+  const [filters, setFilters] = useState(() => (query ? searchFilters(kind, undefined, country) : searchFilters()));
   const [total, setTotal] = useState(null);
   const [items, setItems] = useState([]);
   const [itemsKind, setItemsKind] = useState('all');
@@ -921,6 +931,16 @@ export default function Explore() {
         : kind === 'all' ? t('Fresh finds') : kindLabel;
   const countryName = t(SEARCH_COUNTRIES.find((c) => c.key === country)?.label || '');
   const sellHref = hasShop ? '/explore/listings?new=1' : '/join';
+  // Into Sellio World: back to the game this page was opened from, or (the list is their Home) open it.
+  const toWorld = () => {
+    if (world === 'open') navigate('/World');
+    else if (window.history.state?.sellioOverlay) navigate(-2); // (the search's own Back step is on top)
+    else goBack(navigate);
+  };
+  const homeToWorld = (event) => {
+    if (event.target.closest?.('a')?.getAttribute('href') !== '/explore' || window.scrollY > 40) return;
+    event.preventDefault(); event.stopPropagation(); toWorld();
+  };
 
   return (
     <div className="min-h-screen" style={{ background: PAGE_BG }}>
@@ -1117,7 +1137,41 @@ export default function Explore() {
       >
         <Plus className="w-5 h-5" />{' '}{t('Sell')}
       </Link>
-      <ExploreTabBar active="home" />
+      {world && (
+        <button
+          type="button"
+          onClick={toWorld}
+          data-testid="explore-to-world"
+          className="fixed left-1/2 -translate-x-1/2 z-40 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] md:bottom-5 h-[46px] pl-[17px] pr-5 rounded-full bg-slate-900 text-white text-[15px] font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-lg shadow-black/30 active:scale-95 transition-transform"
+        >
+          <Gamepad2 className="w-[18px] h-[18px]" aria-hidden="true" />{world === 'back' ? t('Back to the game') : t('Sellio World')}
+        </button>
+      )}
+      <div onClickCapture={world === 'back' ? homeToWorld : undefined}>
+        <ExploreTabBar active="home" />
+      </div>
     </div>
   );
+}
+
+// Sellio's Home. For the people Sellio World is open to (lib/worldAccess.js: Sellio's admins, until
+// Alvin opens it) it's the game (components/world/WorldHome.jsx), straight away, unless they chose
+// the list for "Open Sellio in" or this device can't draw it. Explore itself stays a tap away in
+// the game's window (/explore?view=list). For everyone else it's Explore, as before.
+export default function Explore() {
+  const { t } = useAppText('explore');
+  const { search } = useLocation();
+  const open = useWorldHome();
+  const [asList] = useState(() => opensIn() === 'list');
+  const [no3d, setNo3d] = useState(false);
+  const playable = open && !no3d && canShow3d();
+  const params = new URLSearchParams(search);
+  if (playable && !asList && params.get('view') !== 'list' && !params.has('like')) {
+    return (
+      <Suspense fallback={<AppLoader />}>
+        <WorldHome onNo3d={() => { setNo3d(true); toast.info(t('This device can’t show Sellio World, so Home shows Explore.')); }} />
+      </Suspense>
+    );
+  }
+  return <ExplorePage world={!playable ? null : asList ? 'open' : 'back'} />;
 }

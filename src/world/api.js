@@ -1,6 +1,8 @@
 // Talks to the Sellio World functions in Supabase. Every coin, unlock and
 // reward is decided on the server; this file only calls the functions and
-// turns their errors into messages a player can act on.
+// turns their errors into messages a player can act on. What the shops sell
+// comes from Explore's own feed.
+import { isNativeApp } from '@/lib/nativeApp';
 
 const MESSAGES = {
   not_signed_in: 'Sign in to collect Sellio Coins.',
@@ -17,6 +19,7 @@ const MESSAGES = {
   no_missions: "Today's missions have changed. Reopen the street to see them.",
   not_owner: 'Only the shop owner can style this stall.',
   not_a_shop: 'Only free shops have a stall on Pop-up Street.',
+  unknown_hero: "That hero isn't in Sellio World. Pick another.",
   unknown_street: 'That street does not exist yet.',
   network: "Can't reach Sellio right now. Check your connection and try again.",
 };
@@ -67,11 +70,18 @@ export function createSupabaseBackend(getSupabase) {
     },
     getStreet: () => rpc('world_get_street', { p_street: 'popup' }),
     getDistrict: (key) => rpc('world_get_district', { p_district: key }),
+    // What is for sale near the hero: Explore's feed, in any country, which deals the shops' items
+    // round (every shop's newest first), as many as it gives at once.
+    getItems: async () => (await rpc('explore_feed', { p_limit: 60 }) || []).map((r) => ({
+      id: r.product_id, name: r.product_name, price: r.price, currency: r.currency, image_url: r.image_url, shop_id: r.shop_id, shop_name: r.shop_name,
+    })),
     session: () => rpc('world_session'),
     claimDrop: (id) => rpc('world_claim_drop', { p_drop_id: id }),
     claimVisit: (tenantId) => rpc('world_claim_visit', { p_tenant_id: tenantId }),
     claimDaily: () => rpc('world_claim_daily'),
     claimMission: (code) => rpc('world_claim_mission', { p_code: code }),
+    // One hero per account: the server keeps the first choice and answers with it.
+    chooseHero: (id) => rpc('world_choose_hero', { p_hero: id }),
     myStall: (tenantId) => rpc('world_my_stall', { p_tenant_id: tenantId }),
     buy: (tenantId, itemId) => rpc('world_buy_cosmetic', { p_tenant_id: tenantId, p_item_id: itemId }),
     equip: (tenantId, itemId) => rpc('world_equip_cosmetic', { p_tenant_id: tenantId, p_item_id: itemId }),
@@ -80,8 +90,10 @@ export function createSupabaseBackend(getSupabase) {
       join: '/Join',
       openShop: '/Account',
       shopSetup: '/ShopSetup',
-      merchants: '/#pricing',
+      // (the website's plans; the apps have no start page: the account page's "Run my business")
+      merchants: isNativeApp() ? '/Account' : '/#pricing',
       storefront: (slug) => `/store/${encodeURIComponent(slug)}`,
+      listing: (id) => `/listing/${encodeURIComponent(id)}`,
     },
   };
 }

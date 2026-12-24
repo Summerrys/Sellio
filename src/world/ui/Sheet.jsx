@@ -17,7 +17,7 @@ export function Sheet({ open, labelId, className = '', children, panelRef }) {
     <section
       ref={setRef}
       className={`pw-sheet ${className}${open ? ' open' : ''}`}
-      role="dialog"
+      role={open ? 'dialog' : undefined}
       aria-labelledby={labelId}
       aria-hidden={!open}
       inert={open ? undefined : ''}

@@ -1,7 +1,7 @@
-import React from 'react';
-import { Lock, Check } from 'lucide-react';
-import { Sheet, CloseButton } from './Sheet';
-import { CHARACTERS, WARDROBE_SOON, characterOf } from '../engine/characters';
+import React, { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
+import { Sheet } from './Sheet';
+import { CHARACTERS, characterOf } from '../engine/characters';
 
 // A small flat picture of a hero, drawn from the same colours as the 3D one.
 export function HeroPortrait({ hero, size = 64 }) {
@@ -55,54 +55,49 @@ export function HeroPortrait({ hero, size = 64 }) {
   );
 }
 
-// The round button above the dock that opens the hero picker.
-export function HeroButton({ hero, onClick }) {
+// Choose who you play as: once. The heroes stand in the street above this
+// panel; tapping one there or here brings them to the front, and a second
+// screen makes sure before the choice is final. There is no way back to it
+// later (Alvin, 23 Dec 2026): a ticket to change heroes may come in a later
+// phase. `known` is a hero this device remembers from before.
+export function HeroSheet({ open, value, known = null, busy, onPick, onChoose }) {
+  const picked = value ? characterOf(value) : null;
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (!open) setSure(false); }, [open]);
   return (
-    <button type="button" className="pw-round pw-hero-btn" onClick={onClick} aria-label={`Change hero. You are playing as ${hero.name}`}>
-      <HeroPortrait hero={hero} size={40} />
-    </button>
-  );
-}
-
-// Choose who you play as. Tapping a hero swaps them in the world right away,
-// so the player sees them standing on the street; the button keeps the choice.
-export function HeroSheet({ open, value, saved, onPick, onChoose, onClose }) {
-  const picked = characterOf(value);
-  const first = !saved;
-  return (
-    <Sheet open={open} labelId="pw-hero-title" className="tall hero">
-      <div className="pw-head">
-        <div className="pw-min0">
-          <h2 id="pw-hero-title">Choose your hero</h2>
-          <p className="pw-sub">{first ? 'Who will you explore Sellio World as?' : 'Change hero whenever you like.'}</p>
-        </div>
-        <CloseButton onClick={onClose} />
-      </div>
-      <div className="pw-scroll">
-        <div className="pw-heroes" role="radiogroup" aria-label="Heroes">
-          {CHARACTERS.map((h) => {
-            const on = h.id === picked.id;
-            return (
-              <button key={h.id} type="button" role="radio" aria-checked={on} className={`pw-hero${on ? ' on' : ''}`} onClick={() => { if (!on) onPick(h.id); }}>
-                {on && <span className="pw-hero-tick" aria-hidden="true"><Check size={13} strokeWidth={3} /></span>}
-                <HeroPortrait hero={h} size={60} />
-                <span className="nm">{h.name}</span>
-                <span className="meta">{h.role}</span>
+    <Sheet open={open} labelId="pw-hero-title" className="hero">
+      {sure && picked ? (
+        <>
+          <div className="pw-hero-sure">
+            <span className="pw-hero-big"><HeroPortrait hero={picked} size={76} /></span>
+            <div className="pw-min0">
+              <h2 id="pw-hero-title">Play as {picked.name} for good?</h2>
+              <p>You choose once. Hairstyles, outfits and accessories are coming, so you can still make {picked.name} your own.</p>
+            </div>
+          </div>
+          <div className="pw-actions">
+            <button type="button" className="pw-ghost" disabled={busy} onClick={() => setSure(false)}>Go back</button>
+            <button type="button" className="pw-primary" disabled={busy} onClick={() => onChoose(picked.id)}><Lock size={17} aria-hidden="true" />Yes, I'm {picked.name}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="pw-hero-head">
+            <h2 id="pw-hero-title">{picked ? <>{picked.name}<small>{picked.role}</small></> : 'Who will you be?'}</h2>
+            <p aria-live="polite">{!picked ? 'Tap a hero. You choose once, so take your time.' : known === picked.id ? `${picked.name} is who you played as before. Keep them, or pick another: you choose once.` : picked.line}</p>
+          </div>
+          <div className="pw-heroes" role="radiogroup" aria-label="Heroes">
+            {CHARACTERS.map((h) => (
+              <button key={h.id} type="button" role="radio" aria-checked={h.id === picked?.id} aria-label={h.name} title={h.name} className={`pw-hero${h.id === picked?.id ? ' on' : ''}`} onClick={() => { if (h.id !== picked?.id) onPick(h.id); }}>
+                <HeroPortrait hero={h} size={40} />
               </button>
-            );
-          })}
-        </div>
-        <p className="pw-tagline" aria-live="polite">{picked.kind === 'mochi' ? `${picked.name}. ${picked.line}` : `${picked.name}, the ${picked.role.toLowerCase()}. ${picked.line}`}</p>
-        <h3 className="pw-label">Wardrobe</h3>
-        <ul className="pw-soon-list">
-          {WARDROBE_SOON.map((w) => <li key={w}><Lock size={13} aria-hidden="true" />{w}<small>Coming soon</small></li>)}
-        </ul>
-      </div>
-      <div className="pw-actions">
-        <button type="button" className="pw-primary" onClick={() => onChoose(picked.id)}>
-          {first ? `Start exploring as ${picked.name}` : picked.id === saved ? `Keep playing as ${picked.name}` : `Switch to ${picked.name}`}
-        </button>
-      </div>
+            ))}
+          </div>
+          <div className="pw-actions">
+            <button type="button" className="pw-primary" disabled={!picked} onClick={() => setSure(true)}>{picked ? `Play as ${picked.name}` : 'Pick a hero to start'}</button>
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { DoorOpen, Footprints, Sparkles, Tag, Globe2, Eye, Zap, Coffee, Store, ShoppingBag, Flower2, MapPin, KeyRound } from 'lucide-react';
 import { Sheet, CloseButton, Coin } from './Sheet';
-import { formatPrice } from './StallSheet';
+import { formatMoney } from '@/lib/money';
 
 const ICONS = { plaza: MapPin, fnb: Coffee, popup: Store, retail: ShoppingBag, services: Flower2 };
 
@@ -60,7 +60,7 @@ export function StorefrontSheet({ open, shop, onClose, onVisit, busy, signedIn, 
                 <li key={i}>
                   {m.image_url && <img className="pw-thumb" src={m.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                   <span className="pw-name">{m.name}</span>
-                  <span className="pw-price">{formatPrice(m.price, s.currency)}</span>
+                  <span className="pw-price">{formatMoney(m.price, s.currency)}</span>
                 </li>
               ))}
             </ul>
@@ -83,22 +83,24 @@ const LEASE_COPY = {
   retail: ['Boutiques and product shops on a Sellio plan get a full storefront on Retail Avenue, in their own colours, with their name over the door. Shoppers walk in from the street to browse and buy.', 'Bring my shop to Sellio'],
   services: ['Studios, salons, clinics and other appointment-led businesses on a Sellio plan get a full storefront in Services Garden, in their own colours, with their name over the door.', 'Bring my business to Sellio'],
 };
-export function LeaseSheet({ open, district, unit, onClose, onAction }) {
+export function LeaseSheet({ open, district, unit, reserved = null, onClose, onAction }) {
   const d = district || { key: 'retail', name: '' };
   const [text, cta] = LEASE_COPY[d.key] || LEASE_COPY.retail;
   return (
     <Sheet open={open} labelId="pw-lease-title">
       <div className="pw-head">
         <span className="pw-avatar" aria-hidden="true"><KeyRound size={22} /></span>
-        <div className="pw-min0"><h2 id="pw-lease-title">Open for lease!</h2><p className="pw-sub">{d.name}{unit ? ` · Unit ${unit}` : ''}</p></div>
+        <div className="pw-min0"><h2 id="pw-lease-title">{!reserved ? 'Open for lease!' : reserved.name ? `Reserved for ${reserved.name}` : 'Reserved'}</h2><p className="pw-sub">{d.name}{unit ? ` · Lot ${unit}` : ''}</p></div>
         <CloseButton onClick={onClose} />
       </div>
       <div className="pw-scroll">
-        <p className="pw-tagline">{text}</p>
+        <p className="pw-tagline">{!reserved ? text : reserved.name ? `This lot is kept for ${reserved.name}. Nobody else can take it, and the storefront comes back here as soon as the shop does.` : 'The shop on this lot is closed for the moment. Its place is kept, and the storefront comes back as soon as the shop does.'}</p>
       </div>
-      <div className="pw-actions">
-        <button type="button" className="pw-primary" onClick={() => onAction('merchants')}><Sparkles size={18} aria-hidden="true" />{cta}</button>
-      </div>
+      {!reserved && (
+        <div className="pw-actions">
+          <button type="button" className="pw-primary" onClick={() => onAction('merchants')}><Sparkles size={18} aria-hidden="true" />{cta}</button>
+        </div>
+      )}
     </Sheet>
   );
 }

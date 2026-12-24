@@ -111,6 +111,7 @@ const stubs = {
   updates: 'export const fetchPublishedAppVersion = async () => null; export const getAppAssetVersion = () => null; export const getAppReloadUrl = (u) => u; export const isNewAppVersion = () => false;',
   likes: 'export const likeErrorMessage = () => ""; export const likesText = () => ""; export const needsSignIn = () => false; export const setListingLike = async () => {}; export const toggleKnownLike = async () => {}; export const useKnownLike = () => null; export const useLikesFor = () => {};',
   ratings: 'export const useRatingSummaries = () => [{}];',
+  world: 'export const useWorldHome = () => false;', // (Home is Explore)
   sell: 'export const useSell = () => ({ openSell() {} });',
   meta: 'export const applyPageMeta = () => () => {}; export const hasEdgeHead = () => false; export const dropEdgeHead = () => {}; export const snippet = (t) => t; export const SITE = "https://sellio.sg";',
   authNav: 'export const rememberReturnPath = () => {};',
@@ -125,7 +126,7 @@ const mock = { name: 'offline-states-fixtures', setup(b) {
   route(/lib\/printerUtils$/, 'printer');
   route(/lib\/tableBill$/, 'tableBill');
   route(/lib\/useOrderAlerts$/, 'alerts');
-  route(/orders\/(TableCallAlerts|EditOrderModal|ChitPreviewSheet)$|tour\/(TourGuide|DummyOrderCard)$|shop\/ShopOrderInfo$|ui-custom\/AppLoader$|explore\/(ExploreTabBar|ShopBell|CartButton)$|ratings\/RatingParts$/, 'nothing');
+  route(/orders\/(TableCallAlerts|EditOrderModal|ChitPreviewSheet)$|tour\/(TourGuide|DummyOrderCard)$|shop\/ShopOrderInfo$|ui-custom\/AppLoader$|explore\/(ExploreTabBar|ShopBell|CartButton)$|ratings\/RatingParts$|world\/WorldHome$/, 'nothing');
   route(/ExploreChatCount$/, 'nothing');
   route(/ui-custom\/LoadingShapes$/, 'loading');
   route(/hooks\/useProductTour$|tour\/tourSteps$/, 'tour');
@@ -135,6 +136,7 @@ const mock = { name: 'offline-states-fixtures', setup(b) {
   route(/lib\/appUpdates$/, 'updates');
   route(/lib\/likes$/, 'likes');
   route(/lib\/ratings$/, 'ratings');
+  route(/lib\/worldAccess$/, 'world');
   route(/lib\/sell$/, 'sell');
   route(/lib\/pageMeta$/, 'meta');
   route(/lib\/authNavigation$/, 'authNav');

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rr, fitFont, rng, hashSeed } from './kit';
+import { rr, fitFont, rng, hashSeed, matte } from './kit';
 import { LOOKS, AWNINGS, safeStyle, goodsFor } from './catalog';
 import { STALL_W as W, STALL_X, FONT_DISPLAY as FONT_D, FONT_CHALK as FONT_C } from './constants';
 import { loadImage, drawCover } from './images';
@@ -43,16 +43,15 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
     if (!matCache.has(key)) matCache.set(key, kit.track(make()));
     return matCache.get(key);
   };
-  const stripeMat = (a, b) => cachedMat(`stripe${a}${b}`, () => new THREE.MeshStandardMaterial({
-    roughness: 0.85,
+  const stripeMat = (a, b) => cachedMat(`stripe${a}${b}`, () => matte({
     map: cachedTex(`s${a}${b}`, 256, 64, (c, w, h) => {
       const n = 8, sw = w / n;
       for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(i * sw, 0, sw + 1, h); }
       c.fillStyle = 'rgba(0,0,0,.07)'; for (let i = 0; i < n; i++) c.fillRect(i * sw, 0, 2, h);
-    }),
+    })
   }));
-  const valanceMat = (a, b, scallop) => cachedMat(`val${a}${b}${scallop}`, () => new THREE.MeshStandardMaterial({
-    side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.85,
+  const valanceMat = (a, b, scallop) => cachedMat(`val${a}${b}${scallop}`, () => matte({
+    side: THREE.DoubleSide, alphaTest: 0.5,
     map: cachedTex(`v${a}${b}${scallop}`, 256, 64, (c, w, h) => {
       const n = 8, sw = w / n, body = scallop ? 38 : h;
       for (let i = 0; i < n; i++) {
@@ -60,11 +59,11 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
         if (scallop) { c.beginPath(); c.arc(i * sw + sw / 2, body - 1, sw / 2, 0, Math.PI); c.fill(); }
       }
       if (!scallop) { c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(0, h - 6, w, 6); }
-    }),
+    })
   }));
   const canopyGeo = kit.track(new THREE.BoxGeometry(1, 1, 1));
-  const bulbMat = std('#ffe2a3', { emissive: '#ffd27a', emissiveIntensity: 1.6 });
-  const vcDouble = kit.track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
+  const bulbMat = std('#ffe2a3', { emissive: '#ffcf86', emissiveIntensity: 0.8 });
+  const vcDouble = kit.track(matte({ vertexColors: true, side: THREE.DoubleSide }));
   const vcGloss = kit.track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.05 }));
   const lanternBodyMat = std('#d62f3a', { emissive: '#ff4a2a', emissiveIntensity: 0.9, roughness: 0.6 });
   // One lantern's frame (string, caps and tassel) in a single geometry.
@@ -89,7 +88,7 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
     c.fillStyle = '#d4c2e0'; for (let i = 0; i < 8; i += 2) c.fillRect(i * w / 8, 0, w / 8, h);
     c.strokeStyle = 'rgba(80,40,110,.25)'; c.lineWidth = 3; for (let y = 30; y < h; y += 34) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + 6); c.stroke(); }
   });
-  const tarpMat = kit.track(new THREE.MeshStandardMaterial({ map: tarpTex, roughness: 0.95 }));
+  const tarpMat = kit.track(matte({ map: tarpTex }));
 
   /* signboards */
   function signTexture(id, text) {
@@ -174,7 +173,7 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
     let face;
     if (code === 'neon') face = new THREE.MeshBasicMaterial({ map: tex });
     else if (code === 'gold') face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.15, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 });
-    else face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 });
+    else face = matte({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 });
     const frameColor = { wood: '#5b361d', chalk: '#7a5232', neon: '#1b1430', gold: '#3a1752' }[code];
     const parts = [[G.box, mm(T(0, info.signY, info.signZ), S(2.2, 0.58, 0.07)), frameColor]];
     if (info.rods) {
@@ -185,8 +184,8 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
     const front = own(new THREE.Mesh(G.plane, face), { mat: true, map: true });
     front.scale.set(2.2, 0.58, 1); front.position.set(0, info.signY, info.signZ + 0.04); g.add(front);
     if (code === 'neon') {
-      const glow = own(glowSprite('#ff4fb8', 1, 0.42), { mat: true }); glow.scale.set(3.4, 1.4, 1); glow.position.set(0, info.signY, info.signZ + 0.12); g.add(glow);
-      ticks.push((t) => { glow.material.opacity = 0.38 + 0.06 * Math.sin(t * 7) * MOTION + (MOTION && Math.sin(t * 23) > 0.985 ? -0.25 : 0); });
+      const glow = own(glowSprite('#ff4fb8', 1, 0.24), { mat: true }); glow.scale.set(3.4, 1.4, 1); glow.position.set(0, info.signY, info.signZ + 0.12); g.add(glow);
+      ticks.push((t) => { glow.material.opacity = 0.22 + 0.04 * Math.sin(t * 7) * MOTION + (MOTION && Math.sin(t * 23) > 0.985 ? -0.14 : 0); });
     }
     return { g, ticks };
   }
@@ -214,7 +213,7 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
         const L = new THREE.Group(); L.position.set(x, y0, z0 + 0.02);
         L.add(mesh(lanternFrameGeo, kit.vcMat, false));
         const body = mesh(G.sphere, lanternBodyMat, false); body.scale.set(0.17, 0.21, 0.17); body.position.y = -0.43; L.add(body);
-        const gl = own(glowSprite('#ff6a3d', 0.95, 0.55), { mat: true }); gl.position.y = -0.43; L.add(gl);
+        const gl = own(glowSprite('#ff6a3d', 0.8, 0.3), { mat: true }); gl.position.y = -0.43; L.add(gl);
         g.add(L);
         ticks.push((t) => { L.rotation.z = Math.sin(t * 1.6 + i * 1.3) * 0.08 * MOTION; });
       });
@@ -250,20 +249,22 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
   /* the floating name label */
   function labelTexture(shop) {
     return canvasTex(512, 132, (c, w) => {
+      // as wide as the name needs, centred
+      const left = shop.mine ? 118 : 70, size = fitFont(c, shop.name, 600, FONT_D, 42, w - left - 56);
+      const wide = Math.min(w - 20, left + c.measureText(shop.name).width + 40), x0 = (w - wide) / 2;
       c.shadowColor = 'rgba(30,10,50,.35)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
-      if (shop.mine) { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, GRAD[0]); g.addColorStop(0.55, GRAD[1]); g.addColorStop(1, GRAD[2]); c.fillStyle = g; }
-      else c.fillStyle = 'rgba(253,250,255,.96)';
-      rr(c, 10, 12, w - 20, 88, 44); c.fill();
+      if (shop.mine) { const g = c.createLinearGradient(x0, 0, x0 + wide, 0); g.addColorStop(0, GRAD[0]); g.addColorStop(0.55, GRAD[1]); g.addColorStop(1, GRAD[2]); c.fillStyle = g; }
+      else c.fillStyle = 'rgba(253,250,255,.97)';
+      rr(c, x0, 12, wide, 88, 44); c.fill();
       c.beginPath(); c.moveTo(w / 2 - 14, 98); c.lineTo(w / 2 + 14, 98); c.lineTo(w / 2, 118); c.closePath(); c.fill();
       c.shadowColor = 'transparent';
       c.textBaseline = 'middle';
-      let x;
       if (shop.mine) {
-        c.fillStyle = 'rgba(255,255,255,.95)'; rr(c, 30, 34, 82, 44, 22); c.fill();
-        c.fillStyle = '#8b2fc9'; c.font = `700 26px ${FONT_D}`; c.textAlign = 'center'; c.fillText('YOU', 71, 57); x = 128;
-      } else { c.fillStyle = shop.tint || '#e0449a'; c.beginPath(); c.arc(52, 56, 14, 0, TAU); c.fill(); x = 80; }
+        c.fillStyle = 'rgba(255,255,255,.95)'; rr(c, x0 + 20, 34, 82, 44, 22); c.fill();
+        c.fillStyle = '#8b2fc9'; c.font = `700 26px ${FONT_D}`; c.textAlign = 'center'; c.fillText('YOU', x0 + 61, 57);
+      } else { c.fillStyle = shop.tint || '#e0449a'; c.beginPath(); c.arc(x0 + 42, 56, 14, 0, TAU); c.fill(); }
       c.textAlign = 'left'; c.fillStyle = shop.mine ? '#ffffff' : '#2a1838';
-      fitFont(c, shop.name, 600, FONT_D, 40, w - x - 40); c.fillText(shop.name, x, 58);
+      c.font = `600 ${size}px ${FONT_D}`; c.fillText(shop.name, x0 + left, 58);
     });
   }
   function makeLabel(shop) {
@@ -300,10 +301,10 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
       easel.add(mesh(easelLegsGeo, kit.vcMat, false));
       const board = new THREE.Group(); board.position.set(0, 0.42 + bh / 2, 0); board.rotation.x = -0.38;
       const back = mesh(G.box, std('#5b361d'), false); back.scale.set(bw + 0.07, bh + 0.07, 0.035); back.position.z = -0.025; board.add(back);
-      const face = own(new THREE.Mesh(G.plane, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 })), { mat: true, map: true });
+      const face = own(new THREE.Mesh(G.plane, matte({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 })), { mat: true, map: true });
       face.scale.set(bw, bh, 1); board.add(face);
       easel.add(board);
-      stall.details.add(easel);
+      stall.details.add(easel); kit.onBuilt?.(easel);
       stall.boardState = 'ready';
     });
   }
@@ -362,6 +363,7 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
       const de = buildDecor(st.decor); stall.slots.decor.add(de.g);
       stall.ticks.push(...sg.ticks, ...li.ticks, ...de.ticks);
       stall.slots.sign.traverse((o) => { if (o.isSprite) o.visible = stall.near; });
+      kit.onBuilt?.(root); // (so it can fade when it hides the hero)
     };
     stall.setNear = (near) => {
       if (near === stall.near) return;
@@ -391,8 +393,8 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
   }
   const plotOpenTex = plotSignTexture('Your shop here', 'Open a free shop');
   const plotSoonTex = plotSignTexture('Opening soon', 'A home seller is getting ready');
-  const plotOpenMat = kit.track(new THREE.MeshStandardMaterial({ map: plotOpenTex, emissive: 0xffffff, emissiveMap: plotOpenTex, emissiveIntensity: 0.2, roughness: 0.7 }));
-  const plotSoonMat = kit.track(new THREE.MeshStandardMaterial({ map: plotSoonTex, emissive: 0xffffff, emissiveMap: plotSoonTex, emissiveIntensity: 0.2, roughness: 0.7 }));
+  const plotOpenMat = kit.track(matte({ map: plotOpenTex, emissive: 0xffffff, emissiveMap: plotOpenTex, emissiveIntensity: 0.2 }));
+  const plotSoonMat = kit.track(matte({ map: plotSoonTex, emissive: 0xffffff, emissiveMap: plotSoonTex, emissiveIntensity: 0.2 }));
   const frameGeo = kit.track(mergeParts([
     [G.box, mm(T(0, 0.05, -0.95), S(W + 0.3, 0.1, 0.08)), '#fff4ea'],
     [G.box, mm(T(0, 0.05, 1.25), S(W + 0.3, 0.1, 0.08)), '#fff4ea'],
@@ -403,23 +405,32 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
   ]));
   const coveredGeo = kit.track(new THREE.BoxGeometry(W, 2.4, 1.6));
 
-  function buildPlot(slot, geo, kind) {
+  // kind: 'open', 'soon' or 'reserved' (kept for the shop called `name`, or for one that is closed for the moment)
+  const reservedMats = new Map();
+  function reservedMat(name) {
+    if (!reservedMats.has(name)) {
+      const map = plotSignTexture('Reserved', name ? `for ${name}` : 'for its shop');
+      reservedMats.set(name, kit.track(matte({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.2 })));
+    }
+    return reservedMats.get(name);
+  }
+  function buildPlot(slot, geo, kind, name = '') {
     const root = new THREE.Group(); root.name = `plot:${slot}`;
     const { side, z } = placeOnStreet(root, slot, geo);
-    const plot = { kind: 'plot', plotKind: kind, slot, side, z, root, ticks: [], near: true,
+    const plot = { kind: 'plot', plotKind: kind, reserved: name, slot, side, z, root, ticks: [], near: true,
       center: new THREE.Vector3(side * STALL_X, 0, z), front: new THREE.Vector3(side * 2.9, 0, z) };
     if (kind === 'soon') {
       const body = mesh(coveredGeo, tarpMat); body.position.set(0, 1.2, 0.1); root.add(body);
       const sign = new THREE.Mesh(G.plane, plotSoonMat); sign.scale.set(1.9, 0.74, 1); sign.position.set(0, 1.55, 0.92); root.add(sign);
     } else {
       root.add(mesh(frameGeo, kit.vcMat));
-      const sign = new THREE.Mesh(G.plane, plotOpenMat); sign.scale.set(2.0, 0.78, 1); sign.position.set(0, 1.85, 0.3); root.add(sign);
+      const sign = new THREE.Mesh(G.plane, kind === 'reserved' ? reservedMat(name) : plotOpenMat); sign.scale.set(2.0, 0.78, 1); sign.position.set(0, 1.85, 0.3); root.add(sign);
       const back = new THREE.Mesh(G.plane, std('#4a3550', { side: THREE.BackSide })); back.scale.set(2.0, 0.78, 1); back.position.set(0, 1.85, 0.29); root.add(back);
-      const glow = own(glowSprite('#ffd27a', 1.6, 0.35), { mat: true }); glow.position.set(0, 0.5, 0.2); root.add(glow);
-      plot.ticks.push((t) => { glow.material.opacity = 0.25 + 0.15 * Math.sin(t * 2.4 + slot) * MOTION; });
+      const glow = own(glowSprite('#ffd27a', 1.3, 0.2), { mat: true }); glow.position.set(0, 0.5, 0.2); root.add(glow);
+      plot.ticks.push((t) => { glow.material.opacity = 0.14 + 0.08 * Math.sin(t * 2.4 + slot) * MOTION; });
     }
     plot.hit = new THREE.Mesh(G.box, hitMat); plot.hit.scale.set(W + 0.8, 3, 2.8); plot.hit.position.set(0, 1.5, 0.2);
-    plot.hit.userData.plot = plot; root.add(plot.hit);
+    plot.hit.userData.plot = plot; root.add(plot.hit); kit.onBuilt?.(root);
     plot.setNear = (near) => { plot.near = near; };
     plot.dispose = () => { freeTree(root); root.removeFromParent(); };
     return plot;

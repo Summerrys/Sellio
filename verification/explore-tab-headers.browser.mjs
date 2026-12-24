@@ -137,7 +137,7 @@ const mocks = {
 const map = [
   [/^mock-data$/, 'data'], [/(^|\/)supabaseClient$/, 'supabase'], [/(^|\/)AppUserContext$/, 'appUser'], [/(^|\/)tenant\/TenantContext$|^\.\/TenantContext$/, 'tenant'],
   [/(^|\/)NotificationProvider$/, 'notifications'], [/lib\/sell$/, 'sell'], [/auth\/RequirePermission$/, 'permission'],
-  [/products\/(ProductFormDialog(\.jsx)?|ProductImportDialog)$|subscription\/PricingModal$|tour\/(TourGuide|DummyProductCard)$|onboarding\/ImageEditModal$|profile\/AccountProfileModal$/, 'nothing'],
+  [/products\/(ProductFormDialog(\.jsx)?|ProductImportDialog)$|subscription\/PricingModal$|tour\/(TourGuide|DummyProductCard)$|onboarding\/ImageEditModal$|profile\/AccountProfileModal$|world\/WorldHome$/, 'nothing'],
   [/hooks\/useProductTour$|tour\/tourSteps$/, 'tour'], [/lib\/appFiles$/, 'appFiles'], [/hooks\/useSubscription$/, 'subscription'],
 ];
 // The menu button before the title shows where Layout offers the shop's side menu: a free home

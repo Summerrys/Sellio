@@ -1,22 +1,23 @@
 import React from 'react';
-import { Sparkles, LogIn, UserPlus } from 'lucide-react';
+import { Lock, Sparkles, LogIn, UserPlus } from 'lucide-react';
 import { Sheet, CloseButton, Coin } from './Sheet';
 
 // An empty pitch, or a covered one before launch: what it is and what to do.
 export function PlotSheet({ open, plot, viewer, minShops, liveCount, onClose, onAction }) {
-  let title = 'This pitch is free', body, actions = [];
+  let title = `Lot ${(plot?.slot ?? 0) + 1} is free`, body, actions = [];
   if (plot?.kind === 'soon') {
     title = 'Opening soon';
     body = `A home seller is getting this stall ready. Pop-up Street opens when ${minShops} shops are live (${liveCount} so far).`;
   } else body = 'Every free Sellio shop gets a stall here, with a signboard you can style using coins.';
-  if (viewer === 'guest') actions = [['join', 'Open a free shop', UserPlus, true], ['signin', 'Sign in', LogIn, false]];
+  if (plot?.kind === 'reserved') { title = `Lot ${plot.slot + 1} is reserved`; body = plot.reserved ? `This lot is kept for ${plot.reserved}. Nobody else can take it, and the stall comes back here as soon as the shop does.` : 'The shop on this lot is closed for the moment. Its place is kept, and the stall comes back as soon as the shop does.'; }
+  else if (viewer === 'guest') actions = [['join', 'Open a free shop', UserPlus, true], ['signin', 'Sign in', LogIn, false]];
   else if (viewer === 'shopper') actions = [['openShop', 'Open a free shop', Sparkles, true]];
   else if (viewer === 'owner-not-live') { body = "Your shop's stall appears here once your shop is live: save your selling settings and list at least one item."; actions = [['shopSetup', 'Finish my shop', Sparkles, true]]; }
   else if (viewer === 'owner') body = 'Your stall is already on the street. Invite another home seller to take this pitch.';
   return (
     <Sheet open={open} labelId="pw-plot-title">
       <div className="pw-head">
-        <span className="pw-avatar" aria-hidden="true"><Sparkles size={22} /></span>
+        <span className="pw-avatar" aria-hidden="true">{plot?.kind === 'reserved' ? <Lock size={21} /> : <Sparkles size={22} />}</span>
         <div className="pw-min0"><h2 id="pw-plot-title">{title}</h2></div>
         <CloseButton onClick={onClose} />
       </div>

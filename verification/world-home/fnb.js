@@ -1,4 +1,4 @@
-// Example F&B merchants for verification/world-map.browser.mjs and standalone previews. Never used
+// Example F&B merchants for verification/world-home.browser.mjs and standalone previews. Never used
 // by the live app, which shows only real, live Sellio merchants.
 const RAW = [
   ['cafetelier', 'Cafetelier', 'Café & patisserie', '#8b2fc9', 'Specialty coffee and French pastries, baked every morning.', [['Butter croissant', 4.2], ['Iced Spanish latte', 6.5], ['Pistachio cruffin', 6.8]]],

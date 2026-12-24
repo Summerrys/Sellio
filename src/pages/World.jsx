@@ -1,46 +1,56 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import AppLoader from '@/components/ui-custom/AppLoader';
 import { useWorldAccess } from '@/lib/worldAccess';
 import { useAppText } from '@/lib/appText';
 import { getSupabase } from '@/lib/supabaseClient';
 import { goBack } from '@/lib/goBack';
 import { createSupabaseBackend, toWorldError } from '@/world/api';
+import { canShow3d } from '@/world/device';
 import { createIslandHost, ISLAND_URL } from '@/world/islandHost';
-import WorldGame from '@/world/WorldGame';
 
-// Sellio World: an island of Sellio's shops to explore. Sellio Plaza sits in the middle, with
-// Pop-up Street, the F&B District, Retail Avenue and Services Garden leading off it.
+const WorldHome = lazy(() => import('@/components/world/WorldHome'));
+
+// Sellio World: an island of Sellio's shops to explore, played from behind a hero you choose once.
+// Sellio Plaza sits in the middle, with Pop-up Street, the F&B District, Retail Avenue and Services
+// Garden leading off it.
 //
-// The game is the map version (src/world/WorldGame.jsx): the whole island as a map you can pan,
-// zoom, tilt and turn all the way round, on a phone or with a mouse, with a hero that walks where
-// you tap. Alvin asked for it back on 26 Nov 2026. The island version of 17 Nov
-// (public/assets/world/island.html, shown in a frame, answered by src/world/islandHost.js) is kept
-// at /World?island=1.
+// The game (src/world/WorldGame.jsx, in components/world/WorldHome.jsx) is also Sellio's Home for the
+// people it is open to (pages/Explore.jsx); this page always opens it, whatever they chose for "Open
+// Sellio in". The island version of 17 Nov 2026 (public/assets/world/island.html, shown in a frame,
+// answered by src/world/islandHost.js) is kept at /World?island=1.
 //
 // Until Alvin opens it (lib/worldAccess.js), it's for Sellio's admins: everyone else is told it's
 // coming soon.
 export default function World() {
+  const { t } = useAppText('explore');
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const access = useWorldAccess();
+  const [no3d, setNo3d] = useState(false);
+  if (access === 'checking') return <AppLoader />;
+  if (access !== 'yes') return <WorldSoon title={t('Sellio World is coming soon')} text={t('Walk Sellio’s streets, collect coins and style your stall. It opens soon.')} />;
+  if (no3d || !canShow3d()) return <WorldSoon title={t('Sellio World can’t open here')} text={t('This device or browser can’t show it in 3D. Everything for sale is on Explore.')} />;
+  if (params.get('island') === '1') return <IslandPage navigate={navigate} />;
+  return <Suspense fallback={<AppLoader />}><WorldHome onNo3d={() => setNo3d(true)} /></Suspense>;
+}
+
+function IslandPage({ navigate }) {
   const backend = useMemo(() => createSupabaseBackend(getSupabase), []);
   // Links to a section of the landing page (like /#pricing) need a full page load.
   const go = useCallback((url) => (url.startsWith('/#') ? window.location.assign(url) : navigate(url)), [navigate]);
-  if (access === 'checking') return <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#2a1252' }} />;
-  if (access !== 'yes') return <WorldSoon />;
-  if (params.get('island') === '1') return <Island backend={backend} go={go} />;
-  return <WorldGame backend={backend} navigate={go} />;
+  return <Island backend={backend} go={go} />;
 }
 
-function WorldSoon() {
+function WorldSoon({ title, text }) {
   const { t } = useAppText('explore');
   return (
     <div className="min-h-screen flex items-center justify-center px-6" style={{ background: 'linear-gradient(160deg, #1e3a8a 0%, #6b21a8 100%)' }} data-testid="world-soon">
       <div className="max-w-sm text-center text-white flex flex-col items-center gap-3">
         <span aria-hidden="true" className="w-16 h-16 rounded-full flex items-center justify-center text-[32px] font-bold"
           style={{ background: 'radial-gradient(circle at 35% 30%, #fff3b0 0 16%, #ffc23d 46%, #d88e0c 100%)', color: '#6b3f00' }}>S</span>
-        <h1 className="m-0 text-[26px] leading-8 font-extrabold">{t('Sellio World is coming soon')}</h1>
-        <p className="m-0 text-[15px] leading-[22px] text-white/85">{t('Walk Sellio’s streets, collect coins and style your stall. It opens soon.')}</p>
+        <h1 className="m-0 text-[26px] leading-8 font-extrabold">{title}</h1>
+        <p className="m-0 text-[15px] leading-[22px] text-white/85">{text}</p>
         <Link to="/explore" className="mt-2 h-11 px-6 rounded-full bg-white text-[15px] font-bold text-indigo-900 inline-flex items-center">{t('Back to Explore')}</Link>
       </div>
     </div>

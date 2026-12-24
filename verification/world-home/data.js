@@ -1,4 +1,4 @@
-// Example stalls for verification/world-map.browser.mjs and standalone previews. Never used by
+// Example stalls for verification/world-home.browser.mjs and standalone previews. Never used by
 // the live app, which shows only real, live Sellio shops.
 const RAW = [
   ['mine', 'Sunny Side Bakes', 'Home bakery', 'Punggol', [true, true], '#f07f2a', 'bakes', null,

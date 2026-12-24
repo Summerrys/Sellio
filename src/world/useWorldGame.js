@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { streetGeometry } from './engine/constants';
 import { rng, hashSeed } from './engine/kit';
+import { loadHero, saveHero } from './engine/characters';
+import { keepAnswers, keptAnswers, dropWorld } from './keep';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLAIM_GAP_MS = 340; // the server allows one pickup every 300 ms
@@ -25,27 +27,34 @@ function guestDrops(layout, shopCount) {
 }
 
 /**
- * Game state and server calls for Pop-up Street. The server decides every
+ * Game state and server calls for Sellio World. The server decides every
  * reward; this hook keeps the latest answers, queues coin pickups so they
  * reach the server in walking order, and shows coins in flight right away.
  *
- * Street coins and shop visits share a daily limit (Alvin, 24 Nov 2026: 30
- * coins a day). The server sends what is left of it (cap_left; null when there
- * is no limit); `capLeft` here is that, less the coins still on their way to
- * the server. At zero the rest of today's coins leave the street.
+ * There is a daily limit (Alvin, 24 Nov 2026: 30 coins a day). The server
+ * counts everything earned by playing towards it: street coins, shop visits,
+ * missions and the daily reward. It sends what is left (cap_left; null when
+ * there is no limit); `capLeft` here is that, less the coins still on their
+ * way to the server. At zero the rest of today's coins leave the street.
+ *
+ * Back from another page of Sellio it starts from the last answers (keep.js)
+ * and asks again behind them.
  */
 export function useWorldGame(backend) {
-  const [phase, setPhase] = useState('loading');
+  const [kept] = useState(keptAnswers);
+  const [phase, setPhase] = useState(kept ? 'ready' : 'loading');
   const [loadError, setLoadError] = useState(null);
-  const [user, setUser] = useState(undefined);
-  const [street, setStreet] = useState(null);
-  const [fnb, setFnb] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const [user, setUser] = useState(kept ? kept.user : undefined);
+  const [street, setStreet] = useState(kept ? kept.street : null);
+  const [fnb, setFnb] = useState(kept ? kept.fnb : null); // { shops, reserved }
+  const [items, setItems] = useState(kept ? kept.items : null); // what the shops sell, for the Explore window (null: loading)
+  const [profile, setProfile] = useState(kept ? kept.profile : null);
   const [sessionError, setSessionError] = useState(null);
   const [pending, setPending] = useState(0);
   const [capPending, setCapPending] = useState(0);
   const [stall, setStall] = useState(null);
   const [levelUp, setLevelUp] = useState(null);
+  const [deviceHero, setDeviceHero] = useState(loadHero);
   const queue = useRef(Promise.resolve());
   const lastClaim = useRef(0);
   const profileRef = useRef(null);
@@ -58,37 +67,39 @@ export function useWorldGame(backend) {
   const myStallOnStreet = !!street?.shops?.some((s) => s.tenant_id === myShopId);
 
   const loadSession = useCallback(async () => {
-    try {
-      const p = await backend.session();
-      if (!alive.current) return null;
-      setProfile(p); setSessionError(null);
-      return p;
-    } catch (e) {
-      if (!alive.current) return null;
-      setSessionError(e.hint || 'unknown');
-      return null;
-    }
+    const [p, e] = await backend.session().then((r) => [r, null], (error) => [null, error]);
+    if (!alive.current) return null;
+    if (p) setProfile(p);
+    setSessionError(p ? null : e.hint || 'unknown');
+    return p;
   }, [backend]);
 
-  const load = useCallback(async () => {
-    setPhase('loading'); setLoadError(null);
+  // quiet: behind the last answers, which stay if this fails.
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) { setPhase('loading'); setLoadError(null); keepAnswers(null); dropWorld(); }
     try {
       const u = await backend.getUser();
+      if (quiet && (u?.id || null) !== (kept?.user?.id || null)) { if (alive.current) load(); return; }
+      backend.getItems?.().then((list) => { if (alive.current) setItems(Array.isArray(list) ? list : []); }, () => { if (alive.current && !quiet) setItems([]); });
       // The F&B District is optional: if it cannot load, its plots stay empty.
-      const [s, d] = await Promise.all([backend.getStreet(), backend.getDistrict ? backend.getDistrict('fnb').catch(() => null) : null]);
+      const [s, d, p] = await Promise.all([
+        backend.getStreet(), backend.getDistrict('fnb').catch(() => null), u ? backend.session().catch(() => null) : null,
+      ]);
       if (!alive.current) return;
-      setUser(u); setStreet(s); setFnb(Array.isArray(d?.shops) ? d.shops : []);
-      if (u && (s.open || s.preview)) await loadSession();
-      else setProfile(null);
+      setUser(u); setStreet(s); setFnb({ shops: Array.isArray(d?.shops) ? d.shops : [], reserved: d?.reserved || [] });
+      if (!u || !(s.open || s.preview)) setProfile(null);
+      else if (p) { setProfile(p); setSessionError(null); }
+      else await loadSession(); // (asked once more: it says why)
       if (alive.current) setPhase('ready');
     } catch (e) {
-      if (!alive.current) return;
+      if (!alive.current || quiet) return;
       setLoadError(e.message || 'Something went wrong.');
       setPhase('error');
     }
-  }, [backend, loadSession]);
+  }, [backend, loadSession, kept]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load({ quiet: !!kept }); }, [load, kept]);
+  useEffect(() => { if (phase === 'ready') keepAnswers({ user, street, fnb, items, profile }); }, [phase, user, street, fnb, items, profile]);
 
   // Signing in or out (here or in another tab) reloads the street.
   const userRef = useRef(undefined);
@@ -123,13 +134,15 @@ export function useWorldGame(backend) {
       if (!p || !r) return p;
       const gained = typeof r.balance === 'number' ? Math.max(0, r.balance - p.balance) : 0;
       const lifetime = p.lifetime + gained;
+      // an answer without cap_left (missions, the daily reward): work it out
+      const left = typeof p.cap_left === 'number' && r.cap_left === undefined && r.counts ? Math.max(0, p.cap_left - gained) : p.cap_left;
       const unlocked = new Set((r.unlocked || []).map((a) => a.code));
       return {
         ...p,
         balance: typeof r.balance === 'number' ? r.balance : p.balance,
         lifetime,
         missions: r.missions || p.missions,
-        cap_left: typeof r.cap_left === 'number' ? r.cap_left : r.ok === false && r.reason === 'daily_limit' ? 0 : p.cap_left,
+        cap_left: typeof r.cap_left === 'number' ? r.cap_left : r.ok === false && r.reason === 'daily_limit' ? 0 : left,
         achievements: unlocked.size ? p.achievements.map((a) => (unlocked.has(a.code) ? { ...a, unlocked: true } : a)) : p.achievements,
       };
     });
@@ -195,7 +208,7 @@ export function useWorldGame(backend) {
   const claimDaily = useCallback(async () => {
     const r = await backend.claimDaily();
     if (r.ok) {
-      applyEarn(r);
+      applyEarn({ ...r, counts: true });
       setProfile((p) => (p ? { ...p, streak: { ...p.streak, current: r.streak, best: Math.max(p.streak.best, r.streak), claimed_today: true } } : p));
     } else if (r.reason === 'already') setProfile((p) => (p ? { ...p, streak: { ...p.streak, claimed_today: true } } : p));
     return r;
@@ -203,9 +216,27 @@ export function useWorldGame(backend) {
 
   const claimMission = useCallback(async (code) => {
     const r = await backend.claimMission(code);
-    if (r.ok) { applyEarn(r); setProfile((p) => (p ? { ...p, missions_all_claimed: p.missions_all_claimed || r.bonus > 0 } : p)); }
+    if (r.ok) { applyEarn({ ...r, counts: true }); setProfile((p) => (p ? { ...p, missions_all_claimed: p.missions_all_claimed || r.bonus > 0 } : p)); }
     return r;
   }, [backend, applyEarn]);
+
+  // The hero is chosen once. A signed-in player's hero is the one kept with
+  // the account. A hero remembered on this device, from before signing in or
+  // from somebody else's account, is only a suggestion then; signed out, or
+  // while the account can't be reached, it is the one to play as.
+  const account = user ? profile : null;
+  const hero = account ? account.hero || null : deviceHero;
+  const suggestedHero = account && !account.hero ? deviceHero : null;
+  const accountHero = account?.hero || null;
+  useEffect(() => { if (accountHero) { saveHero(accountHero); setDeviceHero(accountHero); } }, [accountHero]);
+  const chooseHero = useCallback(async (id) => {
+    if (hero) return hero;
+    const r = user && backend.chooseHero ? await backend.chooseHero(id) : { hero: id };
+    const kept = r?.hero || id; // the server keeps the first choice, whichever device made it
+    saveHero(kept);
+    if (alive.current) { setDeviceHero(kept); setProfile((p) => (p ? { ...p, hero: kept } : p)); }
+    return kept;
+  }, [backend, user, hero]);
 
   // Owner's stall: catalogue, unlocked items, level.
   const applyStall = useCallback((s) => {
@@ -251,7 +282,7 @@ export function useWorldGame(backend) {
     capLeft, dailyCap: profile?.daily_cap ?? null,
     myShopId, myStallOnStreet, stall,
     levelUp, clearLevelUp: () => setLevelUp(null),
-    claimable,
+    claimable, hero, suggestedHero, chooseHero, items,
     claimDrop, claimVisit, claimDaily, claimMission, loadStall, buy, equip,
   };
 }

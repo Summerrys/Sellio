@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 
+// A matte surface, which nearly everything in the world is. It looks the same
+// as three's physical material without shine and costs far less to draw, which
+// is what keeps the view smooth on phones. Coins, gold and glass still shine.
+export const matte = ({ roughness, metalness, ...o } = {}) => new THREE.MeshLambertMaterial(o); // eslint-disable-line no-unused-vars
+const shines = (o) => o.metalness > 0 || (o.roughness !== undefined && o.roughness < 0.5);
+
 // Shared building blocks for the engine: cached materials and geometries,
 // canvas textures, glow sprites and geometry merging. Everything created here
 // is tracked and released by kit.dispose().
@@ -23,7 +29,7 @@ export function createKit(renderer) {
   const mats = new Map();
   function std(color, o = {}) {
     const k = color + JSON.stringify(o);
-    if (!mats.has(k)) mats.set(k, track(new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o })));
+    if (!mats.has(k)) mats.set(k, track(shines(o) ? new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o }) : matte({ color, ...o })));
     return mats.get(k);
   }
   function mesh(geo, mat, cast = true) {
@@ -52,8 +58,8 @@ export function createKit(renderer) {
   G.flag.computeVertexNormals();
 
   const hitMat = track(new THREE.MeshBasicMaterial({ visible: false }));
-  const vcMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
-  const vcFlatMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
+  const vcMat = track(matte({ vertexColors: true }));
+  const vcFlatMat = track(matte({ vertexColors: true, flatShading: true }));
 
   const glowTex = canvasTex(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);

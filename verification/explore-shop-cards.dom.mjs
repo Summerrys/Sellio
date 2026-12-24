@@ -95,6 +95,8 @@ const mocks = {
   chatCount: 'export default function ExploreChatCount() { return null; }',
   bell: 'export default function ShopBell() { return null; }',
   ratings: "export const useRatingSummaries = () => [{ s1: { rating: 4.8, rating_count: 11 } }];",
+  worldAccess: 'export const useWorldHome = () => false;', // (Home is Explore; the game's Home is world-home.browser.mjs)
+  worldHome: 'export default function WorldHome() { return null; }',
   ratingParts: "import React from 'react'; export const RatingPill = ({ summary }) => React.createElement('span', { 'data-testid': 'rating' }, '★' + summary.rating + ' (' + summary.rating_count + ')');",
   sell: 'export const useSell = () => ({ openSell() {} });',
   likes: `export const likeErrorMessage = () => ''; export const likesText = () => ''; export const needsSignIn = () => false;
@@ -102,7 +104,7 @@ const mocks = {
 };
 const mock = { name: 'explore-shop-cards-mocks', setup(b) {
   const map = [[/supabaseClient$/, 'supabase'], [/AppUserContext$/, 'appUser'], [/explore\/ExploreTabBar$/, 'tabbar'], [/ExploreChatCount$/, 'chatCount'],
-    [/explore\/ShopBell$/, 'bell'], [/lib\/ratings$/, 'ratings'], [/ratings\/RatingParts$/, 'ratingParts'], [/lib\/sell$/, 'sell'], [/lib\/likes$/, 'likes']];
+    [/explore\/ShopBell$/, 'bell'], [/lib\/ratings$/, 'ratings'], [/lib\/worldAccess$/, 'worldAccess'], [/world\/WorldHome$/, 'worldHome'], [/ratings\/RatingParts$/, 'ratingParts'], [/lib\/sell$/, 'sell'], [/lib\/likes$/, 'likes']];
   for (const [filter, key] of map) b.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));
   b.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'js', contents: mocks[args.path], resolveDir: process.cwd() }));
 } };

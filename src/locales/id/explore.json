@@ -767,5 +767,11 @@
   "So alerts don’t come twice": "Supaya notifikasi tidak muncul dua kali",
   "Get the new app": "Dapatkan aplikasi baru",
   "Later": "Nanti",
-  "Offers and news to Sellio’s people": "Penawaran dan berita untuk pengguna Sellio"
+  "Offers and news to Sellio’s people": "Penawaran dan berita untuk pengguna Sellio",
+  "Everything for sale": "Semua yang dijual",
+  "Nothing found for “{search}”. Try another word.": "Tidak ada hasil untuk “{search}”. Coba kata lain.",
+  "Back to the game": "Kembali ke permainan",
+  "This device can’t show Sellio World, so Home shows Explore.": "Perangkat ini tidak bisa menampilkan Sellio World, jadi Beranda menampilkan Jelajahi.",
+  "Sellio World can’t open here": "Sellio World tidak bisa dibuka di sini",
+  "This device or browser can’t show it in 3D. Everything for sale is on Explore.": "Perangkat atau browser ini tidak bisa menampilkannya dalam 3D. Semua yang dijual ada di Jelajahi."
 }

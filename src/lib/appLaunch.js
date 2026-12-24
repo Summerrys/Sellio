@@ -84,5 +84,14 @@ export function launchCanEnd(launch, now = Date.now()) {
   return now - Math.max(lastBusy, launch.start) >= SETTLE_MS;
 }
 
+// Resolves when the splash starts to go; at once where there is none (a website, or a page opened
+// later). For a page that has something to show as it does (components/world/WorldHome.jsx).
+export function launchOver() {
+  return new Promise((done) => {
+    if (!getLaunchSnapshot()) { done(); return; }
+    const stop = subscribeLaunch(() => { if (!getLaunchSnapshot()) { stop(); done(); } });
+  });
+}
+
 // Tests only.
 export function _resetLaunchForTests() { loaders = 0; lastBusy = 0; snapshot = null; listeners.clear(); }

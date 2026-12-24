@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Zap, Crosshair, LocateFixed, CircleHelp, Store, Gift, LogIn, Sparkles, Trophy, Coins } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { Coin } from './Sheet';
 
-/* Top bar: Sellio World and where you are (opens Sellio Hop), and the coin
-   balance with the explorer level ring (opens today's rewards). */
-export function Hud({ onMap, place = 'Sellio World', balance, level, levelProgress, showSignIn, canEarn, claimable, onCoins, onSignIn, bumpKey }) {
+/* Top left: the mini-map and where you are (opens Sellio Hop). Top right: the
+   coin balance with the explorer level ring (opens today's rewards) and what
+   to do next. */
+export function Hud({ onMap, mapRef, place = 'Sellio World', balance, level, levelProgress, showSignIn, canEarn, claimable, onCoins, onSignIn, bumpKey, children }) {
   const chip = useRef(null);
   useEffect(() => {
     if (!bumpKey || !chip.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -13,48 +14,35 @@ export function Hud({ onMap, place = 'Sellio World', balance, level, levelProgre
   const R = 15, C = 2 * Math.PI * R;
   return (
     <header className="pw-hud">
-      <button type="button" className="pw-chip" onClick={onMap} aria-label={`Sellio World, ${place}. Open Sellio Hop and the shop directory`}>
-        <span className="pw-mark" aria-hidden="true">S</span>
-        <span className="pw-brand-text"><strong>Sellio World</strong><small>{place}</small></span>
-        <Zap size={18} aria-hidden="true" />
+      <button type="button" className="pw-mini" onClick={onMap} aria-label={`Map. You are at ${place}. Open Sellio Hop and the shop directory`}>
+        <canvas ref={mapRef} width="96" height="96" aria-hidden="true" />
+        <span className="pw-mini-name">{place}</span>
       </button>
-      {canEarn ? (
-        <button type="button" ref={chip} className="pw-chip pw-coins" onClick={onCoins} aria-label={`${balance} coins, explorer level ${level}. Open today's rewards`}>
-          <span className="pw-lvl" aria-hidden="true">
-            <svg viewBox="0 0 36 36" width="36" height="36">
-              <circle cx="18" cy="18" r={R} fill="#fff" stroke="#e6dcef" strokeWidth="4" />
-              {levelProgress > 0.02 && (
-                <circle cx="18" cy="18" r={R} fill="none" stroke="url(#pwg)" strokeWidth="4" strokeLinecap="round"
-                  strokeDasharray={`${C * levelProgress} ${C}`} transform="rotate(-90 18 18)" />
-              )}
-              <defs><linearGradient id="pwg" x1="0" x2="1"><stop offset="0" stopColor="#fb923c" /><stop offset=".55" stopColor="#e0449a" /><stop offset="1" stopColor="#8b2fc9" /></linearGradient></defs>
-            </svg>
-            <b>{level}</b>
-          </span>
-          <span className="pw-num"><Coin /><span>{balance}</span></span>
-          {claimable && <span className="pw-dot" aria-hidden="true" />}
-        </button>
-      ) : showSignIn ? (
-        <button type="button" className="pw-chip pw-signin-chip" onClick={onSignIn}>
-          <Coin /> Sign in
-        </button>
-      ) : <span />}
+      <div className="pw-hud-right">
+        {canEarn ? (
+          <button type="button" ref={chip} className="pw-chip pw-coins" onClick={onCoins} aria-label={`${balance} coins, explorer level ${level}. Open today's rewards`}>
+            <span className="pw-lvl" aria-hidden="true">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r={R} fill="#fff" stroke="#e6dcef" strokeWidth="4" />
+                {levelProgress > 0.02 && (
+                  <circle cx="18" cy="18" r={R} fill="none" stroke="url(#pwg)" strokeWidth="4" strokeLinecap="round"
+                    strokeDasharray={`${C * levelProgress} ${C}`} transform="rotate(-90 18 18)" />
+                )}
+                <defs><linearGradient id="pwg" x1="0" x2="1"><stop offset="0" stopColor="#fb923c" /><stop offset=".55" stopColor="#e0449a" /><stop offset="1" stopColor="#8b2fc9" /></linearGradient></defs>
+              </svg>
+              <b>{level}</b>
+            </span>
+            <span className="pw-num"><Coin /><span>{balance}</span></span>
+            {claimable && <span className="pw-dot" aria-hidden="true" />}
+          </button>
+        ) : showSignIn ? (
+          <button type="button" className="pw-chip pw-signin-chip" onClick={onSignIn}>
+            <Coin /> Sign in
+          </button>
+        ) : null}
+        {children}
+      </div>
     </header>
-  );
-}
-
-/* Bottom dock: follow your hero, the main action for this player, help. */
-export function Dock({ primary, onRecentre, following = true, onHelp, heroName = 'your hero' }) {
-  const Icon = { style: Store, daily: Gift, signin: LogIn, shop: Sparkles }[primary?.icon] || Coins;
-  return (
-    <nav className="pw-dock" aria-label="World actions">
-      <button type="button" className={`pw-round${following ? ' on' : ' nudge'}`} onClick={onRecentre} aria-pressed={following}
-        aria-label={following ? `The camera is following ${heroName}` : `Find ${heroName} and follow again`}>
-        {following ? <LocateFixed size={22} aria-hidden="true" /> : <Crosshair size={22} aria-hidden="true" />}
-      </button>
-      {primary && <button type="button" className="pw-primary" onClick={primary.onClick}><Icon size={20} aria-hidden="true" />{primary.label}</button>}
-      <button type="button" className="pw-round" onClick={onHelp} aria-label="How Sellio World works, and settings"><CircleHelp size={22} aria-hidden="true" /></button>
-    </nav>
   );
 }
 

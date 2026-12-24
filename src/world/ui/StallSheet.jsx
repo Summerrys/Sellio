@@ -1,13 +1,7 @@
 import React from 'react';
 import { ExternalLink, Store } from 'lucide-react';
+import { formatMoney } from '@/lib/money';
 import { Sheet, CloseButton, Coin } from './Sheet';
-
-export function formatPrice(value, currency = 'SGD') {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return '';
-  try { return new Intl.NumberFormat('en-SG', { style: 'currency', currency: currency || 'SGD' }).format(n); }
-  catch { return `$${n.toFixed(2)}`; }
-}
 
 function rewardLine({ shop, signedIn, canEarn, visited, visitsLeft, reward, capLeft }) {
   if (shop.mine) return ['Your own stall does not earn visit coins', false];
@@ -42,13 +36,13 @@ export function StallSheet({ open, shop, onClose, onVisit, onStyle, busy, signed
         {s.tagline && <p className="pw-tagline">{s.tagline}</p>}
         {s.menu?.length > 0 && (
           <>
-            <h3 className="pw-label">On the menu</h3>
+            <h3 className="pw-label">For sale here</h3>
             <ul className="pw-menu">
               {s.menu.map((m, i) => (
                 <li key={i}>
                   {m.image_url && <img className="pw-thumb" src={m.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                   <span className="pw-name">{m.name}</span>
-                  <span className="pw-price">{formatPrice(m.price, s.currency)}</span>
+                  <span className="pw-price">{formatMoney(m.price, s.currency)}</span>
                 </li>
               ))}
             </ul>

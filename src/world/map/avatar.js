@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import { buildCharacter, characterOf, DEFAULT_CHARACTER } from '../engine/characters';
+import { wrap } from './camera';
 
 const TAU = Math.PI * 2;
-export const lerpAngle = (a, b, t) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; };
+export const lerpAngle = (a, b, t) => a + wrap(b - a) * t;
 
-export const WALK_SPEED = 4.6;   // m/s on Pop-up Street (the coin rules allow up to 7)
-const RUN_SPEED = 8.5;           // m/s for long walks elsewhere on the island
-const RUN_AFTER = 26;            // metres left before Mochi breaks into a run
+export const STREET_SPEED = 6.0; // m/s where the coins are (the server's rules allow up to 7)
+export const OPEN_SPEED = 9.2;   // m/s everywhere else on the island
+const STROLL = 2.4;              // a light push on the stick
+const GAIN = 26;                 // m/s² when setting off and stopping
 
 /**
- * The player's hero on the map: follows paths from the walk grid or the arrow
- * keys, with a soft shadow, a ring at its feet, a pointer to the nearest coin,
- * a pin that keeps the hero findable when the map is zoomed out, and the
- * Sellio Hop. Positions are map metres (x east, y north).
+ * The player's hero: walks where the stick or the keys point (relative to the
+ * view) or along a path to a tapped place, with a soft shadow, a ring at its
+ * feet, a pointer to the nearest coin, a pin that keeps the hero findable
+ * when the whole island is in view, and the Sellio Hop. Positions are map
+ * metres (x east, y north).
  */
 export function createAvatar(kit, scene, { motion = 1, nav, isStreet, character = DEFAULT_CHARACTER }) {
   const { G } = kit;
@@ -66,13 +69,15 @@ export function createAvatar(kit, scene, { motion = 1, nav, isStreet, character 
   setCharacter(character);
 
   const state = {
-    x: 0, y: 0, heading: Math.PI, path: [], goal: null, keys: { x: 0, y: 0 }, moving: false, phase: 0, hop: null, hidden: false, speed: 0,
+    x: 0, y: 0, heading: Math.PI, path: [], goal: null, stick: { x: 0, y: 0 }, turnRound: null, steer: null, push: 0,
+    moving: false, face: null, phase: 0, stride: 0, hop: null, hidden: false, speed: 0,
   };
   const position = { x: 0, y: 0 };
+  let canTurnRound = true; // only while the camera follows by itself
 
   function place(x, y, heading = state.heading) {
     const p = nav.walkable(x, y) ? [x, y] : nav.nearestWalkable(x, y) || [x, y];
-    state.x = p[0]; state.y = p[1]; state.heading = heading; state.path = []; state.goal = null;
+    state.x = p[0]; state.y = p[1]; state.heading = heading; state.path = []; state.goal = null; state.speed = 0; state.turnRound = null; state.face = null;
     sync();
   }
   function sync() { position.x = state.x; position.y = state.y; root.position.set(state.x, 0, -state.y); body.rotation.y = state.heading; }
@@ -81,6 +86,7 @@ export function createAvatar(kit, scene, { motion = 1, nav, isStreet, character 
   function walkTo(x, y) {
     const path = nav.findPath(state.x, state.y, x, y);
     if (!path || !path.length) return null;
+    if (state.steer !== 'path') state.speed *= 0.7;
     state.path = path; state.goal = path[path.length - 1];
     return state.goal;
   }
@@ -97,8 +103,34 @@ export function createAvatar(kit, scene, { motion = 1, nav, isStreet, character 
     stop();
   }
 
-  // Moves Mochi. Returns 'arrived' on the frame a walk ends.
-  function update(dt, t, { camera, nearestCoin, cameraBearing = 0 } = {}) {
+  // Which way (map x, y) the stick points, seen from the camera. Pulling the
+  // stick back turns the hero round and keeps walking that way while the
+  // camera comes round behind: otherwise "back" would turn with the camera
+  // and the hero would spin on the spot.
+  function stickDirection(sx, sy, yaw) {
+    const ang = Math.atan2(sx, sy), l = Math.hypot(sx, sy) || 1; // 0 ahead, clockwise
+    const fx = -Math.sin(yaw), fy = Math.cos(yaw);
+    const ahead = [(fx * sy + fy * sx) / l, (fy * sy - fx * sx) / l];
+    if (state.turnRound && Math.abs(wrap(ang - state.turnRound.ang)) > 0.65) state.turnRound = null;
+    if (canTurnRound && !state.turnRound && Math.abs(ang) > 2.3 && l > 0.45) state.turnRound = { ang, dir: ahead };
+    if (!state.turnRound) return ahead;
+    const d = wrap(ang - state.turnRound.ang), [x, y] = state.turnRound.dir, c = Math.cos(d), s = Math.sin(d);
+    return [x * c + y * s, y * c - x * s];
+  }
+  // One step; meeting a wall at an angle slides along it.
+  function step(dx, dy) {
+    const l = Math.hypot(dx, dy); if (l < 1e-6) return 0;
+    if (nav.walkable(state.x + dx, state.y + dy)) { state.x += dx; state.y += dy; return 1; }
+    for (const a of [0.35, 0.7, 1.05, 1.35]) for (const s of [1, -1]) {
+      const c = Math.cos(a * s), n = Math.sin(a * s), x = dx * c - dy * n, y = dx * n + dy * c, k = Math.cos(a) * 0.9 + 0.1;
+      // (look a little ahead, so the hero follows the wall instead of nudging in and out of it)
+      if (nav.walkable(state.x + x * k, state.y + y * k) && nav.walkable(state.x + x / l * 0.35, state.y + y / l * 0.35)) { state.x += x * k; state.y += y * k; return k; }
+    }
+    return 0;
+  }
+
+  // Moves the hero. Returns 'arrived' on the frame a walk ends.
+  function update(dt, t, { camera, nearestCoin, cameraYaw = 0 } = {}) {
     let event = null;
     if (state.hop) {
       const h = state.hop; h.t += dt;
@@ -113,43 +145,45 @@ export function createAvatar(kit, scene, { motion = 1, nav, isStreet, character 
         if (k2 >= 1) { state.hop = null; body.scale.setScalar(1); body.position.y = 0; event = 'hopped'; }
       }
     }
-    let vx = 0, vy = 0;
-    const onStreet = isStreet(state.x, state.y);
-    if (!state.hop && (state.keys.x || state.keys.y)) {
-      // keys move relative to the camera: up is "away from the camera"
-      const b = cameraBearing * Math.PI / 180;
-      const fx = Math.sin(b), fy = Math.cos(b), rx = Math.cos(b), ry = -Math.sin(b);
-      vx = fx * state.keys.y + rx * state.keys.x; vy = fy * state.keys.y + ry * state.keys.x;
-      const l = Math.hypot(vx, vy) || 1, sp = WALK_SPEED * 1.15;
-      vx = vx / l * sp; vy = vy / l * sp;
+    const onStreet = isStreet(state.x, state.y), top = onStreet ? STREET_SPEED : OPEN_SPEED;
+    const push = Math.min(1, Math.hypot(state.stick.x, state.stick.y));
+    let dirX = 0, dirY = 0, goal = 0;
+    state.steer = null; state.push = 0;
+    if (!state.hop && push > 0.12) {
+      [dirX, dirY] = stickDirection(state.stick.x, state.stick.y, cameraYaw);
+      goal = push > 0.85 ? top : STROLL + (top * 0.8 - STROLL) * Math.max(0, (push - 0.2) / 0.65);
+      state.steer = state.turnRound ? 'path' : 'stick'; state.push = push;
       state.path = []; state.goal = null;
-    } else if (!state.hop && state.path.length) {
-      const [tx, ty] = state.path[0];
-      const dx = tx - state.x, dy = ty - state.y, d = Math.hypot(dx, dy);
-      const run = !onStreet && remaining() > RUN_AFTER;
-      const target = run ? RUN_SPEED : WALK_SPEED;
-      state.speed += (target - state.speed) * Math.min(1, dt * 4);
-      if (d < 0.05) { state.path.shift(); if (!state.path.length) { state.goal = null; event = 'arrived'; } }
-      else { const sp = Math.min(state.speed, d / Math.max(dt, 1e-4)); vx = dx / d * sp; vy = dy / d * sp; }
-    }
-    state.moving = Math.hypot(vx, vy) > 0.1;
-    if (state.moving) {
-      let nx = state.x + vx * dt, ny = state.y + vy * dt;
-      if (state.keys.x || state.keys.y) {
-        // slide along walls rather than stopping dead
-        if (!nav.walkable(nx, ny)) { if (nav.walkable(nx, state.y)) ny = state.y; else if (nav.walkable(state.x, ny)) nx = state.x; else { nx = state.x; ny = state.y; } }
+    } else {
+      state.turnRound = null;
+      if (!state.hop && state.path.length) {
+        // pass a corner a little early, so the walk is one smooth line
+        while (state.path.length > 1 && Math.hypot(state.path[0][0] - state.x, state.path[0][1] - state.y) < 0.55) state.path.shift();
+        const [tx, ty] = state.path[0], dx = tx - state.x, dy = ty - state.y, d = Math.hypot(dx, dy);
+        if (d < 0.08) { state.path = []; state.goal = null; event = 'arrived'; }
+        else { dirX = dx / d; dirY = dy / d; const left = remaining(); goal = Math.min(top, Math.sqrt(2 * GAIN * 0.55 * left) + 0.4, left / Math.max(dt, 1e-4)); state.steer = 'path'; }
       }
-      state.x = nx; state.y = ny;
-      state.heading = lerpAngle(state.heading, Math.atan2(vx, -vy), 1 - Math.exp(-dt * 12));
-      state.phase += dt * (Math.hypot(vx, vy) > WALK_SPEED * 1.3 ? 15 : 10.5);
-    } else state.speed = Math.min(state.speed, WALK_SPEED);
+    }
+    state.speed += Math.max(-GAIN * 1.4 * dt, Math.min(GAIN * dt, goal - state.speed));
+    if (goal === 0 && state.speed < 0.2) state.speed = 0;
+    state.moving = goal > 0;
+    if (state.moving) state.face = null;
+    else if (state.face !== null) { state.heading = lerpAngle(state.heading, state.face, 1 - Math.exp(-dt * 7)); if (Math.abs(wrap(state.face - state.heading)) < 0.01) state.face = null; }
+    if (state.moving) {
+      const d = state.speed * dt, k = step(dirX * d, dirY * d);
+      if (k === 0) { state.speed = Math.min(state.speed, 1.2); if (state.steer === 'path') { state.path = []; event = 'arrived'; } }
+      state.heading = lerpAngle(state.heading, Math.atan2(dirX, -dirY), 1 - Math.exp(-dt * 11));
+    }
+    const pace = state.moving ? Math.max(0.35, state.speed / STREET_SPEED) : 0;
+    state.stride += (pace - state.stride) * Math.min(1, dt * 11);
+    state.phase += dt * (6.5 + 6.2 * Math.min(1.45, pace));
     sync();
-    char.animate(dt, t, state.moving, state.phase, motion);
+    char.animate(dt, t, state.stride, state.phase, motion);
     // a little jump when the player picks a new hero
     if (pop > 0) { pop = Math.max(0, pop - dt * 2.6); if (!state.hop) body.position.y = Math.sin((1 - pop) * Math.PI) * 0.4 * motion; }
     ring.scale.setScalar(1 + Math.sin(t * 3) * 0.08 * motion);
-    ringMat.opacity = state.hop ? 0 : 0.85;
-    shadow.scale.setScalar(1.9 * (state.hop ? body.scale.x : 1));
+    ringMat.opacity = state.hop ? 0 : 0.5;
+    shadow.scale.setScalar(1.7 * (state.hop ? body.scale.x : 1));
 
     // the coin pointer
     let arrowTarget = 0;
@@ -165,8 +199,8 @@ export function createAvatar(kit, scene, { motion = 1, nav, isStreet, character 
     // the pin: fades in as the camera pulls away
     if (camera) {
       const d = camera.position.distanceTo(root.position);
-      const goal = state.hidden ? 0 : Math.max(0, Math.min(1, (d - 70) / 60));
-      pinMat.opacity += (goal - pinMat.opacity) * Math.min(1, dt * 6);
+      const show = state.hidden ? 0 : Math.max(0, Math.min(1, (d - 70) / 60));
+      pinMat.opacity += (show - pinMat.opacity) * Math.min(1, dt * 6);
       pin.visible = pinMat.opacity > 0.02;
       const s = d * 0.05;
       pin.scale.set(s * 0.8, s, 1); pin.position.y = 1.4 + s * 0.12 + Math.sin(t * 2.4) * s * 0.04 * motion;
@@ -179,7 +213,11 @@ export function createAvatar(kit, scene, { motion = 1, nav, isStreet, character 
     root, position, state, place, walkTo, stop, hop, update, dispose, remaining,
     get moving() { return state.moving; },
     get busy() { return !!state.hop; },
-    setKeys(x, y) { state.keys.x = x; state.keys.y = y; },
+    /** Stick or keys: x to the right, y away from the camera, each -1 to 1. */
+    setStick(x, y) { state.stick.x = x; state.stick.y = y; },
+    /** Turns to look that way without walking. */
+    face(heading) { state.face = heading; },
+    setTurnRound(on) { canTurnRound = !!on; state.turnRound = null; },
     setHidden(on) { state.hidden = !!on; root.visible = !on; },
     setCharacter,
     get character() { return charId; },

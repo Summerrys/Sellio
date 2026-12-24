@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rr, fitFont, hashSeed, rng } from '../engine/kit';
+import { rr, fitFont, hashSeed, rng, matte } from '../engine/kit';
 import { FONT_DISPLAY as FONT_D } from '../engine/constants';
 import { loadImage } from '../engine/images';
 import { AWNINGS } from '../engine/catalog';
@@ -44,7 +44,7 @@ export function createStorefrontFactory(kit) {
   };
   const facadeMats = new Map();
   const facadeMat = (f) => {
-    if (!facadeMats.has(f.name)) facadeMats.set(f.name, keep(new THREE.MeshStandardMaterial({ map: wallTexture(f), roughness: 0.92 })));
+    if (!facadeMats.has(f.name)) facadeMats.set(f.name, keep(matte({ map: wallTexture(f) })));
     return facadeMats.get(f.name);
   };
   const awningMats = new Map();
@@ -52,7 +52,7 @@ export function createStorefrontFactory(kit) {
     const k = a + b;
     if (!awningMats.has(k)) {
       const tex = keep(kit.untrack(canvasTex(256, 64, (c, w, h) => { const n = 8, sw = w / n; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(i * sw, 0, sw + 1, h); } c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(0, h - 6, w, 6); })));
-      awningMats.set(k, keep(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide })));
+      awningMats.set(k, keep(matte({ map: tex, side: THREE.DoubleSide })));
     }
     return awningMats.get(k);
   };
@@ -63,9 +63,9 @@ export function createStorefrontFactory(kit) {
     c.fillStyle = 'rgba(160,110,80,.25)'; for (let x = 3; x < 18; x += 5) { c.fillRect(x, 0, 1.5, h); c.fillRect(w - x, 0, 1.5, h); }
     c.fillStyle = '#ffffff'; c.fillRect(w / 2 - 1, 0, 2, h); c.fillRect(0, h / 2 - 1, w, 2);
   })));
-  const upperMat = keep(new THREE.MeshStandardMaterial({ map: curtainTex, emissive: 0xffffff, emissiveMap: curtainTex, emissiveIntensity: 0.35, roughness: 0.7 }));
+  const upperMat = keep(matte({ map: curtainTex, emissive: 0xffffff, emissiveMap: curtainTex, emissiveIntensity: 0.35 }));
   const glassMat = keep(new THREE.MeshStandardMaterial({ color: '#9fc4d8', roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false }));
-  const lampMat = std('#fff3d1', { emissive: '#ffd27a', emissiveIntensity: 1.6 });
+  const lampMat = std('#fff3d1', { emissive: '#ffcf86', emissiveIntensity: 0.7 });
   const shadowTex = keep(kit.untrack(canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 20, 64, 64, 64); g.addColorStop(0, 'rgba(40,20,50,.35)'); g.addColorStop(1, 'rgba(40,20,50,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); })));
   const shadowMat = keep(new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
   /* "Open for lease!" units: shared between every vacant unit */
@@ -77,7 +77,7 @@ export function createStorefrontFactory(kit) {
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = `700 76px ${FONT_D}`; c.fillText('Open for lease!', w / 2, h / 2 + 4);
   })));
-  const leaseFasciaMat = keep(new THREE.MeshStandardMaterial({ map: leaseFasciaTex, emissive: 0xffffff, emissiveMap: leaseFasciaTex, emissiveIntensity: 0.18, roughness: 0.6 }));
+  const leaseFasciaMat = keep(matte({ map: leaseFasciaTex, emissive: 0xffffff, emissiveMap: leaseFasciaTex, emissiveIntensity: 0.18 }));
   // the roundel over the fascia: Sellio's coin
   const leaseSignTex = keep(kit.untrack(canvasTex(512, 300, (c, w, h) => {
     c.fillStyle = '#fdfaff'; rr(c, 6, 6, w - 12, h - 12, 120); c.fill();
@@ -86,7 +86,7 @@ export function createStorefrontFactory(kit) {
     c.fillStyle = g; c.beginPath(); c.arc(w / 2, h / 2, 92, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#6b3f00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 124px ${FONT_D}`; c.fillText('S', w / 2, h / 2 + 8);
   })));
-  const leaseSignMat = keep(new THREE.MeshStandardMaterial({ map: leaseSignTex, emissive: 0xffffff, emissiveMap: leaseSignTex, emissiveIntensity: 0.15, roughness: 0.5, transparent: true, alphaTest: 0.5 }));
+  const leaseSignMat = keep(matte({ map: leaseSignTex, emissive: 0xffffff, emissiveMap: leaseSignTex, emissiveIntensity: 0.15, transparent: true, alphaTest: 0.5 }));
   // a papered-over display window with a notice in it
   const leaseWindowTex = keep(kit.untrack(canvasTex(512, 192, (c, w, h) => {
     c.fillStyle = '#efe6d8'; c.fillRect(0, 0, w, h);
@@ -98,8 +98,10 @@ export function createStorefrontFactory(kit) {
     c.font = `700 40px ${FONT_D}`; c.fillText('Your shop here', w / 2, 80);
     c.fillStyle = '#8b2fc9'; c.font = `600 26px ${FONT_D}`; c.fillText('sellio.sg', w / 2, 126);
   })));
-  const leaseWindowMat = keep(new THREE.MeshStandardMaterial({ map: leaseWindowTex, emissive: 0xffffff, emissiveMap: leaseWindowTex, emissiveIntensity: 0.12, roughness: 0.85 }));
-  const leaseDoorMat = keep(new THREE.MeshStandardMaterial({ color: '#4a3550', roughness: 0.7 }));
+  const leaseWindowMat = keep(matte({ map: leaseWindowTex, emissive: 0xffffff, emissiveMap: leaseWindowTex, emissiveIntensity: 0.12 }));
+  const leaseDoorMat = keep(matte({ color: '#4a3550' }));
+  // (its own material: walls never fade, the camera keeps out of them)
+  const shellMat = keep(matte({ vertexColors: true }));
   const leaseShells = new Map(); // facade name -> the shell's merged geometry
   const LEASE_TRIM = '#6f5a86';
 
@@ -149,7 +151,9 @@ export function createStorefrontFactory(kit) {
 
   // The building itself: body, cornices, pilasters, plinth, roof, upper
   // windows, topiaries and planters, merged into one mesh.
-  function shellGeometry(f, trim, trimLight, r) {
+  const ROOFS = { fnb: ['#8d95a8', '#6b7386'], retail: ['#c26a4c', '#9a4f38'], services: ['#5f9a93', '#467a74'] };
+  function shellGeometry(f, trim, trimLight, r, district = 'fnb') {
+    const [slate, ridge] = ROOFS[district] || ROOFS.fnb;
     const parts = [
       [G.box, mm(T(0, H / 2, 0), S(W, H, D)), f.wall],
       [G.box, mm(T(0, 0.25, FRONT + 0.15), S(W + 0.4, 0.5, 0.5)), f.base],
@@ -172,10 +176,10 @@ export function createStorefrontFactory(kit) {
     ];
     // a slate roof behind the parapet, with a chimney and a skylight
     const roofH = 2.3, k = roofH / 1.5;
-    parts.push([G.roofPrism, mm(T(0, H + 0.5 + 0.5 * k, -0.5), RY(Math.PI / 2), S((D - 0.9) / Math.sqrt(3), k, W - 0.2)), '#858c9b']);
-    parts.push([G.box, mm(T(0, H + 0.5 + roofH - 0.04, -0.5), S(W - 0.1, 0.16, 0.34)), '#5f6676']);
+    parts.push([G.roofPrism, mm(T(0, H + 0.5 + 0.5 * k, -0.5), RY(Math.PI / 2), S((D - 0.9) / Math.sqrt(3), k, W - 0.2)), slate]);
+    parts.push([G.box, mm(T(0, H + 0.5 + roofH - 0.04, -0.5), S(W - 0.1, 0.16, 0.34)), ridge]);
     parts.push([G.box, mm(T(W / 2 - 2.2, H + 1.9, -3.3), S(0.9, 2.4, 0.9)), f.base]);
-    parts.push([G.box, mm(T(W / 2 - 2.2, H + 3.15, -3.3), S(1.1, 0.16, 1.1)), '#5f6676']);
+    parts.push([G.box, mm(T(W / 2 - 2.2, H + 3.15, -3.3), S(1.1, 0.16, 1.1)), ridge]);
     parts.push([G.box, mm(T(-2.2, H + 1.76, 2.0), RX(0.41), S(2.4, 0.12, 1.6)), '#bfe3f2']);
     // upper floor windows with shutters and flower boxes
     for (const x of [-4.2, 4.2]) {
@@ -206,18 +210,18 @@ export function createStorefrontFactory(kit) {
     const root = new THREE.Group(); root.name = `storefront:${shop.slug || shop.tenant_id}`;
     const near = new THREE.Group(); root.add(near);
 
-    const shell = new THREE.Mesh(keep(shellGeometry(f, trim, trimLight, r)), kit.vcMat); shell.castShadow = false; shell.receiveShadow = false;
+    const shell = new THREE.Mesh(keep(shellGeometry(f, trim, trimLight, r)), shellMat); shell.castShadow = true; shell.receiveShadow = true;
     root.add(shell);
 
     // walls textured (front only; sides share the shell colour)
-    const wall = new THREE.Mesh(G.plane, facadeMat(f)); wall.scale.set(W - 0.02, H - 0.02, 1); wall.position.set(0, H / 2, FRONT + 0.006); root.add(wall);
+    const wall = new THREE.Mesh(G.plane, facadeMat(f)); wall.scale.set(W - 0.02, H - 0.02, 1); wall.position.set(0, H / 2, FRONT + 0.006); wall.receiveShadow = true; root.add(wall);
 
     // display window and door, lit from inside
     const inside = interiorTexture(tint, seed);
-    const interiorMat = keep(new THREE.MeshStandardMaterial({ map: inside, emissive: 0xffffff, emissiveMap: inside, emissiveIntensity: 0.55, roughness: 0.6 }));
+    const interiorMat = keep(matte({ map: inside, emissive: 0xffffff, emissiveMap: inside, emissiveIntensity: 0.55 }));
     const win = new THREE.Mesh(G.plane, interiorMat); win.scale.set(6.1, 2.25, 1); win.position.set(2.35, 1.8, FRONT + 0.02); near.add(win);
     const glass = new THREE.Mesh(G.plane, glassMat); glass.scale.set(6.1, 2.25, 1); glass.position.set(2.35, 1.8, FRONT + 0.06); near.add(glass);
-    const doorMat = keep(new THREE.MeshStandardMaterial({ map: inside, emissive: 0xffffff, emissiveMap: inside, emissiveIntensity: 0.45, roughness: 0.6 }));
+    const doorMat = keep(matte({ map: inside, emissive: 0xffffff, emissiveMap: inside, emissiveIntensity: 0.45 }));
     const door = new THREE.Mesh(G.plane, doorMat); door.scale.set(1.6, 2.6, 1); door.position.set(-2.9, 1.3, FRONT + 0.14); near.add(door);
 
     // awnings over the window and the door
@@ -228,11 +232,11 @@ export function createStorefrontFactory(kit) {
     awning(2.35, 6.6, 3.25); awning(-2.9, 2.4, 3.1);
 
     // fascia with the shop's name, and the logo sign
-    const fascia = new THREE.Mesh(G.plane, keep(new THREE.MeshStandardMaterial({ map: fasciaTexture(shop, tint), emissive: 0xffffff, emissiveMap: null, roughness: 0.6 })));
+    const fascia = new THREE.Mesh(G.plane, keep(matte({ map: fasciaTexture(shop, tint), emissive: 0xffffff, emissiveMap: null })));
     fascia.material.emissiveMap = fascia.material.map; fascia.material.emissiveIntensity = 0.12;
     fascia.scale.set(8.6, 1.07, 1); fascia.position.set(0, 4.05, FRONT + 0.12);
     root.add(fascia);
-    const signMat = keep(new THREE.MeshStandardMaterial({ map: signTexture(shop, tint, null), emissive: 0xffffff, roughness: 0.5, transparent: true, alphaTest: 0.5 }));
+    const signMat = keep(matte({ map: signTexture(shop, tint, null), emissive: 0xffffff, transparent: true, alphaTest: 0.5 }));
     signMat.emissiveMap = signMat.map; signMat.emissiveIntensity = 0.15;
     const sign = new THREE.Mesh(G.plane, signMat); sign.scale.set(3.3, 1.93, 1); sign.position.set(0, 6.05, FRONT + 0.14); root.add(sign);
     // the upper windows, softly lit behind curtains
@@ -267,28 +271,48 @@ export function createStorefrontFactory(kit) {
     };
   }
 
-  /** A vacant unit: the same shophouse, shuttered, "Open for lease!" over the door. */
-  function buildLeaseUnit(district, index) {
+  const reservedFascias = new Map();
+  function reservedFascia(name) {
+    const words = name ? `Reserved for ${name}` : 'Reserved';
+    if (!reservedFascias.has(name)) {
+      const map = keep(kit.untrack(canvasTex(1024, 128, (c, w, h) => {
+        c.fillStyle = '#2a1838'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#ffc23d'; c.lineWidth = 5; c.strokeRect(10, 10, w - 20, h - 20);
+        c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        let px = 68; do { c.font = `700 ${px}px ${FONT_D}`; px -= 4; } while (c.measureText(words).width > w - 70 && px > 28);
+        c.fillText(words, w / 2, h / 2 + 4);
+      })));
+      reservedFascias.set(name, keep(matte({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3 })));
+    }
+    return reservedFascias.get(name);
+  }
+  /**
+   * A vacant unit: the same shophouse, shuttered, "Open for lease!" over the
+   * door. `reserved` ({ name }) is a lot kept for a shop that isn't there now.
+   */
+  function buildLeaseUnit(district, index, reserved = null) {
     const f = FACADES[(index + (district === 'services' ? 2 : district === 'retail' ? 1 : 0)) % FACADES.length];
     const root = new THREE.Group(); root.name = `lease:${district}:${index}`;
     const near = new THREE.Group(); root.add(near);
-    if (!leaseShells.has(f.name)) leaseShells.set(f.name, keep(shellGeometry(f, LEASE_TRIM, shade(LEASE_TRIM, 1.25), rng(77))));
-    const shell = new THREE.Mesh(leaseShells.get(f.name), kit.vcMat); shell.castShadow = false; shell.receiveShadow = false;
+    const which = `${f.name}:${district}`;
+    if (!leaseShells.has(which)) leaseShells.set(which, keep(shellGeometry(f, LEASE_TRIM, shade(LEASE_TRIM, 1.25), rng(77), district)));
+    const shell = new THREE.Mesh(leaseShells.get(which), shellMat); shell.castShadow = true; shell.receiveShadow = true;
     root.add(shell);
-    const wall = new THREE.Mesh(G.plane, facadeMat(f)); wall.scale.set(W - 0.02, H - 0.02, 1); wall.position.set(0, H / 2, FRONT + 0.006); root.add(wall);
-    const win = new THREE.Mesh(G.plane, leaseWindowMat); win.scale.set(6.1, 2.25, 1); win.position.set(2.35, 1.8, FRONT + 0.02); near.add(win);
+    const wall = new THREE.Mesh(G.plane, facadeMat(f)); wall.scale.set(W - 0.02, H - 0.02, 1); wall.position.set(0, H / 2, FRONT + 0.006); wall.receiveShadow = true; root.add(wall);
+    const win = new THREE.Mesh(G.plane, reserved ? leaseDoorMat : leaseWindowMat); // (no "Your shop here" on a lot that is kept)
+    win.scale.set(6.1, 2.25, 1); win.position.set(2.35, 1.8, FRONT + 0.02); near.add(win);
     const glass = new THREE.Mesh(G.plane, glassMat); glass.scale.set(6.1, 2.25, 1); glass.position.set(2.35, 1.8, FRONT + 0.06); near.add(glass);
     const door = new THREE.Mesh(G.plane, leaseDoorMat); door.scale.set(1.6, 2.6, 1); door.position.set(-2.9, 1.3, FRONT + 0.14); near.add(door);
     const aw = awningMat(AWNINGS.shop[0], AWNINGS.shop[1]);
     for (const [x, width, y] of [[2.35, 6.6, 3.25], [-2.9, 2.4, 3.1]]) {
       const m = new THREE.Mesh(G.box, aw); m.scale.set(width, 0.06, 1.5); m.rotation.x = 0.42; m.position.set(x, y, FRONT + 0.7); near.add(m);
     }
-    const fascia = new THREE.Mesh(G.plane, leaseFasciaMat); fascia.scale.set(8.6, 1.07, 1); fascia.position.set(0, 4.05, FRONT + 0.12); root.add(fascia);
+    const fascia = new THREE.Mesh(G.plane, reserved ? reservedFascia(reserved.name) : leaseFasciaMat); fascia.scale.set(8.6, 1.07, 1); fascia.position.set(0, 4.05, FRONT + 0.12); root.add(fascia);
     const sign = new THREE.Mesh(G.plane, leaseSignMat); sign.scale.set(3.3, 1.93, 1); sign.position.set(0, 6.05, FRONT + 0.14); root.add(sign);
     const shadow = new THREE.Mesh(G.plane, shadowMat); shadow.rotation.x = -Math.PI / 2; shadow.scale.set(W + 4, D + 4, 1); shadow.position.y = 0.02; root.add(shadow);
     const hit = new THREE.Mesh(G.box, kit.hitMat); hit.scale.set(W, H, D); hit.position.y = H / 2; root.add(hit);
     hit.userData.lease = { district, index };
-    return { root, hit, near, lease: { district, index }, setNear(on) { near.visible = on; }, dispose() { root.removeFromParent(); } };
+    return { root, hit, near, lease: { district, index, reserved: reserved && { name: reserved.name || '' } }, setNear(on) { near.visible = on; }, dispose() { root.removeFromParent(); } };
   }
   function setLeaseTheme(name) {
     const dusk = name === 'dusk';

@@ -767,5 +767,11 @@
   "So alerts don’t come twice": "以免收到重复的提醒",
   "Get the new app": "获取新应用",
   "Later": "稍后",
-  "Offers and news to Sellio’s people": "给 Sellio 用户的优惠和消息"
+  "Offers and news to Sellio’s people": "给 Sellio 用户的优惠和消息",
+  "Everything for sale": "所有在售商品",
+  "Nothing found for “{search}”. Try another word.": "没有找到“{search}”。请换个词试试。",
+  "Back to the game": "返回游戏",
+  "This device can’t show Sellio World, so Home shows Explore.": "此设备无法显示 Sellio World，因此首页显示“发现”。",
+  "Sellio World can’t open here": "这里无法打开 Sellio World",
+  "This device or browser can’t show it in 3D. Everything for sale is on Explore.": "此设备或浏览器无法以 3D 显示。所有在售商品都在“发现”里。"
 }

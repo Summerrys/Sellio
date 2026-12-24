@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PICKUP_RADIUS, FONT_DISPLAY } from './constants';
 
 const TAU = Math.PI * 2;
+const GLOW = 0.32; // a hint of light round each coin
 
 // The coins on the street. Positions and values come from the server; the
 // field only draws them, notices when the player reaches one and plays the
@@ -35,7 +36,7 @@ export function createCoinField(kit, scene, { coarse = false, motion = 1 } = {})
     const spin = new THREE.Group(); grp.add(spin);
     const face = d.night ? nightFaces[v] : faces[v];
     const m = new THREE.Mesh(geos[v], [d.night ? nightSide : side, face, face]); m.rotation.x = Math.PI / 2; m.castShadow = !coarse; spin.add(m);
-    const glow = glowSprite(d.night ? '#c79bff' : v === 5 ? '#ff7ac8' : '#ffd36b', 1.1 + v * 0.12, 0.5); grp.add(glow);
+    const glow = glowSprite(d.night ? '#c79bff' : v === 5 ? '#ff7ac8' : '#ffd36b', 1.0 + v * 0.1, GLOW); grp.add(glow);
     const hit = new THREE.Mesh(G.sphere, hitMat); hit.scale.setScalar(0.75); hit.position.y = 0.8; grp.add(hit);
     const c = { id: d.id, value: v, night: !!d.night, x: d.x, z: d.z, grp, spin, glow, hit, phase: Math.random() * TAU,
       state: 'idle', t: 0, hop: 0, drop: delay >= 0 && motion ? -delay : 1, cooldown: false, from: new THREE.Vector3() };
@@ -67,7 +68,7 @@ export function createCoinField(kit, scene, { coarse = false, motion = 1 } = {})
   function restore(id) {
     const c = coins.get(id); if (!c) return;
     c.state = 'idle'; c.cooldown = true; c.grp.visible = true;
-    c.grp.position.set(c.x, 0, c.z); c.spin.scale.setScalar(1); c.glow.material.opacity = 0.5;
+    c.grp.position.set(c.x, 0, c.z); c.spin.scale.setScalar(1); c.glow.material.opacity = GLOW;
   }
   function remove(id) { const c = coins.get(id); if (c) destroy(c); }
   // A coin the player cannot pick up yet (signed out) hops instead.
@@ -98,7 +99,7 @@ export function createCoinField(kit, scene, { coarse = false, motion = 1 } = {})
         const k = Math.max(0, Math.min(1, c.drop));
         const bounce = k < 1 ? Math.abs(Math.cos(k * Math.PI * 1.5)) * (1 - k) : 0;
         c.spin.position.y = 0.78 + (1 - k) * 5.2 * (1 - k) + bounce * 0.6;
-        c.glow.material.opacity = 0.5 * k; c.glow.position.y = c.spin.position.y;
+        c.glow.material.opacity = GLOW * k; c.glow.position.y = c.spin.position.y;
         c.spin.rotation.y += dt * 6;
         continue;
       }

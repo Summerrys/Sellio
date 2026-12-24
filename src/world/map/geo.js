@@ -1,41 +1,10 @@
 // The island lives on a local grid in metres: x east, y north, origin at
-// Sellio Plaza. The map needs longitude/latitude, so the island is placed on
-// the equator at 0°, 0° where a metre is the same size in every direction.
-// The 3D layer uses the same metres with three.js axes: x east, y up, z south.
+// Sellio Plaza. The 3D scene uses the same metres with three.js axes: x east,
+// y up, z south.
 
-const EARTH = 40075016.68557849; // circumference used by Web Mercator, metres
-
-export const ORIGIN = [0, 0];
-// Mercator units per metre at the origin (Web Mercator is 0..1 across the world).
-export const MERC_PER_M = 1 / EARTH;
-
-export function toLngLat(x, y) {
-  const mx = 0.5 + x * MERC_PER_M;
-  const my = 0.5 - y * MERC_PER_M;
-  const lng = mx * 360 - 180;
-  const lat = (360 / Math.PI) * Math.atan(Math.exp((180 - my * 360) * Math.PI / 180)) - 90;
-  return [lng, lat];
-}
-export function fromLngLat([lng, lat]) {
-  const mx = (180 + lng) / 360;
-  const my = (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / 360;
-  return { x: (mx - 0.5) / MERC_PER_M, y: (0.5 - my) / MERC_PER_M };
-}
-// three.js position (x east, z south) from map metres and back.
-export const toThree = (x, y) => ({ x, z: -y });
-export const fromThree = (x, z) => ({ x, y: -z });
-
-// Pixels per metre at a zoom level (MapLibre uses 512-pixel tiles).
-export const pxPerMetre = (zoom) => 512 * 2 ** zoom / EARTH;
-// A MapLibre expression for a width that stays `m` metres wide at any zoom.
-export const metres = (m) => ['interpolate', ['exponential', 2], ['zoom'], 10, m * pxPerMetre(10), 24, m * pxPerMetre(24)];
-
-/* shapes, all in metres */
-export const ring = (pts) => { const r = pts.map(([x, y]) => toLngLat(x, y)); r.push(r[0]); return r; };
-export const polygon = (pts, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [ring(pts)] } });
-export const polygonWithHoles = (outer, holes, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [ring(outer), ...holes.map(ring)] } });
-export const line = (pts, props) => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: pts.map(([x, y]) => toLngLat(x, y)) } });
-export const point = (x, y, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: toLngLat(x, y) } });
+/* shapes: plain objects { kind, pts | line, ... }, drawn by ground.js in the order they are listed */
+export const polygon = (pts, props) => ({ ...props, pts });
+export const line = (pts, props) => ({ ...props, line: pts });
 
 export function rect(cx, cy, w, d, rot = 0) {
   const c = Math.cos(rot), s = Math.sin(rot);

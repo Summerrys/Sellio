@@ -14,11 +14,13 @@ export function DailyPanel({ open, profile, busy, capLeft = null, dailyCap = nul
   const { streak, missions, achievements } = profile;
   const { done, today } = ladder(streak);
   const unclaimed = missions.filter((m) => !m.claimed).length;
+  // near the day's limit a reward pays only what is left of it: say so before it is collected
+  const pays = (n) => (capLeft === null ? n : Math.min(n, capLeft));
   return (
     <Sheet open={open} labelId="pw-daily-title" className="tall">
       <div className="pw-head">
         <div className="pw-min0">
-          <h2 id="pw-daily-title">Today on Pop-up Street</h2>
+          <h2 id="pw-daily-title">Today in Sellio World</h2>
           <p className="pw-sub">New coins, missions and a daily reward every day (Singapore time).</p>
         </div>
         <CloseButton onClick={onClose} />
@@ -35,8 +37,8 @@ export function DailyPanel({ open, profile, busy, capLeft = null, dailyCap = nul
 
         {dailyCap != null && capLeft != null && (
           <div className="pw-today">
-            <div><strong>Street coins and shop visits</strong><small>{capLeft > 0 ? `${dailyCap - capLeft} of ${dailyCap} coins collected today` : `All ${dailyCap} of today's coins collected. More tomorrow.`}</small></div>
-            <Bar value={dailyCap - capLeft} max={dailyCap} label="Today's street coins and shop visits" />
+            <div><strong>{capLeft > 0 ? `${dailyCap - capLeft} of ${dailyCap} coins earned today` : `All ${dailyCap} of today's coins earned`}</strong><small>{capLeft > 0 ? 'Street coins, shop visits, missions and the daily reward all count towards it.' : 'More arrive tomorrow.'}</small></div>
+            <Bar value={dailyCap - capLeft} max={dailyCap} label="Coins earned today" />
           </div>
         )}
 
@@ -52,7 +54,7 @@ export function DailyPanel({ open, profile, busy, capLeft = null, dailyCap = nul
         <div className="pw-actions">
           {streak.claimed_today
             ? <button type="button" className="pw-ghost" disabled>Collected today · back tomorrow for +{streak.reward}</button>
-            : <button type="button" className="pw-primary" disabled={busy} onClick={onClaimDaily}><Coin small />Collect +{streak.reward}</button>}
+            : <button type="button" className="pw-primary" disabled={busy} onClick={onClaimDaily}><Coin small />{pays(streak.reward) > 0 ? `Collect +${pays(streak.reward)}` : 'Keep my streak'}</button>}
         </div>
 
         <h3 className="pw-label">Missions</h3>
@@ -68,7 +70,7 @@ export function DailyPanel({ open, profile, busy, capLeft = null, dailyCap = nul
                 </div>
                 {m.claimed
                   ? <span className="pw-check" aria-label="Collected"><Check size={18} strokeWidth={3} /></span>
-                  : <button type="button" className="pw-primary sm" disabled={!ready || busy} onClick={() => onClaimMission(m)}>{ready ? 'Collect' : `+${m.reward}`}</button>}
+                  : <button type="button" className="pw-primary sm" disabled={!ready || busy || pays(m.reward) === 0} onClick={() => onClaimMission(m)}>{!ready ? `+${m.reward}` : pays(m.reward) > 0 ? `Collect +${pays(m.reward)}` : 'Limit reached'}</button>}
               </li>
             );
           })}

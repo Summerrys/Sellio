@@ -5,7 +5,7 @@ import * as THREE from 'three';
 // players swap: skin, top [style, colour, trim], bottom [style, colour] and
 // accessories. No hero has hair or a hat yet: those arrive with the wardrobe
 // (Alvin, 17 Nov 2026). Every hero stands on y = 0, faces +z and has an
-// animate(dt, t, moving, phase, motion) function.
+// animate(dt, t, stride, phase, motion) function (stride: 0 standing, 1 running).
 
 export const CHARACTERS = [
   { id: 'mochi', name: 'Mochi', role: 'The original', line: 'A bouncy rice cake with a leaf on top.', kind: 'mochi', skin: '#fff8f2' },
@@ -25,10 +25,8 @@ export const CHARACTERS = [
 export const DEFAULT_CHARACTER = 'mochi';
 export const characterOf = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
 
-// What the wardrobe will add, shown as "coming soon" in the hero picker.
-export const WARDROBE_SOON = ['Hairstyles', 'Outfits', 'Accessories'];
-
-// The chosen hero is remembered on this device.
+// The chosen hero is remembered on this device; the account's own choice, once
+// made, wins over it (useWorldGame.js).
 const HERO_KEY = 'sellio-world-hero';
 export function loadHero() {
   try { const id = localStorage.getItem(HERO_KEY); return CHARACTERS.some((c) => c.id === id) ? id : null; } catch { return null; }
@@ -72,13 +70,15 @@ function buildMochi(kit) {
   for (const s of [-1, 1]) { const l = add(sprout, G.sphere, leaf, [s * 0.1, 0.13, 0], [0.11, 0.035, 0.06], false); l.rotation.z = s * 0.4; }
   const feet = [-0.18, 0.18].map((x) => add(body, G.sphere, foot, [x, 0.06, 0.08], [0.12, 0.07, 0.15]));
 
-  function animate(dt, t, moving, ph, m = 1) {
-    const hop = moving ? Math.abs(Math.sin(ph * 0.75)) : 0;
-    squash.position.y = hop * 0.28;
-    const st = moving ? 1 + (hop - 0.5) * 0.16 : 1 + Math.sin(t * 2.4) * 0.025 * m;
+  function animate(dt, t, stride, ph, m = 1) {
+    const go = Math.min(1, stride * 1.2), hop = Math.abs(Math.sin(ph * 0.75)) * go;
+    squash.position.y = hop * (0.2 + 0.12 * Math.min(1.4, stride));
+    const st = 1 + (hop - 0.5 * go) * 0.16 + Math.sin(t * 2.4) * 0.025 * m * (1 - go);
     squash.scale.set(1 / Math.sqrt(st), st, 1 / Math.sqrt(st));
-    sprout.rotation.z = Math.sin(t * (moving ? 10 : 2)) * (moving ? 0.3 : 0.12) * m;
-    feet.forEach((f, i) => { f.position.y = 0.06 + squash.position.y * 0.8 + (moving ? Math.max(0, Math.sin(ph * 0.75 + i * Math.PI)) * 0.04 : 0); });
+    squash.rotation.x = 0.14 * Math.min(1.3, stride);
+    sprout.rotation.z = Math.sin(t * 2) * 0.12 * m * (1 - go) + Math.sin(ph) * 0.3 * go * m;
+    sprout.rotation.x = -0.5 * Math.min(1.2, stride) * m;
+    feet.forEach((f, i) => { f.position.y = 0.06 + squash.position.y * 0.8 + Math.max(0, Math.sin(ph * 0.75 + i * Math.PI)) * 0.05 * go; });
   }
 
   return {
@@ -158,13 +158,14 @@ function buildPerson(kit, h) {
     }
   }
 
-  function animate(dt, t, moving, ph, m = 1) {
-    const sw = moving ? Math.sin(ph) * 0.75 : 0;
+  function animate(dt, t, stride, ph, m = 1) {
+    const go = Math.min(1.35, stride), idle = Math.max(0, 1 - go * 2.5), sw = Math.sin(ph) * 0.82 * go;
     legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
-    arms[0].rotation.x = -sw * 0.85; arms[1].rotation.x = sw * 0.85;
-    arms[0].rotation.z = -0.08; arms[1].rotation.z = 0.08;
-    body.position.y = moving ? Math.abs(Math.sin(ph)) * 0.07 : Math.sin(t * 2.2) * 0.012 * m;
-    body.rotation.x = moving ? 0.06 : 0;
+    arms[0].rotation.x = -sw * 0.9 - 0.25 * Math.max(0, go - 0.6); arms[1].rotation.x = sw * 0.9 - 0.25 * Math.max(0, go - 0.6);
+    arms[0].rotation.z = -0.08 - Math.sin(t * 1.7) * 0.02 * idle * m; arms[1].rotation.z = 0.08 + Math.sin(t * 1.7) * 0.02 * idle * m;
+    body.position.y = Math.abs(Math.sin(ph)) * 0.085 * go + Math.sin(t * 2.2) * 0.012 * idle * m;
+    body.rotation.x = 0.13 * go;
+    body.rotation.z = Math.sin(ph) * 0.03 * go * m;
   }
 
   return {

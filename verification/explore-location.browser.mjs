@@ -60,13 +60,15 @@ const mocks = {
   chatCount: `export default function ExploreChatCount() { return null; }`,
   bell: `export default function ShopBell() { return null; }`,
   ratings: `export const useRatingSummaries = () => [{}];`,
+  worldAccess: 'export const useWorldHome = () => false;', // (Home is Explore; the game's Home is world-home.browser.mjs)
+  worldHome: 'export default function WorldHome() { return null; }',
   ratingParts: `export const RatingPill = () => null;`,
   sell: `export const useSell = () => ({ openSell() {} });`,
   likes: `export const likeErrorMessage = () => ''; export const likesText = () => ''; export const needsSignIn = () => false;
     export const setListingLike = async () => {}; export const toggleKnownLike = async () => {}; export const useKnownLike = () => null; export const useLikesFor = () => {};`,
 };
 const map = [[/supabaseClient$/, 'supabase'], [/AppUserContext$/, 'appUser'], [/explore\/ExploreTabBar$/, 'tabbar'], [/ExploreChatCount$/, 'chatCount'],
-  [/explore\/ShopBell$/, 'bell'], [/lib\/ratings$/, 'ratings'], [/ratings\/RatingParts$/, 'ratingParts'], [/lib\/sell$/, 'sell'], [/lib\/likes$/, 'likes']];
+  [/explore\/ShopBell$/, 'bell'], [/lib\/ratings$/, 'ratings'], [/lib\/worldAccess$/, 'worldAccess'], [/world\/WorldHome$/, 'worldHome'], [/ratings\/RatingParts$/, 'ratingParts'], [/lib\/sell$/, 'sell'], [/lib\/likes$/, 'likes']];
 const out = await build({
   stdin: {
     resolveDir: app, loader: 'jsx', contents: `

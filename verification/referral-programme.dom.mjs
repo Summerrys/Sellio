@@ -72,12 +72,13 @@ const mocks = {
   ratings: 'export const amIModerator = async () => false; export const moderationQueue = async () => []; export const ratingReviewQueue = async () => []; export const ratingText = () => ""; export const shopRatingOverview = async () => null;',
   purchases: 'export const purchaseSummary = async () => null;',
   nothing: 'export default function Nothing() { return null; } export const TAB_BAR_SPACE = "80px"; export const markExploreHome = () => {};',
-  worldGame: "import React from 'react'; export default function WorldGame() { return React.createElement('div', { 'data-testid': 'world-game' }); }",
+  worldGame: "import React from 'react'; export default function WorldHome() { return React.createElement('div', { 'data-testid': 'world-game' }); }",
+  device: 'export const canShow3d = () => true;',
 };
 const plugin = { name: 'referral-fixtures', setup(builder) {
   for (const [filter, key] of [[/tenant\/TenantContext$/, 'tenant'], [/useSubscription$/, 'subscription'], [/supabaseClient$/, 'clients'],
     [/AppUserContext$/, 'profile'], [/^sonner$/, 'toast'], [/pushNotifications$/, 'push'], [/lib\/ratings$/, 'ratings'],
-    [/lib\/purchases$/, 'purchases'], [/(^|\/)ExploreTabBar$|(^|\/)ShopBell$|(^|\/)ExploreChatCount$/, 'nothing'], [/world\/WorldGame$/, 'worldGame']]) {
+    [/lib\/purchases$/, 'purchases'], [/(^|\/)ExploreTabBar$|(^|\/)ShopBell$|(^|\/)ExploreChatCount$/, 'nothing'], [/world\/WorldHome$/, 'worldGame'], [/world\/device$/, 'device']]) {
     builder.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));
   }
   builder.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'js', contents: mocks[args.path], resolveDir: process.cwd() }));
@@ -691,8 +692,8 @@ try {
   passed('Admin → Coins: the rules and prices saved together (only what changed), every value checked first, the database\'s refusals shown; others turned away');
 
   // 13b. Sellio World is for Sellio's admins until Alvin opens it (25 Nov 2026): everyone else is
-  // told it's coming soon. An admin gets the map game (Alvin, 26 Nov 2026: back to the map
-  // version), and the island version of 17 Nov at /World?island=1.
+  // told it's coming soon. An admin gets the game (since 24 Dec 2026 also as their Home:
+  // world-home.browser.mjs), and the island version of 17 Nov at /World?island=1.
   for (const [admin, url] of [[false, '/World'], [false, '/World?island=1'], [true, '/World'], [true, '/World?island=1']]) {
     reset();
     owner();
@@ -702,7 +703,7 @@ try {
     const island = document.body.querySelector('iframe[title="Sellio World"]');
     if (admin) {
       assert.equal(byTestId('world-soon'), null);
-      if (url === '/World') { assert.ok(byTestId('world-game'), 'an admin: the map game'); assert.equal(island, null, 'the island only when asked for'); }
+      if (url === '/World') { assert.ok(byTestId('world-game'), 'an admin: the game'); assert.equal(island, null, 'the island only when asked for'); }
       else { assert.ok(island, 'an admin, ?island=1: the island'); assert.equal(byTestId('world-game'), null); }
     } else {
       assert.match(text(byTestId('world-soon')), /^S Sellio World is coming soon Walk Sellio’s streets, collect coins and style your stall\. It opens soon\. Back to Explore$/);
@@ -711,7 +712,7 @@ try {
     }
     await close();
   }
-  passed("Sellio World: admins only until it opens, the map game by default and the island at ?island=1; everyone else is told it's coming soon");
+  passed("Sellio World: admins only until it opens, the game by default and the island at ?island=1; everyone else is told it's coming soon");
 
   // 14. In 中文 (and the other languages): the explore group's words.
   reset();
