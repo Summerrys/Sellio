@@ -76,7 +76,7 @@
 .pw-goal.done svg{color:var(--mint)}
 
 /* thumbs: the stick on the left, one main button on the right */
-.pw-hands{--safe-b:calc(env(safe-area-inset-bottom,0px) + var(--bar) + 76px);position:absolute;inset:0;z-index:10;pointer-events:none;transition:transform .3s ease,opacity .3s ease}
+.pw-hands{--safe-b:calc(env(safe-area-inset-bottom,0px) + var(--bar) + var(--strip,76px));position:absolute;inset:0;z-index:10;pointer-events:none;transition:transform .3s ease,opacity .3s ease}
 .pw.aside .pw-hands{--safe-b:calc(env(safe-area-inset-bottom,0px) + var(--bar))} /* (the Explore strip isn't under them) */
 .pw.sheet-open .pw-hands{transform:translateY(60px);opacity:0;visibility:hidden}
 .pw-mini,.pw-goal,.pw-area{transition:opacity .25s ease}

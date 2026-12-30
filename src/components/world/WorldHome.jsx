@@ -14,6 +14,10 @@ import WorldGame from '@/world/WorldGame';
 import { createSupabaseBackend } from '@/world/api';
 import WorldBrowse, { WorldCountry, useBrowseKinds, useExploreCountry } from './WorldBrowse';
 
+// NOT USED since 30 Dec 2026: Home is the map of the streets round you now, with the game a tap away on it
+// (components/home/MapHome.jsx). Kept as it was, with WorldBrowse.jsx and the game's own Explore window
+// (world/ui/ExploreWindow.jsx), until Alvin says they can go.
+//
 // Sellio World as Sellio's Home (Alvin, 24 Dec 2026: "when they load Sellio, it will straight away
 // bring them into the gameplay"): the game (src/world/WorldGame.jsx) with Sellio's own bottom bar
 // and header round it, Explore's listings in its window and the account's name in its hello. The

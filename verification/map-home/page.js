@@ -1,6 +1,7 @@
 // A bare page with Home's map in it (src/home/HomeMap.js), for verification/map-tiles.browser.mjs.
 // ?tiles= the tiles' address (Sellio's own choice without it), you=lng,lat, h= the way they face, at=, z=, pitch=, b=, country=, lang=
-import { createHomeMap, setMapWorker, metres } from '../../src/home/HomeMap.js';
+import { createHomeMap, setMapWorker } from '../../src/home/HomeMap.js';
+import { metres } from '../../src/home/geo.js';
 import worker from 'map-worker-text';
 
 setMapWorker(URL.createObjectURL(new Blob([worker], { type: 'text/javascript' })));

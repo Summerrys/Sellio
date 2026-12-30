@@ -8,16 +8,17 @@ import { goBack } from '@/lib/goBack';
 import { createSupabaseBackend, toWorldError } from '@/world/api';
 import { canShow3d } from '@/world/device';
 import { createIslandHost, ISLAND_URL } from '@/world/islandHost';
+import { ExplorePage } from '@/pages/Explore';
 
-const WorldHome = lazy(() => import('@/components/world/WorldHome'));
+const MapHome = lazy(() => import('@/components/home/MapHome'));
 
 // Sellio World: an island of Sellio's shops to explore, played from behind a hero you choose once.
 // Sellio Plaza sits in the middle, with Pop-up Street, the F&B District, Retail Avenue and Services
 // Garden leading off it.
 //
-// The game (src/world/WorldGame.jsx, in components/world/WorldHome.jsx) is also Sellio's Home for the
-// people it is open to (pages/Explore.jsx); this page always opens it, whatever they chose for "Open
-// Sellio in". The island version of 17 Nov 2026 (public/assets/world/island.html, shown in a frame,
+// The game (src/world/WorldGame.jsx) is a tap away on the map that is Home for the people it is open to
+// (components/home/MapHome.jsx, from pages/Explore.jsx); this page opens it straight away, whatever they
+// chose for "Open Sellio in". The island version of 17 Nov 2026 (public/assets/world/island.html, shown in a frame,
 // answered by src/world/islandHost.js) is kept at /World?island=1.
 //
 // Until Alvin opens it (lib/worldAccess.js), it's for Sellio's admins: everyone else is told it's
@@ -27,12 +28,11 @@ export default function World() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const access = useWorldAccess();
-  const [no3d, setNo3d] = useState(false);
   if (access === 'checking') return <AppLoader />;
   if (access !== 'yes') return <WorldSoon title={t('Sellio World is coming soon')} text={t('Walk Sellio’s streets, collect coins and style your stall. It opens soon.')} />;
-  if (no3d || !canShow3d()) return <WorldSoon title={t('Sellio World can’t open here')} text={t('This device or browser can’t show it in 3D. Everything for sale is on Explore.')} />;
+  if (!canShow3d()) return <WorldSoon title={t('Sellio World can’t open here')} text={t('This device or browser can’t show it in 3D. Everything for sale is on Explore.')} />;
   if (params.get('island') === '1') return <IslandPage navigate={navigate} />;
-  return <Suspense fallback={<AppLoader />}><WorldHome onNo3d={() => setNo3d(true)} /></Suspense>;
+  return <Suspense fallback={<AppLoader />}><MapHome Page={ExplorePage} game /></Suspense>;
 }
 
 function IslandPage({ navigate }) {

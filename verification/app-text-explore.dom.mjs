@@ -180,6 +180,7 @@ const stubs = {
   tenant: "import { createContext } from 'react'; export const useTenant = () => globalThis.tenantFixture; export default createContext(null);",
   user: 'export const useAppUser = () => globalThis.appUserState; export const cookieUtils = { clear() {}, get() { return null; }, set() {} };',
   db: 'export default { entities: {} };',
+  map: 'export default function MapHome() { return null; }', // (Home on the map is map-home.browser.mjs)
 };
 const mock = { name: 'app-text-explore-fixtures', setup(b) {
   const route = (filter, key) => b.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));
@@ -189,6 +190,7 @@ const mock = { name: 'app-text-explore-fixtures', setup(b) {
   route(/tenant\/TenantContext$/, 'tenant');
   route(/lib\/AppUserContext$/, 'user');
   route(/^@\/lib\/db$/, 'db');
+  route(/home\/MapHome$/, 'map');
   b.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'js', resolveDir: process.cwd(), contents: stubs[args.path] }));
 } };
 const outfile = path.join(tmp, 'bundle.mjs');

@@ -30,7 +30,7 @@ export function Loading({ error = null, onRetry, onBrowse = null, logo = (typeof
       <img src={logo} alt="Sellio" width="80" height="80" />
       {error ? (
         <><strong>The street didn't load</strong><p>{error}</p><button type="button" className="pw-primary sm" onClick={onRetry}>Try again</button>
-          {onBrowse && <button type="button" className="pw-ghost sm" onClick={onBrowse}>Browse the list instead</button>}</>
+          {onBrowse && <button type="button" className="pw-ghost sm" onClick={onBrowse}>Back to Home</button>}</>
       ) : <span className="pw-loading-dots" aria-hidden="true"><i /><i /><i /></span>}
     </div>
   );

@@ -13,6 +13,8 @@ import { keepSnapshot, loadSnapshot } from '@/lib/offlineStore';
 import { ItemCard, KINDS, MerchantCard } from '@/pages/Explore';
 import { TakeMe } from '@/world/ui/ExploreWindow';
 
+// NOT USED since 30 Dec 2026 (see WorldHome.jsx).
+//
 // What is for sale, inside the game's Explore window (src/world/ui/ExploreWindow.jsx): Explore's
 // own listings, categories and cards, in the country Explore shows, a page at a time, and under
 // each card whose shop is on the island "Take me there". Its filters, suggestions and location

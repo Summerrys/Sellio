@@ -3375,6 +3375,10 @@ const Spicy = "Pedas";
 const Copied = "Tersalin";
 const Open = "Buka";
 const Later = "Nanti";
+const Shortcuts = "Pintasan";
+const Likes = "Disukai";
+const Play = "Main";
+const Directions = "Rute";
 const explore = {
   All,
   "Food/drinks": "Makanan/minuman",
@@ -4150,7 +4154,44 @@ const explore = {
   "Back to the game": "Kembali ke permainan",
   "This device can’t show Sellio World, so Home shows Explore.": "Perangkat ini tidak bisa menampilkan Sellio World, jadi Beranda menampilkan Jelajahi.",
   "Sellio World can’t open here": "Sellio World tidak bisa dibuka di sini",
-  "This device or browser can’t show it in 3D. Everything for sale is on Explore.": "Perangkat atau browser ini tidak bisa menampilkannya dalam 3D. Semua yang dijual ada di Jelajahi."
+  "This device or browser can’t show it in 3D. Everything for sale is on Explore.": "Perangkat atau browser ini tidak bisa menampilkannya dalam 3D. Semua yang dijual ada di Jelajahi.",
+  "Sellio can’t see where you are. Allow it for Sellio in your phone’s or browser’s settings.": "Sellio tidak bisa melihat lokasi Anda. Izinkan untuk Sellio di pengaturan ponsel atau browser Anda.",
+  "Your place couldn’t be found just now. Try again in a moment.": "Lokasi Anda belum bisa ditemukan saat ini. Coba lagi sebentar lagi.",
+  "Walk, visit shops and collect coins": "Jalan-jalan, kunjungi toko, dan kumpulkan koin",
+  "Pick a hero and start": "Pilih hero dan mulai",
+  "{count} coins waiting": "{count} koin menunggu",
+  "More coins tomorrow": "Koin lagi besok",
+  "Loading Sellio World": "Memuat Sellio World",
+  "This device can’t show Sellio World.": "Perangkat ini tidak bisa menampilkan Sellio World.",
+  Shortcuts,
+  Likes,
+  Play,
+  "Map of shops near you": "Peta toko di sekitar Anda",
+  "You are here": "Anda di sini",
+  "Map": "Peta",
+  "In {country}": "Di {country}",
+  "Closest to you": "Terdekat dari Anda",
+  "Near you": "Di sekitar Anda",
+  "Search Sellio": "Cari di Sellio",
+  "Show shops near me": "Tampilkan toko di sekitar saya",
+  "Nearest shop: {away}": "Toko terdekat: {away}",
+  "Play Sellio World": "Main Sellio World",
+  "Show more of the map": "Tampilkan lebih banyak peta",
+  "Show the shortcuts": "Tampilkan pintasan",
+  "Tilt the map": "Miringkan peta",
+  "Look straight down": "Lihat lurus dari atas",
+  "Where I am": "Lokasi saya",
+  "Shown by area only. The seller tells you where to collect.": "Hanya area yang ditampilkan. Penjual akan memberi tahu tempat pengambilan.",
+  "Visit shop": "Kunjungi toko",
+  Directions,
+  "Walk there in Sellio World": "Jalan ke sana di Sellio World",
+  "Visit in the game": "Kunjungi di permainan",
+  "In the game": "Di permainan",
+  "about {distance}": "sekitar {distance}",
+  "Open until {time}": "Buka sampai {time}",
+  "Open now": "Buka sekarang",
+  "Closed now. Opens at {time}": "Sekarang tutup. Buka pukul {time}",
+  "Closed today": "Tutup hari ini"
 };
 const GROUPS = { signup, shop, explore };
 export {

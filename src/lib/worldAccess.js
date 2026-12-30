@@ -4,12 +4,13 @@ import { useSellioAdmin, useSellioAdminPage } from '@/lib/myRoles';
 // Who can go into Sellio World. Alvin, 25 Nov 2026: "in the production, users won't be seeing
 // Sellio World until I give it a go", and "me as an admin, I will still need to access it to test
 // out in real mobile app environment"; 24 Dec 2026, for the game as Sellio's Home: "push to live
-// and only for admins to try first". So until it opens, only Sellio's admins get it: as their Home
-// (/explore: pages/Explore.jsx), from the Me row and the Refer page's link; /World tells everyone
-// else it's coming soon. To open it to everyone, set WORLD_FOR_EVERYONE to true.
+// and only for admins to try first"; since 30 Dec 2026 that Home is the map of the streets round you, with
+// the game a tap away. So until it opens, only Sellio's admins get either: as their Home (/explore:
+// pages/Explore.jsx), from the Me row and the Refer page's link; /World tells everyone else it's
+// coming soon. To open both to everyone, set WORLD_FOR_EVERYONE to true.
 export const WORLD_FOR_EVERYONE = false;
 
-// Both answers start from the last one kept on the phone (lib/myRoles.js), so an admin's game opens
+// Both answers start from the last one kept on the phone (lib/myRoles.js), so an admin's Home opens
 // without waiting for the check.
 
 // For /World: 'checking' | 'yes' | 'no', for the signed-in person (asked again when they change).
@@ -20,8 +21,8 @@ export function useWorldAccess() {
   return admin === null ? 'checking' : admin ? 'yes' : 'no';
 }
 
-// For Home: whether it's the game for the signed-in person. Until that's known (an admin's very
-// first time on this phone) Home is Explore, as for everyone else; so is a visitor's.
+// For Home: whether it's the map (with the game on it) for the signed-in person. Until that's known
+// (an admin's very first time on this phone) Home is Explore, as for everyone else; so is a visitor's.
 export function useWorldHome() {
   const { appUser } = useAppUser() || {};
   const admin = useSellioAdmin(appUser);

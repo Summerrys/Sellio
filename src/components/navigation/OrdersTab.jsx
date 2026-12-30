@@ -5,6 +5,7 @@ import { createPageUrl } from '@/utils';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useTenant } from '@/components/tenant/TenantContext';
 import { useAppText } from '@/lib/appText';
+import { useOrdersSpace } from '@/lib/ordersTabSpace';
 import { cn } from '@/lib/utils';
 
 // A business's Orders, always at hand (Alvin, 30 Nov 2026: Chat takes Orders' place in the bottom
@@ -20,6 +21,8 @@ import { cn } from '@/lib/utils';
 // remembers where (as a share of that space, so it fits any screen). If it gets in the way of
 // Android's swipe-from-the-edge Back, the fallback Alvin chose is a pill at the bottom right.
 // Its words are white, or dark on a light shop colour (Alvin, 1 Dec 2026; --color-on-primary).
+// On Sellio's Home the right edge has the map's and the game's own buttons, so Home says where there is room
+// (lib/ordersTabSpace.js).
 
 const HIDDEN_ON = ['/orders', '/counter', '/kitchendisplay'];
 const PLACE_KEY = 'sellio.ordersTab.place'; // 0 (just under the header) … 1 (just above the bar)
@@ -97,14 +100,17 @@ export default function OrdersTab({ hideFrom = 'lg', pulse = false }) {
   const press = useRef(null); // { pointerId, startY, startTop, moved }
   const [place, setPlace] = useState(storedPlace);
   const [top, setTop] = useState(null);
+  const space = useOrdersSpace();
+  const free = useCallback((height) => (space && space !== 'none' ? { top: space.top, bottom: Math.max(space.top, space.bottom - height) } : freeSpace(height)), [space]);
+  const noRoom = space === 'none' || (!!space && space.bottom - space.top < 60), onLeft = !!space?.left;
 
   // Where the stored place puts it on this screen, now and whenever the screen changes size.
   const settle = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    const { top: min, bottom: max } = freeSpace(el.offsetHeight);
+    const { top: min, bottom: max } = free(el.offsetHeight);
     setTop(min + (max - min) * place);
-  }, [place]);
+  }, [place, free]);
   useLayoutEffect(() => { settle(); }, [settle, pathname, allowed, hidden]);
   useEffect(() => {
     window.addEventListener('resize', settle);
@@ -125,15 +131,17 @@ export default function OrdersTab({ hideFrom = 'lg', pulse = false }) {
     const dy = event.clientY - p.startY;
     if (!p.moved && Math.abs(dy) < MOVED) return;
     p.moved = true;
-    const { top: min, bottom: max } = freeSpace(ref.current.offsetHeight);
+    event.currentTarget.style.transition = 'none';
+    const { top: min, bottom: max } = free(ref.current.offsetHeight);
     setTop(Math.min(max, Math.max(min, p.startTop + dy)));
   };
   const onPointerUp = (event) => {
     const p = press.current;
     press.current = null;
     if (!p || p.pointerId !== event.pointerId) return;
+    event.currentTarget.style.transition = '';
     if (!p.moved) { open(); return; }
-    const { top: min, bottom: max } = freeSpace(ref.current.offsetHeight);
+    const { top: min, bottom: max } = free(ref.current.offsetHeight);
     const next = max > min ? (Math.min(max, Math.max(min, top)) - min) / (max - min) : 0;
     setPlace(next);
     try { localStorage.setItem(PLACE_KEY, String(Math.round(next * 1000) / 1000)); } catch { /* storage unavailable */ }
@@ -157,13 +165,13 @@ export default function OrdersTab({ hideFrom = 'lg', pulse = false }) {
       aria-label={count ? t('Orders, {count} new', { count }) : t('Orders')}
       data-testid="orders-tab"
       data-tour="orders-tab"
-      className={cn(hideFrom === 'md' ? 'md:hidden' : 'lg:hidden', 'sellio-orders-tab fixed right-0 z-30 w-14 pt-3 pb-2.5 rounded-l-2xl flex flex-col items-center gap-1 shadow-lg select-none touch-none')}
-      style={{ top: top ?? `${START * 100}%`, visibility: top == null ? 'hidden' : undefined, WebkitTouchCallout: 'none', color: 'rgb(var(--color-on-primary, 255 255 255))', background: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))' }}
+      className={cn(hideFrom === 'md' ? 'md:hidden' : 'lg:hidden', 'sellio-orders-tab fixed z-30 w-14 pt-3 pb-2.5 flex flex-col items-center gap-1 shadow-lg select-none touch-none', onLeft ? 'left-0 rounded-r-2xl' : 'right-0 rounded-l-2xl')}
+      style={{ top: top ?? `${START * 100}%`, visibility: top == null || noRoom ? 'hidden' : undefined, WebkitTouchCallout: 'none', color: 'rgb(var(--color-on-primary, 255 255 255))', background: 'var(--color-primary-gradient, linear-gradient(135deg, #3b82f6 0%, #9333ea 100%))' }}
     >
       <ClipboardList className="w-6 h-6" aria-hidden="true" />
       <span className="text-[11px] font-semibold leading-none">{t('Orders')}</span>
       {count > 0 ? (
-        <span className="absolute -top-2 -left-2 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-600 text-white text-xs font-bold leading-[22px] text-center ring-2 ring-white">{shown}</span>
+        <span className={cn(onLeft ? '-right-2' : '-left-2', 'absolute -top-2 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-600 text-white text-xs font-bold leading-[22px] text-center ring-2 ring-white')}>{shown}</span>
       ) : pulse ? (
         <span className="absolute -top-1 -left-1 flex h-3 w-3" aria-hidden="true">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'rgb(var(--color-on-primary, 255 255 255))' }} />

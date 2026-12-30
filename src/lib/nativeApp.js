@@ -84,6 +84,15 @@ export function mapLinkProps(place) {
     : { href: `https://www.google.com/maps/search/?api=1&query=${query}`, target: '_blank', rel: 'noopener noreferrer' };
 }
 
+// The way to a spot on the map ([longitude, latitude]): the phone's Maps app from Sellio's Android app
+// (its pin has the name) or the iPhone's, a browser's Google Maps in a new tab.
+export function directionsLink({ name, at: [lng, lat] }) {
+  const spot = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+  if (appPlatform() === 'ios') return `https://maps.apple.com/?daddr=${spot}&q=${encodeURIComponent(name || '')}`;
+  if (isNativeApp()) return `geo:${spot}?q=${spot}(${encodeURIComponent(name || '')})`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(spot)}`;
+}
+
 // An address as a map should look it up: the shop's country is added when the address
 // doesn't name it already, so "Blk 9 Sample Road" isn't found in another country.
 export function placeWithCountry(address, country) {

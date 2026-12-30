@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Plus, X, Loader2, RefreshCw, Store, ChevronRight, Heart, ScanLine, Gamepad2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Search, Plus, X, Loader2, RefreshCw, Store, ChevronRight, Heart, ScanLine, Gamepad2, Map as MapIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
@@ -33,15 +34,14 @@ import ExploreRecent from '@/components/explore/ExploreRecent';
 import ShopCarousel from '@/components/explore/ShopCarousel';
 import { FlippingHint, useFlippingHint } from '@/components/explore/SearchHint';
 import AppLoader from '@/components/ui-custom/AppLoader';
-import { goBack } from '@/lib/goBack';
 import { useWorldHome } from '@/lib/worldAccess';
-import { canShow3d, opensIn } from '@/world/device';
+import { canShow3d } from '@/world/device';
 
 // Sellio's own QR scanner (Alvin, 3 Dec 2026: an icon inside the search bar, before the search
 // button). Its code loads only when it's opened.
 const ScanSheet = lazy(() => import('@/components/explore/ScanSheet'));
-// Sellio World as Home, for the people it's open to (Explore, at the end of this file).
-const WorldHome = lazy(() => import('@/components/world/WorldHome'));
+// The map as Home, for the people it's open to (Explore, at the end of this file).
+const MapHome = lazy(() => import('@/components/home/MapHome'));
 
 // In Sellio's app, and on the home screen (Sellio added as a web app), where a phone camera's
 // links open the browser instead of Sellio. In a browser tab the phone's own camera does the job.
@@ -184,7 +184,7 @@ function CardHeart({ item, signedIn, onNeedSignIn }) {
 
 // The card opens the listing anywhere but its heart (a button can't sit inside a link,
 // so the price row is a second link to the same listing, left out of the Tab order).
-export function ItemCard({ item, rating = null, signedIn = false, onNeedSignIn }) {
+export function ItemCard({ item, rating = null, signedIn = false, onNeedSignIn, away = null }) {
   const { t } = useAppText('explore');
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = item.image_url && !imageFailed;
@@ -199,7 +199,7 @@ export function ItemCard({ item, rating = null, signedIn = false, onNeedSignIn }
             <p className="text-xs font-semibold text-slate-800 truncate">{item.shop_name}</p>
             <p className="text-[11px] text-slate-400 leading-tight flex items-center gap-1 whitespace-nowrap">
               {rating && <><RatingPill summary={rating} size={11} variant="bare" /><span aria-hidden="true">·</span></>}
-              <span className="truncate">{timeAgo(item.listed_at, t)}</span>
+              <span className="truncate">{away || timeAgo(item.listed_at, t)}</span>
             </p>
           </div>
         </div>
@@ -341,7 +341,7 @@ const CATEGORIES_ROW = 40; // the categories row's height (h-10)
 const SAFE_TOP = 'env(safe-area-inset-top, 0px)';
 const GRADIENT_TEXT = { background: BRAND_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', WebkitTextFillColor: 'transparent' };
 
-function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKind, signedIn, hasShop, searching, onSearchStart, onSearchCancel, filters, onFilters, search, country, countryChoice, detected, onCountry, recent = [] }) {
+function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKind, signedIn, hasShop, searching, onSearchStart, onSearchCancel, filters, onFilters, search, country, countryChoice, detected, onCountry, recent = [], home = null }) {
   const { t } = useAppText('explore');
   // Still finding where the visitor is: nothing beside the pin yet (not "All", then "SG")
   const countryPending = countryChoice === 'auto' && detected === undefined;
@@ -354,6 +354,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
   const [closedFor, setClosedFor] = useState(null);
   const [scanner] = useState(canScanQr);
   const [scanOpen, setScanOpen] = useState(false);
+  if (home?.api?.current) home.api.current.scan = () => setScanOpen(true); // (Home's own Scan button)
   const suggestKind = searching ? filters.kind : kind;
   const suggestions = useExploreSuggestions(query, suggestKind === 'all' ? null : suggestKind, focused);
   const showList = focused && closedFor !== query && suggestions.length > 0;
@@ -426,19 +427,15 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  return (
-    <>
-      <header
-        data-testid="explore-header"
-        className="sticky top-0 z-30"
-        style={{ paddingTop: SAFE_TOP, background: WASH, boxShadow: stuck ? '0 1px 0 rgba(15,23,42,0.07)' : 'none', transition: 'box-shadow 200ms ease' }}
-      >
-        {/* The logo row. Searching, it folds away, and nothing in it can be reached meanwhile. */}
+  // (in Home a search stays on while its shops are looked at on the map: the bar is the map's meanwhile)
+  const inSearch = searching && !home?.cover;
+  // The logo row. Searching, it folds away, and nothing in it can be reached meanwhile.
+  const topBar = (
         <div
           data-testid="explore-top-bar"
-          aria-hidden={searching || undefined}
-          {...(searching ? { inert: '' } : {})}
-          className={`overflow-hidden transition-[height,opacity] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] ${searching ? 'h-0 opacity-0' : 'h-12 opacity-100'}`}
+          aria-hidden={inSearch || undefined}
+          {...(inSearch ? { inert: '' } : {})}
+          className={`overflow-hidden transition-[height,opacity] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] ${inSearch ? 'h-0 opacity-0' : 'h-12 opacity-100'}`}
         >
           {/* The same row as the tabs' headers (HeaderRow): the bell in one spot on every tab. */}
           <HeaderRow>
@@ -446,7 +443,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
                 Computers, with no bottom bar, keep the logo: in the app, Sellio's home is this page
                 (the logo stays here instead of reloading it and adding a second copy to Back);
                 websites keep the home link. */}
-            <LocationPin place="top" country={country} pending={countryPending} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
+            <LocationPin place="top" name={home?.place} country={country} pending={countryPending} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
             {isNativeApp() ? (
               <Link to="/explore" replace aria-label={t('Sellio home')} className="hidden md:flex items-center gap-2 flex-shrink-0">
                 <img src={LOGO_URL} alt="Sellio" className="h-9 w-auto object-contain" />
@@ -487,13 +484,24 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
             </HeaderActions>
           </HeaderRow>
         </div>
+  );
+  // In Home the row lies over the map (home.top: the place for it), so it stays put while the sheet moves.
+  return (
+    <>
+      <header
+        data-testid="explore-header"
+        className={home ? `hm-head${inSearch ? ' searching' : ''}${stuck ? ' stuck' : ''}` : 'sticky top-0 z-30'}
+        style={home ? undefined : { paddingTop: SAFE_TOP, background: WASH, boxShadow: stuck ? '0 1px 0 rgba(15,23,42,0.07)' : 'none', transition: 'box-shadow 200ms ease' }}
+      >
+        {home && <div aria-hidden="true" className="hm-head-bg" style={{ background: WASH }} />}
+        {home ? home.top && createPortal(topBar, home.top) : topBar}
         <div className="relative max-w-6xl mx-auto">
           {/* The cart sits beside the search (the row above has no room for it on phones);
               its 44px tap area overhangs the row's padding, so the row keeps its height.
               While searching, Cancel takes its place. */}
-          <div className={`px-3 sm:px-4 flex items-center gap-1.5 ${searching ? 'pt-2 pb-1' : 'pt-0.5 pb-0.5'}`}>
+          <div className={`px-3 sm:px-4 flex items-center gap-1.5 ${inSearch ? 'pt-2 pb-1' : 'pt-0.5 pb-0.5'}`}>
             {/* Computers: the pin beside the search (phones have it at the top left). */}
-            {!searching && (
+            {!inSearch && !home?.cover && (
               <LocationPin place="search" country={country} pending={countryPending} onOpen={() => { searchRef.current?.blur(); setLocating(true); }} />
             )}
             {/* The ring is the search's colour; the search button sits inside it, on the right. */}
@@ -503,7 +511,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
               style={{ background: BRAND_GRADIENT, boxShadow: focused ? '0 0 0 3px rgb(var(--color-primary, 59 130 246) / 0.15)' : 'none', transition: 'box-shadow 160ms ease' }}
             >
               <div
-                className="h-[38px] rounded-full bg-white flex items-center"
+                className={`${home && !inSearch ? 'hm-ring' : 'h-[38px]'} rounded-full bg-white flex items-center`}
                 onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); searchRef.current?.focus(); } }}
               >
                 <div className="relative flex-1 min-w-0 h-full">
@@ -512,7 +520,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
                     type="search"
                     value={query}
                     onChange={(e) => onQuery(e.target.value)}
-                    onFocus={() => { setFocused(true); if (!searching) onSearchStart(); }}
+                    onFocus={() => { setFocused(true); if (!inSearch) onSearchStart(); }}
                     onBlur={() => setFocused(false)}
                     onKeyDown={keys.onKeyDown}
                     role="combobox"
@@ -521,17 +529,19 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
                     aria-expanded={showList}
                     aria-controls={showList ? listId : undefined}
                     aria-activedescendant={showList && keys.active >= 0 ? `${listId}-${keys.active}` : undefined}
-                    placeholder={hint ? '' : t('Search for an item or shop')}
+                    placeholder={hint ? '' : home?.placeholder || t('Search for an item or shop')}
                     enterKeyHint="search"
                     className="w-full h-full bg-transparent pl-4 pr-1 text-[15px] text-slate-900 placeholder:text-slate-400 text-ellipsis outline-none [&::-webkit-search-cancel-button]:hidden"
                   />
                   {hint && <FlippingHint text={hint} />}
+                  {/* On the map or the game: a tap opens the search first, then the keyboard, so nothing jumps */}
+                  {home?.cover && <button type="button" className="absolute inset-0 rounded-full" aria-label={t('Search Sellio Explore')} data-testid="home-search" onClick={() => { home.onOpenSearch(); searchRef.current?.focus({ preventScroll: true }); }} />}
                 </div>
                 {query && (
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => onQuery('')}
+                    onClick={() => (home?.cover ? onSearchCancel() : onQuery(''))}
                     aria-label={t('Clear search')}
                     className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100"
                   >
@@ -554,7 +564,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={pressSearch}
+                  onClick={home?.cover ? () => { home.onOpenSearch(); pressSearch(); } : pressSearch}
                   aria-label={hint ? t('Search “{suggestion}”', { suggestion: hint }) : t('Search')}
                   data-testid="explore-search-button"
                   className="flex-shrink-0 h-[30px] w-[52px] mr-1 rounded-full text-white flex items-center justify-center active:scale-95 transition-transform"
@@ -564,7 +574,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
                 </button>
               </div>
             </div>
-            {searching ? (
+            {inSearch ? (
               <button
                 type="button"
                 onClick={cancelSearch}
@@ -573,11 +583,11 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
               >
                 {t('Cancel')}
               </button>
-            ) : (
+            ) : home?.beside !== undefined ? home.beside : (
               <CartLink className="flex-shrink-0 -my-[3px] -mr-1" />
             )}
           </div>
-          {searching && (
+          {inSearch && (
             <div className="pt-1">
               <FilterChips filters={filters} kinds={kinds} onOpen={openSheet} />
             </div>
@@ -588,7 +598,7 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
         </div>
       </header>
       {/* The categories: part of the page, under the header, on the same wash. */}
-      {!searching && (
+      {!inSearch && !home && (
         <div data-testid="explore-categories" style={{ background: WASH }}>
           <div className="max-w-6xl mx-auto">
             <div className="flex items-stretch h-10 overflow-x-auto pl-0.5 pr-2 sm:pl-1.5" style={hideScrollbar} role="tablist" aria-label={t('Filter listings')}>
@@ -616,28 +626,29 @@ function ExploreHeader({ query, onQuery, onSearchNow, kind, kinds = KINDS, onKin
           </div>
         </div>
       )}
-      {searching && (
+      {inSearch && (
         <FilterSheet key={sheet.n} section={sheet.section} filters={filters} kinds={kinds} search={search} onApply={onFilters} onClose={closeSheet} />
       )}
-      <LocationSheet open={locating} choice={countryChoice} detected={detected} onPick={onCountry} onClose={closeLocation} />
+      <LocationSheet open={locating} choice={countryChoice} detected={detected} onPick={(key) => { onCountry(key); home?.onCountry?.(key); }} onClose={closeLocation} />
     </>
   );
 }
 
-// world: for the people Sellio World is open to, the way into the game from this page: 'back' (opened
-// from the game: its window's filter button) or 'open' (they chose the list for Home); null: none.
-function ExplorePage({ world = null }) {
+// home: Explore as part of the map Home (src/home/SellioHome.jsx), which holds the page as a sheet over
+// the map or the game: { top, api, kept, cover, beside, front, away, pill, onOpenSearch, onSearchEnd, onView,
+// onMap, onCountry, place, placeholder }. Without it, Explore is a page of its own, as everyone else has it.
+export function ExplorePage({ home = null }) {
   const { t } = useAppText('explore');
   const { appUser } = useAppUser() || {};
   const signedIn = !!appUser;
   const hasShop = !!appUser?.tenant_id;
   const { openSell } = useSell();
 
-  // From the game's Explore window: its search and category carry over.
-  const { state: from } = useLocation();
-  const [query, setQuery] = useState(() => (world && from?.search) || '');
-  const [search, setSearch] = useState(query);
-  const [kind, setKind] = useState(() => (world && from?.kind) || 'all');
+  // In Home, back from another page: as it was left, its listings included.
+  const [was] = useState(() => home?.kept || null);
+  const [query, setQuery] = useState(was?.query ?? '');
+  const [search, setSearch] = useState(query.trim());
+  const [kind, setKind] = useState(was?.kind ?? 'all');
   // The country Explore shows (its location pin; null: every country). By default where the
   // visitor is (lib/exploreSearch.js: detected from their connection, the last answer kept on the
   // device so Explore opens in it at once while it asks again); or every country, or one, as
@@ -670,17 +681,17 @@ function ExplorePage({ world = null }) {
   // Searching: from the moment the search box is tapped until Cancel or the phone's Back. The
   // search's sort and filters (lib/exploreSearch.js) start from the category picked on Explore;
   // total: how many listings the search finds (explore_search's total_count).
-  const [searching, setSearching] = useState(!!query);
-  const [filters, setFilters] = useState(() => (query ? searchFilters(kind, undefined, country) : searchFilters()));
-  const [total, setTotal] = useState(null);
-  const [items, setItems] = useState([]);
-  const [itemsKind, setItemsKind] = useState('all');
-  const [shops, setShops] = useState([]);
-  const shopsFor = useRef(null); // the country the shops on screen are from
+  const [searching, setSearching] = useState(!!was?.searching);
+  const [filters, setFilters] = useState(() => was?.filters ?? searchFilters());
+  const [total, setTotal] = useState(was?.total ?? null);
+  const [items, setItems] = useState(was?.items ?? []);
+  const [itemsKind, setItemsKind] = useState(was?.itemsKind ?? 'all');
+  const [shops, setShops] = useState(was?.shops ?? []);
+  const shopsFor = useRef(was?.shopsFor ?? null); // the country the shops on screen are from
   // Shops' ratings (3+ buyers), for the shop row and each card's seller line.
   const [ratings] = useRatingSummaries([...shops.map((s) => s.shop_id), ...items.map((i) => i.shop_id)]);
-  const [status, setStatus] = useState('loading'); // loading | ready | error
-  const [hasMore, setHasMore] = useState(false);
+  const [status, setStatus] = useState(was?.items ? 'ready' : 'loading'); // loading | ready | error
+  const [hasMore, setHasMore] = useState(!!was?.hasMore);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   // The categories on offer (lib/exploreKinds.js): those with something listed in the country
@@ -715,7 +726,7 @@ function ExplorePage({ world = null }) {
   // When the feed on screen was loaded, and whether it's the copy kept on the phone (the
   // first page of everything, for opening Explore with no connection: UX states, 4).
   const online = useOnline();
-  const [feedAt, setFeedAt] = useState(null);
+  const [feedAt, setFeedAt] = useState(was?.feedAt ?? null);
   const [feedKept, setFeedKept] = useState(false);
   const requestId = useRef(0);
   const sentinelRef = useRef(null);
@@ -760,7 +771,7 @@ function ExplorePage({ world = null }) {
   }, [query]);
 
   // A search starts in Explore's category and country (both can be changed in its filters).
-  const [startFilters, setStartFilters] = useState(null);
+  const [startFilters, setStartFilters] = useState(was?.startFilters ?? null);
   const startSearch = useCallback(() => {
     const start = searchFilters(kind, undefined, country);
     setFilters(start);
@@ -784,7 +795,20 @@ function ExplorePage({ world = null }) {
     if (typeof document !== 'undefined') document.activeElement?.blur?.();
     window.scrollTo({ top: 0 });
   }, []);
-  useBackToClose(searching, cancelSearch);
+  // Cancel or Back: in Home, back to the map or the game the search was opened from.
+  const leaveSearch = useCallback(() => { cancelSearch(); home?.onSearchEnd?.(); }, [cancelSearch, home]);
+  useBackToClose(searching, leaveSearch);
+  if (home?.api) {
+    home.api.current = {
+      ...home.api.current, leaveSearch, setKind,
+      // (what a return to Home starts from; not a list that is loading or failed)
+      keep: () => (status === 'ready' && !feedKept ? { query, kind, searching, filters, startFilters, total, items, itemsKind, shops, shopsFor: shopsFor.current, hasMore, feedAt } : { query, kind, searching, filters, startFilters }),
+    };
+  }
+  // What the map shows goes with the page: its category, its country and what a search has found.
+  const onView = home?.onView;
+  const foundShops = searching && search && status === 'ready' ? [...new Set(items.map((i) => i.shop_id))].join() : null;
+  useEffect(() => { onView?.({ kind, country: countryPending ? undefined : country, searching, search: searching ? search : '', found: foundShops === null ? null : foundShops.split(',').filter(Boolean) }); }, [onView, kind, country, countryPending, searching, search, foundShops]);
   const filtersOn = searching && activeFilterCount(filters) > 0;
   const clearFilters = () => setFilters((f) => ({ ...searchFilters('all', f.currency), sort: f.sort }));
 
@@ -824,8 +848,10 @@ function ExplorePage({ world = null }) {
   const feedCopy = country ? `explore:feed:${country}` : 'explore:feed';
   const shopsCopy = country ? `explore:shops:${country}` : 'explore:shops';
 
+  const resumed = useRef(!!was?.items);
   useEffect(() => {
     if (countryPending) return; // the listings come once Explore knows where the visitor is
+    if (resumed.current) { resumed.current = false; return; } // back in Home: they are here already
     const id = ++requestId.current;
     const everything = !searching && !search && kind === 'all';
     setStatus('loading');
@@ -925,26 +951,18 @@ function ExplorePage({ world = null }) {
   // order, in the category and country the search started in); "All listings" with their count
   // once the sort or a filter is changed.
   const recommending = searching && !search && sameSearchFilters(filters, startFilters);
+  // (in Home, the shops show under a search with nothing typed too)
+  const showShops = shops.length > 0 && (!filtered || (home && recommending));
   const heading = search ? t('Results for “{search}”', { search })
     : recommending ? t('Recommended')
       : searching ? t('All listings')
         : kind === 'all' ? t('Fresh finds') : kindLabel;
   const countryName = t(SEARCH_COUNTRIES.find((c) => c.key === country)?.label || '');
   const sellHref = hasShop ? '/explore/listings?new=1' : '/join';
-  // Into Sellio World: back to the game this page was opened from, or (the list is their Home) open it.
-  const toWorld = () => {
-    if (world === 'open') navigate('/World');
-    else if (window.history.state?.sellioOverlay) navigate(-2); // (the search's own Back step is on top)
-    else goBack(navigate);
-  };
-  const homeToWorld = (event) => {
-    if (event.target.closest?.('a')?.getAttribute('href') !== '/explore' || window.scrollY > 40) return;
-    event.preventDefault(); event.stopPropagation(); toWorld();
-  };
-
   return (
-    <div className="min-h-screen" style={{ background: PAGE_BG }}>
+    <div className={home ? 'hm-explore' : 'min-h-screen'} style={home ? undefined : { background: PAGE_BG }}>
       <ExploreHeader
+        home={home}
         query={query}
         onQuery={setQuery}
         onSearchNow={runSearch}
@@ -955,7 +973,7 @@ function ExplorePage({ world = null }) {
         hasShop={hasShop}
         searching={searching}
         onSearchStart={startSearch}
-        onSearchCancel={cancelSearch}
+        onSearchCancel={leaveSearch}
         filters={filters}
         onFilters={setFilters}
         search={search}
@@ -970,10 +988,11 @@ function ExplorePage({ world = null }) {
       {/* The header's wash fades into the page under it. */}
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 pointer-events-none" style={{ background: WASH, WebkitMaskImage: WASH_FADE, maskImage: WASH_FADE }} />
       <main className="relative max-w-6xl mx-auto px-2 sm:px-4 pb-32">
+        {!searching && home?.front?.({ kind, onKind: setKind, kinds, items: itemsKind === 'merchants' ? [] : items, ready: status === 'ready' })}
         {/* The page's heading for search engines and screen readers (the header shows the search). */}
         <h1 className="sr-only">{t('Explore shops and items on Sellio')}</h1>
         {/* Shops on Sellio, as cards (components/explore/ShopCarousel.jsx). */}
-        {!filtered && shops.length > 0 && <ShopCarousel shops={shops} ratings={ratings} />}
+        {!searching && showShops && <ShopCarousel shops={shops} ratings={ratings} />}
 
         {searching && !query.trim() && (
           <ExploreRecent
@@ -982,8 +1001,9 @@ function ExplorePage({ world = null }) {
             onClear={clearRecent}
           />
         )}
+        {searching && !query.trim() && showShops && <ShopCarousel shops={shops} ratings={ratings} />}
 
-        <section aria-labelledby="explore-feed-heading" className={!filtered && shops.length > 0 ? '' : 'pt-2.5'}>
+        <section aria-labelledby="explore-feed-heading" className={showShops ? '' : 'pt-2.5'}>
           <div className="flex items-baseline justify-between gap-2 mb-2 px-1 sm:px-0">
             <h2 id="explore-feed-heading" className="min-w-0 truncate text-[15px] font-bold text-slate-900">{heading}</h2>
             {searching && !recommending && status === 'ready' && total != null && (
@@ -1098,7 +1118,7 @@ function ExplorePage({ world = null }) {
                   className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3"
                   onClickCapture={(event) => { if (searching && search && event.target.closest?.('a')) rememberSearch(search); }}
                 >
-                  {items.map((item) => <ItemCard key={item.product_id} item={item} rating={ratings[item.shop_id]} signedIn={signedIn} onNeedSignIn={signInToLike} />)}
+                  {items.map((item) => <ItemCard key={item.product_id} item={item} rating={ratings[item.shop_id]} signedIn={signedIn} onNeedSignIn={signInToLike} away={home?.away?.(item.shop_id)} />)}
                 </div>
               )}
               <div ref={sentinelRef} className="h-px" />
@@ -1137,41 +1157,27 @@ function ExplorePage({ world = null }) {
       >
         <Plus className="w-5 h-5" />{' '}{t('Sell')}
       </Link>
-      {world && (
+      {home?.pill && (
         <button
           type="button"
-          onClick={toWorld}
-          data-testid="explore-to-world"
-          className="fixed left-1/2 -translate-x-1/2 z-40 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] md:bottom-5 h-[46px] pl-[17px] pr-5 rounded-full bg-slate-900 text-white text-[15px] font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-lg shadow-black/30 active:scale-95 transition-transform"
+          onClick={home.pill.game ? leaveSearch : home.onMap}
+          data-testid="explore-to-map"
+          className="hm-pill fixed left-1/2 -translate-x-1/2 z-40 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] md:bottom-5 h-[46px] pl-[17px] pr-5 rounded-full bg-slate-900 text-white text-[15px] font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-lg shadow-black/25 active:scale-95 transition-transform"
         >
-          <Gamepad2 className="w-[18px] h-[18px]" aria-hidden="true" />{world === 'back' ? t('Back to the game') : t('Sellio World')}
+          {home.pill.game ? <Gamepad2 className="w-[18px] h-[18px]" aria-hidden="true" /> : <MapIcon className="w-[18px] h-[18px]" aria-hidden="true" />}{home.pill.label}
         </button>
       )}
-      <div onClickCapture={world === 'back' ? homeToWorld : undefined}>
-        <ExploreTabBar active="home" />
-      </div>
+      {!home && <ExploreTabBar active="home" />}
     </div>
   );
 }
 
 // Sellio's Home. For the people Sellio World is open to (lib/worldAccess.js: Sellio's admins, until
-// Alvin opens it) it's the game (components/world/WorldHome.jsx), straight away, unless they chose
-// the list for "Open Sellio in" or this device can't draw it. Explore itself stays a tap away in
-// the game's window (/explore?view=list). For everyone else it's Explore, as before.
+// Alvin opens it) it's the map of the streets round them, with this page as the sheet over it and
+// the game a tap away (components/home/MapHome.jsx), where the device can draw it. For everyone
+// else it's Explore, as before, and none of that is downloaded.
 export default function Explore() {
-  const { t } = useAppText('explore');
-  const { search } = useLocation();
   const open = useWorldHome();
-  const [asList] = useState(() => opensIn() === 'list');
-  const [no3d, setNo3d] = useState(false);
-  const playable = open && !no3d && canShow3d();
-  const params = new URLSearchParams(search);
-  if (playable && !asList && params.get('view') !== 'list' && !params.has('like')) {
-    return (
-      <Suspense fallback={<AppLoader />}>
-        <WorldHome onNo3d={() => { setNo3d(true); toast.info(t('This device can’t show Sellio World, so Home shows Explore.')); }} />
-      </Suspense>
-    );
-  }
-  return <ExplorePage world={!playable ? null : asList ? 'open' : 'back'} />;
+  if (open && canShow3d()) return <Suspense fallback={<AppLoader />}><MapHome Page={ExplorePage} /></Suspense>;
+  return <ExplorePage />;
 }

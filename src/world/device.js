@@ -3,9 +3,9 @@ export const remembered = (key) => { try { return localStorage.getItem(key); } c
 export const remember = (key, value) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* storage unavailable */ } };
 
 const START_KEY = 'sellio-world-start';
-/** "Open Sellio in": 'world' (the game) or 'list' (Explore as a list). */
-export const opensIn = () => (remembered(START_KEY) === 'list' ? 'list' : 'world');
-export const setOpensIn = (where) => remember(START_KEY, where === 'list' ? 'list' : null);
+/** "Open Sellio in": 'map' (Home, on the streets round you) or 'game' (straight into Sellio World). */
+export const opensIn = () => (remembered(START_KEY) === 'game' ? 'game' : 'map');
+export const setOpensIn = (where) => remember(START_KEY, where === 'game' ? 'game' : null);
 
 // The game needs WebGL 2, as every phone browser of the last years has. Asked once: the answer
 // can't change while Sellio is open, except that starting the game may still fail (noted here).

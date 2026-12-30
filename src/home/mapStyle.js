@@ -2,6 +2,7 @@
 // colours of Sellio World. The shapes are OpenStreetMap's, in OpenMapTiles' layers and fields, which
 // OpenFreeMap serves as tiles, free and without a key (github.com/hyperknot/openfreemap); any other host
 // of the same schema works too, so TILES is the one line to change for a copy of our own.
+import { SINGAPORE } from './geo';
 import { NOT_OPEN, STATION_CODES } from './stations';
 
 export const TILES = 'https://tiles.openfreemap.org/planet';
@@ -26,11 +27,14 @@ const wide = (...stops) => ['interpolate', ['exponential', 1.7], ['zoom'], ...st
 const slim = (width, by = 0.84) => width.map((v, i) => (i >= 4 && i % 2 === 0 ? v * by : v));
 
 // A place's name in the reader's language where the map has it, then in Latin letters, then as it is there.
-export const nameIn = (language) => ['coalesce', ...(language === 'zh' ? [['get', 'name:zh-Hans'], ['get', 'name:zh']] : [['get', `name:${language}`]]), ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
+const own = (language) => (language === 'zh' ? [['get', 'name:zh-Hans'], ['get', 'name:zh']] : language === 'en' ? [] : [['get', `name:${language}`]]);
+const nameIn = (language) => ['coalesce', ...own(language), ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
 
 // A Singapore MRT or LRT station carries its lines' own signs; any other station a train.
-const SINGAPORE = { type: 'Polygon', coordinates: [[[103.59, 1.19], [103.6, 1.35], [103.7, 1.445], [103.768, 1.452], [103.82, 1.482], [103.9, 1.43], [104.05, 1.44], [104.1, 1.3], [103.84, 1.15], [103.59, 1.19]]] };
-const stationIcon = ['case', ['within', SINGAPORE], ['match', ['get', 'name'], ...Object.entries(STATION_CODES).flatMap(([name, codes]) => [name, `mrt-${codes}`]), 'train'], 'train'];
+const INSIDE = { type: 'Polygon', coordinates: [SINGAPORE] };
+const stationIcon = ['case', ['within', INSIDE], ['match', ['get', 'name'], ...Object.entries(STATION_CODES).flatMap(([name, codes]) => [name, `mrt-${codes}`]), 'train'], 'train'];
+// (its English name there says "station" once more)
+const stationName = (language) => ['case', ['within', INSIDE], ['coalesce', ...own(language), ['get', 'name']], nameIn(language)];
 
 const round = { 'line-cap': 'round', 'line-join': 'round' };
 function road(id, filter, width, color, casing, minzoom) {
@@ -68,7 +72,7 @@ export function homeStyle({ tiles = TILES, language = 'en' } = {}) {
       fill('reserve', 'park', [], GREEN),
       { id: 'streams', type: 'line', source: 'streets', 'source-layer': 'waterway', filter: above, minzoom: 12, paint: { 'line-color': SEA, 'line-width': wide(12, 0.6, 15, 3, 18, 14) } },
       fill('sea', 'water', [above], SEA),
-      fill('runway', 'aeroway', [], '#e4e2ec'),
+      fill('runway', 'aeroway', [not('class', 'aerodrome')], '#e4e2ec'),
       { id: 'rail', type: 'line', source: 'streets', 'source-layer': 'transportation', minzoom: 12.5, filter: ['all', line, above, is('class', 'transit', 'rail')], paint: { 'line-color': '#d4cbe4', 'line-width': wide(12.5, 0.8, 15, 2.2, 18, 9) } },
       ...road('lane', [is('class', 'service', 'track'), not('service', 'parking_aisle', 'driveway')], wide(14.4, 0.6, 15, 1, 17, 4.6, 19, 17), '#ffffff', null, 14.4),
       ...road('street', [is('class', 'minor', 'tertiary'), ['!', ramp]], wide(12, 0.4, 13, 0.7, 15, 3, 17, 12, 19, 44), '#ffffff', '#ddd5ec', 12.4),
@@ -92,22 +96,28 @@ export function homeStyle({ tiles = TILES, language = 'en' } = {}) {
       },
       { id: 'trees', type: 'fill-extrusion', source: 'trees', minzoom: 14.6, paint: { 'fill-extrusion-color': ['match', ['get', 's'], 0, '#8fd47f', 1, '#7cc96f', '#a3dd8c'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true } },
 
-      place('towns', ['suburb', 'quarter', 'town', 'village', 'borough'], 10, 14.6, ['interpolate', ['linear'], ['zoom'], 10, 11, 14, 13.5]),
+      place('villages', ['village', 'quarter'], 12.6, 15, 12),
+      place('towns', ['suburb', 'town'], 9, 14.8, ['interpolate', ['linear'], ['zoom'], 10, 11, 14, 13.5]),
       place('cities', ['city'], 4, 11.4, ['interpolate', ['linear'], ['zoom'], 4, 13, 11, 18]),
       { id: 'road-names', type: 'symbol', source: 'streets', 'source-layer': 'transportation_name', minzoom: 14.6, filter: ['all', line, is('class', 'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor')], layout: { 'symbol-placement': 'line', 'symbol-spacing': 340, 'text-field': NAME, 'text-font': FONT.text, 'text-size': ['interpolate', ['linear'], ['zoom'], 14.6, 9.5, 17, 12], 'text-max-angle': 32, 'text-pitch-alignment': 'viewport' }, paint: { 'text-color': '#7a7291', ...HALO } },
       { id: 'blocks', type: 'symbol', source: 'streets', 'source-layer': 'housenumber', minzoom: 16.7, layout: { 'text-field': ['get', 'housenumber'], 'text-font': FONT.bold, 'text-size': 10.5, 'text-padding': 14 }, paint: { 'text-color': '#9a90b4', 'text-halo-color': 'rgba(255,255,255,.85)', 'text-halo-width': 1.2 } },
       { id: 'park-names', type: 'symbol', source: 'streets', 'source-layer': 'poi', minzoom: 14, filter: ['all', point, is('class', 'park'), ['has', 'name']], layout: { 'icon-image': 'park', 'icon-size': 0.86, 'text-field': NAME, 'text-font': FONT.bold, 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 0.95], 'text-max-width': 8, 'text-optional': true, 'symbol-sort-key': 30 }, paint: { 'text-color': '#2f7d32', ...HALO } },
       { id: 'reserve-names', type: 'symbol', source: 'streets', 'source-layer': 'park', minzoom: 11, filter: ['all', point, ['has', 'name']], layout: { 'icon-image': 'park', 'icon-size': 0.86, 'text-field': NAME, 'text-font': FONT.bold, 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 0.95], 'text-max-width': 8, 'text-optional': true, 'symbol-sort-key': 30 }, paint: { 'text-color': '#2f7d32', ...HALO } },
-      { id: 'stations', type: 'symbol', source: 'streets', 'source-layer': 'poi', minzoom: 11.6, filter: ['all', point, is('class', 'railway'), not('subclass', 'tram_stop'), ['has', 'name'], not('name', ...NOT_OPEN)], layout: { 'icon-image': stationIcon, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.6, 0.66, 15, 1], 'text-field': ['step', ['zoom'], '', 13.2, NAME], 'text-font': FONT.bold, 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 0.85], 'text-optional': true, 'symbol-sort-key': 20 }, paint: { 'text-color': '#3f3657', ...HALO } },
+      { id: 'stations', type: 'symbol', source: 'streets', 'source-layer': 'poi', minzoom: 11.6, filter: ['all', point, is('class', 'railway'), not('subclass', 'tram_stop'), ['has', 'name'], not('name', ...NOT_OPEN)], layout: { 'icon-image': stationIcon, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.6, 0.66, 15, 1], 'text-field': ['step', ['zoom'], '', 13.2, stationName(language)], 'text-font': FONT.bold, 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 0.85], 'text-optional': true, 'symbol-sort-key': 20 }, paint: { 'text-color': '#3f3657', ...HALO } },
 
       // (names lie under the pins: the pins are placed first, so no name runs under another shop's pin)
       { id: 'shop-names', type: 'symbol', source: 'shops', filter: ['!', ['has', 'point_count']], layout: {
         'symbol-sort-key': ['get', 'rank'], 'text-field': ['format', ['get', 'name'], { 'text-font': ['literal', FONT.bold] }, '\n', {}, ['get', 'line'], { 'font-scale': 0.84, 'text-font': ['literal', FONT.text] }],
-        'text-font': FONT.bold, 'text-size': 13, 'text-anchor': ['get', 'side'], 'text-justify': ['get', 'side'], 'text-offset': ['match', ['get', 'side'], 'right', ['literal', [-1.62, 0]], ['literal', [1.62, 0]]], 'text-line-height': 1.22, 'text-max-width': 14, 'text-padding': 1 },
+        'text-font': FONT.bold, 'text-size': 13, 'text-line-height': 1.22, 'text-max-width': 14, 'text-padding': 1,
+        // (side: where HomeMap.js found room for it)
+        'text-anchor': ['get', 'side'], 'text-justify': ['match', ['get', 'side'], ['left', 'right'], ['get', 'side'], 'center'],
+        'text-offset': ['match', ['get', 'side'], 'right', ['literal', [-1.62, 0]], 'top', ['literal', [0, 1.7]], 'bottom', ['literal', [0, -1.7]], ['literal', [1.62, 0]]] },
         paint: { 'text-color': ['match', ['get', 'type'], 'merchant', INK.merchant, INK.home], ...HALO, 'text-halo-width': 1.9 } },
       { id: 'groups', type: 'symbol', source: 'shops', filter: ['has', 'point_count'], layout: { 'icon-image': 'group', 'icon-allow-overlap': true, 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONT.heavy, 'text-size': 15, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } },
       { id: 'shops', type: 'symbol', source: 'shops', filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['get', 'pin'], 'icon-allow-overlap': true, 'icon-anchor': 'center', 'icon-padding': 0, 'symbol-sort-key': ['get', 'rank'] } },
       { id: 'chosen', type: 'symbol', source: 'chosen', layout: { 'icon-image': ['concat', ['get', 'pin'], '-on'], 'icon-allow-overlap': true, 'icon-anchor': 'bottom', 'icon-offset': [0, 4], 'text-field': ['get', 'name'], 'text-font': FONT.heavy, 'text-size': 14, 'text-anchor': 'top', 'text-offset': [0, 0.5], 'text-allow-overlap': true }, paint: { 'text-color': ['match', ['get', 'type'], 'merchant', INK.merchant, INK.home], ...HALO, 'text-halo-width': 2 } },
+      // (the person's marker is not the map's own: an empty picture its size keeps names from running under it)
+      { id: 'here-room', type: 'symbol', source: 'here', layout: { 'icon-image': 'room', 'icon-allow-overlap': true, 'icon-padding': 0 } },
     ],
   };
 }

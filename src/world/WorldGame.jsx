@@ -91,12 +91,18 @@ const LINK_WORDS = { signIn: 'the sign-in page', join: 'account sign-up', openSh
  * `navigate(url)` leaves the game for another Sellio page. `shell({ home })`
  * draws the app's own bar and header round the game, `browse` is the
  * component that lists what is for sale in the Explore window (`kinds`: its
- * categories) and `onBrowse({ query, kind })` opens Explore's own page.
+ * categories) and `onBrowse({ query, kind })` opens Explore's own page (in Sellio:
+ * the way out of a game that can't load).
  * `onShown()` says when there is something to see, so the app's splash can go,
  * and `onNo3d()` that this device can't show the game. `player` is the name to
  * greet. `picture(item)` and `mockup` are for a mockup only.
+ *
+ * In Sellio there is no Explore window (`browse`): Home (src/home) keeps its
+ * search bar in that place (`strip`: its height on phones) and hides it while a
+ * panel is open (`onPanel(open)`). `walkToShop` is a shop to walk to, from its
+ * card on Home's map: { shop_id, shop_name }.
  */
-export default function WorldGame({ backend, navigate, player = '', debug = false, shell = null, browse, kinds, onBrowse = null, onShown = null, onNo3d = null, picture = null, mockup = null }) {
+export default function WorldGame({ backend, navigate, player = '', debug = false, shell = null, browse, kinds, onBrowse = null, onShown = null, onNo3d = null, picture = null, mockup = null, strip = PEEK, onPanel = null, walkToShop = null }) {
   const game = useWorldGame(backend);
   const rootRef = useRef(null), stageRef = useRef(null), fxRef = useRef(null), worldRef = useRef(null);
   const [fontsReady, setFontsReady] = useState(fontsLoaded);
@@ -320,14 +326,14 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
     const update = () => {
       const h = rootRef.current?.clientHeight || window.innerHeight;
       // (on a computer the Explore card or its window is at the left: the hero stays between the two)
-      const left = !playing || !docked || sideways() ? 0 : browsing ? EXPLORE_PANEL : EXPLORE_CARD;
+      const left = !browse || !playing || !docked || sideways() ? 0 : browsing ? EXPLORE_PANEL : EXPLORE_CARD;
       if (sheet && sidePanel(sheet)) w.setViewInset(SIDE_PANEL - left, 0, !upRef.current, window.innerWidth - 2 * (SIDE_PANEL + left));
       else if (sheet) {
         const el = rootRef.current?.querySelector('.pw-sheet.open'), bar = sheet === 'hero' ? h - (el?.offsetTop || 0) - (el?.offsetHeight || 0) : 0;
         w.setViewInset(0, ((el?.offsetHeight || 0) + bar) * (sheet === 'help' || sheet === 'hop' || sheet === 'daily' ? 0.3 : 0.5), !upRef.current);
       } else if (browsing && docked) w.setViewInset(-EXPLORE_PANEL, 0);
       else if (browsing) w.setViewInset(0, Math.min(352, h * 0.54) * 0.55);
-      else w.setViewInset(0, docked ? 0 : PEEK * 0.5, !upRef.current);
+      else w.setViewInset(0, docked ? 0 : strip * 0.5, !upRef.current);
     };
     const raf = requestAnimationFrame(update);
     window.addEventListener('resize', update);
@@ -342,6 +348,8 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
   }, [hidden, engine, worldOn]);
 
   const closeSheet = useCallback(() => { setSheet(null); setPlot(null); }, []);
+  const panel = !!sheet || stage === 'island' || !playing;
+  useEffect(() => { onPanel?.(panel); }, [panel, onPanel]);
 
   /* a new player picks a hero in the street, once: the choice is final */
   const previewHero = useCallback((id) => { setHeroPreview(id); worldRef.current?.pickHero(id); }, []);
@@ -479,7 +487,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
 
   /* what is near the hero, for the Explore window */
   useEffect(() => {
-    if (!worldOn || !playing) return undefined;
+    if (!browse || !worldOn || !playing) return undefined;
     const ids = [...shops, ...fnbShops].map((x) => x.tenant_id);
     const measure = () => {
       const w = worldRef.current; if (!w) return;
@@ -661,6 +669,15 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
     if (here !== key && away > 60) { afterHop.current = id; closeSheet(); worldRef.current?.hopTo(key); }
     else walkTo({ tenant_id: id });
   }
+  // From a shop's card on Home's map: straight to its door, once the game is up.
+  const walkedTo = useRef(null);
+  useEffect(() => {
+    if (!walkToShop || walkedTo.current === walkToShop || !up || !playing || !ready || !hero) return undefined;
+    walkedTo.current = walkToShop;
+    const id = setTimeout(() => takeMeTo(walkToShop), 500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walkToShop, up, playing, ready, hero]);
   function openItem(item) {
     const url = backend.links?.listing?.(item.id);
     if (url) go(url);
@@ -689,7 +706,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
         : { title: 'Cafés and restaurants', items: fnbShops };
 
   const ui = (
-    <div className={`pw${shell ? ' in-app' : ''}${playing ? '' : ' quiet'}${docked ? ' aside' : ''}`} ref={rootRef} data-pull-refresh-block>
+    <div className={`pw${shell ? ' in-app' : ''}${playing ? '' : ' quiet'}${docked ? ' aside' : ''}`} ref={rootRef} style={{ '--strip': `${strip}px` }} data-pull-refresh-block>
       <div className="pw-stage" ref={stageRef} data-no-edge-swipe />
       <div className="pw-fx" ref={fxRef} aria-hidden="true" />
       {playing && (
@@ -735,7 +752,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
       <SignInSheet open={sheet === 'signin'} onClose={closeSheet} onAction={(k) => linkAction(k === 'signin' ? 'signIn' : 'join')} />
 
       {stage === 'island' && <IslandView onBack={backToGame} />}
-      {playing && (
+      {playing && browse && (
         <ExploreWindow at={explore} onAt={setExplore} docked={docked} items={game.items} near={near} place={PLACE_NAMES[here]} kinds={kinds} browse={browse}
           onGo={takeMeTo} onOpen={openItem} onBrowse={onBrowse} picture={picture} start={keptExplore} onLeave={leaveExplore} />
       )}

@@ -24,6 +24,15 @@ export default defineConfig(() => ({
     pluginWebStub,
     react(),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // The map's worker (maplibre-gl, in components/home/MapHome.jsx) is a .mjs file, shipped as its makers wrote
+        // it. Named .js, every host sends it as a script: the website's, and the ones inside Sellio's apps.
+        assetFileNames: (file) => `assets/[name]-[hash]${(file.names?.[0] || file.name || '').endsWith('.mjs') ? '.js' : '[extname]'}`,
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

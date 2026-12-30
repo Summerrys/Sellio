@@ -1,4 +1,4 @@
-// Sellio World's functions in Supabase, as a stand-in for verification/world-home.browser.mjs: the
+// Sellio World's functions in Supabase, as a stand-in for verification/map-home.browser.mjs: the
 // live server's rules as read on 24 Dec 2026 (coins worth 1 or 2; at most 30 a day, counting
 // everything earned by playing; one hero to an account; every shop on its own lot, lot 1 of each
 // district reserved) over example shops, kept in memory. Never used by the live app.

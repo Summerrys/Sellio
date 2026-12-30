@@ -377,10 +377,11 @@ try {
     };
     await walk(path.join(process.cwd(), 'src'));
     // Where a country's own words belong: its entry, the old 'paynow' payment method's report label,
-    // the Terms (examples from each country) and the legal pages (who runs Sellio). And the lines
+    // the Terms (examples from each country), the legal pages (who runs Sellio) and Singapore's own
+    // stations (their line signs on Home's map, drawn inside Singapore only). And the lines
     // that name the company behind Sellio, a Singapore company, with its UEN (the landing page's and
     // legal pages' footers and the landing page's schema; 29 Nov 2026).
-    const ALLOWED = /src\/lib\/countries\.js$|src\/lib\/reportData\.js$|src\/pages\/(Terms|Privacy)\.jsx$/;
+    const ALLOWED = /src\/lib\/countries\.js$|src\/lib\/reportData\.js$|src\/pages\/(Terms|Privacy)\.jsx$|src\/home\/stations\.js$/;
     // The landing page's FAQ names the company too ("Is this the same Sellio…?", b21adf5), with a plain space.
     const COMPANY = /SELLIO PTE\. LTD\. \(UEN(&nbsp;| )202201201M\)|propertyID: 'UEN', value: '202201201M'/;
     const BANNED = /PayNow|DuitNow|PayLah|Touch ?N ?Go|\bTNG\b|\bUEN\b|Singapore or Malaysia|All of Singapore|Tampines|HDB|\bBlk\b|123 Main Street|DBS|OCBC|\bUOB\b|"\+65\.\.\."/;

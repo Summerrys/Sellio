@@ -49,14 +49,14 @@ const mocks = {
   chatCount: 'export default function ExploreChatCount() { return null; }',
   bell: 'export default function ShopBell() { return null; }',
   ratings: 'export const useRatingSummaries = () => [{}];',
-  worldAccess: 'export const useWorldHome = () => false;', // (Home is Explore; the game's Home is world-home.browser.mjs)
-  worldHome: 'export default function WorldHome() { return null; }',
+  worldAccess: 'export const useWorldHome = () => false;', // (Home is Explore; the map's Home is map-home.browser.mjs)
+  mapHome: 'export default function MapHome() { return null; }',
   ratingParts: 'export const RatingPill = () => null;',
   sell: 'export const useSell = () => ({ openSell() {} });',
 };
 const mock = { name: 'explore-mocks', setup(b) {
   const map = [[/supabaseClient$/, 'supabase'], [/AppUserContext$/, 'appUser'], [/explore\/ExploreTabBar$/, 'tabbar'], [/ExploreChatCount$/, 'chatCount'],
-    [/explore\/ShopBell$/, 'bell'], [/lib\/ratings$/, 'ratings'], [/lib\/worldAccess$/, 'worldAccess'], [/world\/WorldHome$/, 'worldHome'], [/ratings\/RatingParts$/, 'ratingParts'], [/lib\/sell$/, 'sell']];
+    [/explore\/ShopBell$/, 'bell'], [/lib\/ratings$/, 'ratings'], [/lib\/worldAccess$/, 'worldAccess'], [/home\/MapHome$/, 'mapHome'], [/ratings\/RatingParts$/, 'ratingParts'], [/lib\/sell$/, 'sell']];
   for (const [filter, key] of map) b.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));
   b.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'js', contents: mocks[args.path] }));
 } };

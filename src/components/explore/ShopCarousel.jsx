@@ -148,7 +148,7 @@ export default function ShopCarousel({ shops, ratings = {} }) {
         ref={railRef}
         onScroll={onScroll}
         data-testid="explore-shops-rail"
-        className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-px-3 sm:scroll-px-4 -mx-2 px-3 sm:-mx-4 sm:px-4 pb-1"
+        className="relative flex gap-2.5 overflow-x-auto snap-x snap-mandatory scroll-px-3 sm:scroll-px-4 -mx-2 px-3 sm:-mx-4 sm:px-4 pb-1"
         style={hideScrollbar}
       >
         {shops.map((shop) => <ShopCard key={shop.shop_id} shop={shop} rating={ratings[shop.shop_id] || null} />)}

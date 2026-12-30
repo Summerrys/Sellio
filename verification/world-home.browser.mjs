@@ -21,9 +21,15 @@
 // Run: node verification/world-home.browser.mjs /tmp/sellio-verification [folder for pictures] [part, e.g. window]
 // (playwright or playwright-core there; Chrome at CHROME_PATH or /usr/bin/google-chrome. Without a
 // graphics card it draws in software: allow five minutes.)
+//
+// RETIRED, 30 Dec 2026: Home is the map of the streets round you now, with the game a tap away on it, so nobody
+// gets what this checks any more. map-home.browser.mjs checks the new Home and took over what still holds.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { DESK, PHONE, setUp, WHO_KEPT } from './world-home/site.mjs';
+
+console.log('Retired: run verification/map-home.browser.mjs instead.');
+process.exit(0);
 
 const SITE = 'https://sellio.sg';
 const shots = process.argv[3] || null;

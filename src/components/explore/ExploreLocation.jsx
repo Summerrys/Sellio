@@ -26,9 +26,10 @@ const countryLabel = (key) => SEARCH_COUNTRIES.find((c) => c.key === key)?.label
 
 // country: the one Explore shows (null: every country); pending: still finding where the
 // visitor is.
-export function LocationPin({ country, pending = false, onOpen, place = 'search' }) {
+// name: where the person is on Home's map ("Marsiling"), in place of the country's code.
+export function LocationPin({ country, pending = false, onOpen, place = 'search', name = null }) {
   const { t } = useAppText('explore');
-  const code = countryNamed(country)?.code || (pending ? null : t('All'));
+  const code = name || countryNamed(country)?.code || (pending ? null : t('All'));
   const top = place === 'top';
   // A 44px tap area. Beside the search it overhangs the row's padding, as the cart's does, so
   // the row keeps its height.
@@ -37,7 +38,7 @@ export function LocationPin({ country, pending = false, onOpen, place = 'search'
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      aria-label={t('Location: {place}', { place: t(countryLabel(country)) })}
+      aria-label={t('Location: {place}', { place: name || t(countryLabel(country)) })}
       data-testid={top ? 'explore-location' : 'explore-location-wide'}
       className={top
         ? 'md:hidden h-11 min-w-[44px] -ml-1.5 px-1.5 rounded-md inline-flex items-center gap-1 text-[15px] font-bold text-slate-800 hover:bg-white/60 active:opacity-70'

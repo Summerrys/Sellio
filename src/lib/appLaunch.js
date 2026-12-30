@@ -85,7 +85,7 @@ export function launchCanEnd(launch, now = Date.now()) {
 }
 
 // Resolves when the splash starts to go; at once where there is none (a website, or a page opened
-// later). For a page that has something to show as it does (components/world/WorldHome.jsx).
+// later). For a page that has something to show as it does (components/home/MapHome.jsx).
 export function launchOver() {
   return new Promise((done) => {
     if (!getLaunchSnapshot()) { done(); return; }

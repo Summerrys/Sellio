@@ -1,11 +1,12 @@
 // The built website (dist/, from npm run build) as https://sellio.sg in a real browser: its files,
 // its pages through public/_worker.js as on Cloudflare, and a stand-in database behind both.
-// For verification/world-home.browser.mjs.
+// For verification/map-home.browser.mjs.
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { answer as mapAnswer } from '../map-home/tiles.mjs';
 
 export const SUPABASE = 'https://gzktuteedbtnaxfdylyu.supabase.co';
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', txt: 'text/plain; charset=utf-8', xml: 'application/xml', woff2: 'font/woff2', mp3: 'audio/mpeg' };
@@ -32,8 +33,10 @@ export async function setUp(app, deps) {
   const browser = await playwright.chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
 
   // One phone or computer. who: null (nobody signed in), 'admin' or 'seller' (a home seller who isn't
-  // one of Sellio's admins). Its database remembers what is done, from page to page.
-  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {} }) {
+  // one of Sellio's admins). Its database remembers what is done, from page to page. at: where the phone
+  // is ([lng, lat]) and whether it may be asked ('granted' | 'prompt' | 'denied'); streets: whether the map's
+  // tiles can be had; onMap: whether the database knows places yet (explore_places, explore_near).
+  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true }) {
     const signedIn = !!who;
     const game = createStandIn({ signedIn, latency: 40, ...world });
     const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'someone@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
@@ -42,8 +45,8 @@ export async function setUp(app, deps) {
     const tables = !signedIn ? {} : {
       app_users: [row],
       tenant_users: [{ id: 'tu1', tenant_id: 'demo-mine', user_email: user.email, is_owner: true, status: 'active', role_id: null }],
-      tenants: [{ id: 'demo-mine', name: 'Sunny Side Bakes', slug: 'sunny-side-bakes', seller_type: 'individual', industry: 'f&b', status: 'active', currency: 'SGD', country: 'Singapore', logo_url: null, has_used_trial: true, owner_email: user.email }],
-      subscriptions: [{ id: 's1', tenant_id: 'demo-mine', status: 'active', tier: 'personal', current_period_end: new Date(Date.now() + 3e9).toISOString() }],
+      tenants: [{ id: 'demo-mine', name: 'Sunny Side Bakes', slug: 'sunny-side-bakes', seller_type: who === 'merchant' ? 'merchant' : 'individual', industry: 'f&b', status: 'active', currency: 'SGD', country: 'Singapore', logo_url: null, has_used_trial: true, owner_email: user.email }],
+      subscriptions: [{ id: 's1', tenant_id: 'demo-mine', status: 'active', tier: who === 'merchant' ? 'pro' : 'personal', current_period_end: new Date(Date.now() + 3e9).toISOString() }],
     };
     const items = [...game.items].map((i, n) => ({ product_id: i.id, product_name: i.name, price: i.price, compare_at_price: null, image_url: `https://cdn.example.com/${n}.svg`, listed_at: new Date(Date.now() - n * 36e5).toISOString(), shop_id: i.shop_id, shop_name: i.shop_name, shop_slug: i.shop_id, shop_logo_url: null, shop_type: i.type === 'home' ? 'individual' : 'merchant', currency: i.currency || 'SGD', kind: i.category }));
     const find = ({ p_search, p_kind, p_limit = 24, p_offset = 0 }) => {
@@ -52,10 +55,18 @@ export async function setUp(app, deps) {
       return all.slice(p_offset, p_offset + p_limit).map(({ kind: _kind, ...r }) => ({ ...r, total_count: all.length }));
     };
     const shops = (type) => [...new Map(items.filter((r) => !type || r.shop_type === type).map((r) => [r.shop_id, r])).values()];
+    // the shops that are on the map: a ring of them round Marsiling, and one across the Causeway
+    const marked = !onMap ? null : await (async () => {
+      const [street, fnb] = [await game.getStreet(), await game.getDistrict('fnb')], stalls = new Set(street.shops.map((s) => s.tenant_id));
+      return [...street.shops, ...fnb.shops].slice(0, 26).map((s, i) => {
+        const home = stalls.has(s.tenant_id), mine = items.filter((r) => r.shop_id === s.tenant_id), a = i * 2.4, r = i === 25 ? 0.05 : 0.0012 + i * 0.00042;
+        return { id: s.tenant_id, slug: s.slug, name: s.name, logo_url: null, type: home ? 'individual' : 'merchant', industry: home ? null : 'f&b', country: i === 25 ? 'Malaysia' : 'Singapore', currency: 'SGD', lat: 1.43552 + Math.sin(a) * r, lng: 103.7791 + Math.cos(a) * r, exact: !home, area: home ? 'Marsiling' : null, kinds: ['food'], open_now: home ? null : i % 2 === 0, opens: '09:00', closes: '21:00', in_world: true, picks: mine.slice(0, 3).map((p) => ({ id: p.product_id, name: p.product_name, price: p.price, image_url: p.image_url })) };
+      });
+    })();
     const calls = [];
     const likes = new Map();
     const rpc = {
-      am_i_sellio_admin: () => who === 'admin',
+      am_i_sellio_admin: () => who === 'admin' || who === 'merchant', // (merchant: an admin whose shop is a business)
       world_get_street: () => game.getStreet(), world_get_district: (a) => game.getDistrict(a.p_district), world_session: () => game.session(),
       world_claim_drop: (a) => game.claimDrop(a.p_drop_id), world_claim_visit: (a) => game.claimVisit(a.p_tenant_id), world_claim_daily: () => game.claimDaily(), world_claim_mission: (a) => game.claimMission(a.p_code),
       world_choose_hero: (a) => game.chooseHero(a.p_hero), world_my_stall: (a) => game.myStall(a.p_tenant_id), world_buy_cosmetic: (a) => game.buy(a.p_tenant_id, a.p_item_id), world_equip_cosmetic: (a) => game.equip(a.p_tenant_id, a.p_item_id),
@@ -65,18 +76,21 @@ export async function setUp(app, deps) {
       listing_likes_for: (a) => a.p_product_ids.map((id) => ({ product_id: id, likes: likes.has(id) ? 3 : 2, liked: likes.has(id), own: false })),
       set_listing_like: (a) => { if (a.p_liked) likes.set(a.p_product_id, 1); else likes.delete(a.p_product_id); return { liked: a.p_liked, likes: a.p_liked ? 3 : 2 }; },
       shop_rating_summary: () => [], chat_unread: () => ({ buying: 0, selling: 0, by_tenant: {} }), chat_list: () => [],
+      ...(marked && { explore_places: () => marked, explore_near: (a) => find({ ...a, p_limit: a.p_limit }) }),
     };
-    const state = { calls, offline: false, game, items };
+    const unborn = marked ? [] : ['explore_places', 'explore_near'];
+    const state = { calls, asked: {}, offline: false, streets, game, items, marked };
     async function database(url, body) {
       const name = url.pathname.split('/').pop();
       if (url.pathname.startsWith('/auth/v1/user')) return [200, user];
       if (url.pathname.startsWith('/auth/v1/token')) return [200, session];
       if (!url.pathname.startsWith('/rest/v1/')) return [200, {}];
       if (!url.pathname.includes('/rpc/')) return [200, tables[name] || []];
-      calls.push(name);
+      calls.push(name); state.asked[name] = body ? JSON.parse(body) : {};
+      if (unborn.includes(name)) return [404, { code: 'PGRST202', message: `Could not find the function public.${name}` }];
       try { return [200, rpc[name] ? await rpc[name](body ? JSON.parse(body) : {}) : null]; } catch (e) { return [400, { message: e.message, hint: e.hint, code: 'P0001' }]; }
     }
-    const context = await browser.newContext({ ...view, serviceWorkers: 'block' });
+    const context = await browser.newContext({ ...view, serviceWorkers: 'block', ...(at && { geolocation: { longitude: at[0], latitude: at[1], accuracy: 20 }, permissions: leave === 'granted' ? ['geolocation'] : [] }) });
     await context.route('**/*', async (route) => {
       const request = route.request(), url = new URL(request.url());
       if (url.origin === SUPABASE) {
@@ -85,6 +99,7 @@ export async function setUp(app, deps) {
         return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(data) });
       }
       if (url.hostname === 'cdn.example.com') return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PIXEL });
+      if (url.hostname === 'tiles.openfreemap.org') { state.tiles = (state.tiles || 0) + 1; return state.streets && !state.offline ? route.fulfill({ ...mapAnswer(url.href), headers: { 'access-control-allow-origin': '*' } }) : route.abort('internetdisconnected'); }
       if (url.hostname !== 'sellio.sg') return route.abort();
       if (url.pathname === '/api/country') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"country":"SG"}' });
       const answer = leftToPages(url.pathname) ? await distFile(url.pathname) : await worker.fetch(new Request(url.href, { method: request.method(), headers: request.headers() }), env, { waitUntil() {} });
@@ -98,6 +113,9 @@ export async function setUp(app, deps) {
       for (const [k, v] of Object.entries(kept)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
       // Sellio's launch splash, as in the app and on a home screen
       if (up && !sessionStorage.getItem('sellio-launch')) sessionStorage.setItem('sellio-launch', JSON.stringify({ start: Date.now(), done: false }));
+      // (a worker's own file isn't among the requests answered here, so it is handed over)
+      const Real = window.Worker;
+      window.Worker = class extends Real { constructor(url, options) { const x = new XMLHttpRequest(); x.open('GET', String(url), false); x.send(); super(URL.createObjectURL(new Blob([x.responseText], { type: 'text/javascript' })), options); } };
       // how often 3D was asked for, and how much has been drawn
       window.__gl = 0; window.__draws = 0;
       const get = HTMLCanvasElement.prototype.getContext;
@@ -106,12 +124,12 @@ export async function setUp(app, deps) {
       if (draw) WebGL2RenderingContext.prototype.drawElements = function (...a) { window.__draws += 1; return draw.apply(this, a); };
       // everything that was on screen at some time
       window.__seen = new Set();
-      const note = () => { for (const [name, sel] of [['explore', '[data-testid="explore-header"]'], ['game', '.pw'], ['heroes', '.pw-sheet.hero.open'], ['loader', '.pw-loading']]) if (document.querySelector(sel)) window.__seen.add(name); };
+      const note = () => { for (const [name, sel] of [['explore', '[data-testid="explore-header"]'], ['game', '.pw'], ['heroes', '.pw-sheet.hero.open'], ['loader', '.pw-loading'], ['map', '[data-testid="map-home"]']]) if (document.querySelector(sel)) window.__seen.add(name); };
       new MutationObserver(note).observe(document, { childList: true, subtree: true });
     }, { signedIn, session, row, storage, webgl, splash });
     const page = await context.newPage();
     const errors = [];
-    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message} ${(e.stack || '').split('\n').slice(0, 4).join(' | ')}`));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|ERR_|net::/.test(m.text())) errors.push(`console: ${m.text()}`); });
     const files = [];
     page.on('request', (r) => { if (r.url().includes('/assets/')) files.push(r.url().split('/').pop()); });
