@@ -14,12 +14,19 @@ on:
         description: "Also list what stands at each postal sector (after a change to src/home/sectors.js)"
         type: boolean
         default: false
-      pictures:
-        description: "Only the shops' pictures, for their pins: can each be drawn on the map? (The pictures are in the log.)"
-        type: boolean
-        default: false
+      what:
+        description: "Everything, or one look: the shops' own pictures (can each be drawn on the map?), or the map with shops as if they stood somewhere (pins)"
+        type: choice
+        options: [everything, pictures, pins]
+        default: everything
       look_up:
-        description: "With it: places to look up, as in: Ghim Moh Market | MY: Austin Crest"
+        description: "With pictures: places to look up, as in: Ghim Moh Market | MY: Austin Crest"
+        default: ''
+      shops:
+        description: "With pins: slug:lng,lat for an exact spot, slug:lng,lat:Area by area only, with | between them"
+        default: ''
+      change:
+        description: "With pins: a change to look at before it goes live (git diff | gzip | base64)"
         default: ''
 
 permissions:
@@ -39,21 +46,32 @@ jobs:
       - run: npm rebuild esbuild
       - run: npm install --prefix /tmp/sellio-verification --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 @mapbox/vector-tile@3.0.0 pbf@5.2.1
       - run: node verification/shop-pictures.mjs /tmp/sellio-verification --show
-        if: ${{ inputs.pictures }}
+        if: ${{ inputs.what == 'pictures' }}
         env:
           LOOK_UP: ${{ inputs.look_up }}
+      - name: The change to look at
+        if: ${{ inputs.what == 'pins' && inputs.change }}
+        env:
+          CHANGE: ${{ inputs.change }}
+        run: base64 -d <<< "$CHANGE" | gunzip | git apply --whitespace=nowarn && git status --short
+      - run: npm run build
+        if: ${{ inputs.what == 'pins' }}
+      - run: node verification/map-pins.browser.mjs /tmp/sellio-verification
+        if: ${{ inputs.what == 'pins' }}
+        env:
+          SHOPS: ${{ inputs.shops }}
       - run: node verification/map-tiles.browser.mjs /tmp/sellio-verification
-        if: ${{ !inputs.pictures }}
+        if: ${{ inputs.what == 'everything' }}
       # The address search of a seller's "Where is your shop?", for real (src/lib/addressSearch.js): what it finds for a few
       # addresses as people write them, and whether a phone may ask it directly.
       - run: node verification/address-search.test.mjs --real
-        if: ${{ always() && !inputs.pictures }}
+        if: ${{ always() && inputs.what == 'everything' }}
       - run: node verification/map-live.browser.mjs /tmp/sellio-verification
-        if: ${{ always() && !inputs.pictures }}
+        if: ${{ always() && inputs.what == 'everything' }}
         env:
           SECTORS: ${{ inputs.sectors && '1' || '0' }}
       # Reporting an item and blocking its seller, on the live pages.
       - run: node verification/report-and-block.browser.mjs /tmp/sellio-verification
-        if: ${{ always() && !inputs.pictures }}
+        if: ${{ always() && inputs.what == 'everything' }}
         env:
           LIVE: '1'

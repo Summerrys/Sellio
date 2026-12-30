@@ -1,7 +1,7 @@
 // The shops' own pictures, for their pins on Home's map (src/home/pins.js; Alvin, 31 Dec 2026: "the icon that's used on
 // the shops should be their shop images instead of just icons"): whether each can be had, and drawn on a canvas, which a
 // browser allows only when the picture's server does (CORS). Reads what any visitor of sellio.sg can, and changes nothing.
-// This workspace can't reach sellio.sg, so it runs on GitHub: Actions → Map check → Run workflow → Shops' pictures.
+// This workspace can't reach sellio.sg, so it runs on GitHub: Actions → Map check → Run workflow → pictures.
 // Run: node verification/shop-pictures.mjs <folder with playwright> [--show: the pictures too, small, in the log]
 //      LOOK_UP="Ghim Moh Market | MY: Austin Crest": where the address search says these are.
 import { readFile } from 'node:fs/promises';
