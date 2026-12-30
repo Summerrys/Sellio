@@ -120,7 +120,7 @@ export async function setUp(app, deps) {
         const [status, data] = await database(url, request.postData());
         return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(data) });
       }
-      if (live && url.pathname !== '/api/country' && (url.hostname === 'sellio.sg' || url.hostname === 'tiles.openfreemap.org' || /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))) return route.continue();
+      if (live && url.pathname !== '/api/country' && (['sellio.sg', 'tiles.openfreemap.org', 'photon.komoot.io'].includes(url.hostname) || /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))) return route.continue();
       if (url.hostname === 'cdn.example.com') return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PIXEL });
       if (url.hostname === 'tiles.openfreemap.org') { state.tiles = (state.tiles || 0) + 1; return state.streets && !state.offline ? route.fulfill({ ...mapAnswer(url.href), headers: { 'access-control-allow-origin': '*' } }) : route.abort('internetdisconnected'); }
       if (url.hostname !== 'sellio.sg') return route.abort();

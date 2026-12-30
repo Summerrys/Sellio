@@ -23,6 +23,9 @@ async function open(options, name) {
   const d = await device({ view: { ...PHONE, deviceScaleFactor: 1.5 }, live: true, at: [103.7791, 1.43552], ...options }), { page } = d;
   d.until = (fn, arg, timeout = 60000) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => true, () => false);
   d.shot = async (what) => { const jpeg = await page.screenshot({ type: 'jpeg', quality: 62, ...(shots ? { path: path.join(shots, `${what}.jpg`) } : {}) }); if (process.env.CI) { console.log(`BEGIN PICTURE ${what}`); for (const line of jpeg.toString('base64').match(/.{1,3000}/g)) console.log(line); console.log('END PICTURE'); } };
+  // (who answers the address search, and how: Sellio's own site, or Photon itself when that is turned away)
+  page.on('response', async (r) => { const { hostname, pathname } = new URL(r.url()); if (pathname === '/api/address' || hostname === 'photon.komoot.io') console.log(`  asked ${hostname}: ${r.status()}${r.ok() ? '' : ` ${(await r.text().catch(() => '')).slice(0, 160)}`}`); });
+  page.on('requestfailed', (r) => { if (/api\/address|photon/.test(r.url())) console.log(`  asked ${new URL(r.url()).hostname}: ${r.failure()?.errorText}`); });
   const t = Date.now(); await page.goto(`${SITE}/explore`, { waitUntil: 'commit' }); d.took = () => Date.now() - t; console.log(name);
   return d;
 }
