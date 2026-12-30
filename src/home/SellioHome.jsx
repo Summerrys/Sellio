@@ -38,9 +38,9 @@ const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
  * look, and onLocate() looks. nearItems: what is for sale near them (null while it loads), for what onShown said
  * is showing. shopItems(id): a shop's own. tabBar: the app's bottom bar. startIn: 'map' | 'game'. alone: the game
  * is a page of its own (/World), so the phone's Back leaves it. land: the country to open on when nothing
- * is known. onUp: there is something to see.
+ * is known. onUp: there is something to see. prompt: a card that takes the game card's place on the sheet.
  */
-export default function SellioHome({ Page, createMap, game, places, you, canLocate = true, onLocate, onPlace, nearItems, shopItems, onShown, face, world, tabBar, canScan = true, onDirections, startIn = 'map', alone = false, language = 'en', land = null, onUp, api = null }) {
+export default function SellioHome({ Page, createMap, game, places, you, canLocate = true, onLocate, onPlace, nearItems, shopItems, onShown, face, world, tabBar, canScan = true, onDirections, startIn = 'map', alone = false, language = 'en', land = null, onUp, prompt = null, api = null }) {
   const { t } = useAppText('explore');
   const [was] = useState(() => (alone ? null : keptHome())); // how it was left
   const first = was?.view || startIn;
@@ -150,7 +150,9 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
     if (!mapUp) return;
     const before = stood.current; stood.current = you ? 'known' : 'unknown';
     if (settled.current && (before === null || before === stood.current)) return;
-    look(settled.current ? 2600 : 1500); settled.current = true;
+    // (a shop that is open keeps the view: from "See it on the map" in Settings, say)
+    if (!now.current.shopId) look(settled.current ? 2600 : 1500);
+    settled.current = true;
   }, [!you, mapUp]); // eslint-disable-line react-hooks/exhaustive-deps
   // (the shops came in after the map: it looks again, once, unless a hand is on it already)
   const touched = useRef(!!was), counted = useRef(false);
@@ -162,7 +164,9 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
     waiting.current = setTimeout(() => { if (lookingUntil.current > performance.now()) refit(); else if (now.current.at !== 'full') map.current?.setPadding(room()); }, Math.max(0, lookingUntil.current - performance.now()));
   }, [room]);
   useEffect(() => { if (at === 'mini') touched.current = true; if (mapUp && at !== 'full') refit(); return () => clearTimeout(waiting.current); }, [at, aside, mapUp, refit]);
-  useEffect(() => { if (!mapUp) return; map.current.choose(shop ? pins.find((p) => p.id === shop.id) || null : null); }, [shop?.id, mapUp]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (its card is measured before this runs, so the map goes to the middle of what the card leaves free, and nothing
+  // stops it on the way)
+  useEffect(() => { if (!mapUp) return; if (shop) lookingUntil.current = performance.now() + 810; map.current.choose(shop ? pins.find((p) => p.id === shop.id) || null : null); }, [shop?.id, mapUp]); // eslint-disable-line react-hooks/exhaustive-deps
   // (the shops a search found, when the map is asked for them)
   const framed = useRef('');
   useEffect(() => {
@@ -225,7 +229,8 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  if (api) api.current = { ...(api.current || {}), play, leaveGame, setAt, goHome, look };
+  const showShop = useCallback((id) => { setAt((a) => (a === 'full' ? 'half' : a)); setShopId(id); }, []);
+  if (api) api.current = { ...(api.current || {}), play, leaveGame, setAt, goHome, look, showShop };
 
   /* what goes on the sheet */
   const cover = at !== 'full';
@@ -235,10 +240,10 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
     <>
       <KindRow kind={kind} kinds={kinds} onKind={(k) => { onKind(k === kind ? 'all' : k); setShopId(null); }} />
       <ToolRow onScan={canScan ? onScan : null} />
-      {!later && <WorldCard picture={world.picture} line={world.line} onPlay={() => play()} onLater={() => setLater(true)} />}
+      {prompt || (!later && <WorldCard picture={world.picture} line={world.line} onPlay={() => play()} onLater={() => setLater(true)} />)}
       <NearRow title={abroad ? t('In {country}', { country: t(shown.country) }) : !you || !known ? t('Popular') : far ? t('Closest to you') : t('Near you')} items={nearItems} away={away} onAll={tall ? null : seeAll} tall={tall} />
     </>
-  ), [later, world, you, known, far, abroad, shown.country, nearItems, away, play, seeAll, canScan, onScan, t]);
+  ), [later, world, you, known, far, abroad, shown.country, nearItems, away, play, seeAll, canScan, onScan, prompt, t]);
   const front = useCallback(({ kind, onKind, kinds }) => <div className="hf">{near(kind, kinds, onKind)}</div>, [near]);
   const [side, setSide] = useState(null); // (the panel at the left has Explore's categories too)
   const frontAside = useCallback(({ kind, onKind, kinds }) => <Lift value={{ kind, onKind, kinds }} onValue={setSide} />, []);
@@ -292,7 +297,7 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
       {aside && cover && !playing && <div className="hm-ride">{riding}<Credit /></div>}
       {shop && cover && !playing && (
         <ShopCard shop={shop} items={shopItems(shop.id)} onClose={() => setShopId(null)} onDirections={() => onDirections?.(shop)} onWalk={shop.lot ? () => play({ shop_id: shop.id, shop_name: shop.name }) : null}
-          onHeight={(h) => { cardHeight.current = h; if (mapUp && now.current.at !== 'full') map.current?.setPadding(room()); }} />
+          onHeight={(h) => { cardHeight.current = h; if (!mapUp || now.current.at === 'full') return; if (lookingUntil.current > performance.now()) refit(); else map.current?.setPadding(room()); }} />
       )}
       <div ref={bar} className="hm-bar" onClickCapture={(event) => { if (event.target.closest?.('a')?.getAttribute('href') !== '/explore') return; /* (far down Explore it is the rocket, which goes back up first) */ if (at === 'full' && (noMap || window.scrollY > window.innerHeight * 0.75)) return; event.preventDefault(); event.stopPropagation(); goHome(); }}>{tabBar}</div>
     </div>

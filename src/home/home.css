@@ -112,6 +112,8 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 .hf-later{padding:0 13px;background:#f1eff6;color:#4b4461}
 .hf-play{display:inline-flex;align-items:center;gap:5px;padding:0 17px 0 13px;background:var(--g);color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(108,44,220,.32)}
 .hf-later:active,.hf-play:active{transform:scale(.95)}
+.hf-spot>i{flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(115deg,#f1f0f5 0 40%,#fff 40% 52%,#f1f0f5 52% 100%),#f1f0f5} /* (a seller's own pin) */
+.hf-spot>i img{width:38px;height:auto;margin-top:-2px;border-radius:0}
 .hf-near{margin:15px 0 4px}
 .hf-near header{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;padding:0 4px}
 .hf-near h2{font-size:15px;font-weight:700;color:#0f172a}
@@ -206,5 +208,6 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 @media (max-width:767px){.hm.aside .hm-top{display:none}}
 @media (min-width:900px){.hm:not(.aside) .hf-near .hf-cards{max-width:none}}
 @media (max-width:379px){.hm-shop-go svg{display:none}}
+@media (max-height:700px){.hf-spot small{display:none}} /* (as high as the game's card, for which half the screen is measured) */
 @media (max-width:374px){.hf-later{display:none}.hf-kind i{width:46px;height:46px}.hf-tool,.hf-kind{font-size:11.5px}}
 @media (prefers-reduced-motion:reduce){.hm *,.hm-page,.pw.in-app{animation-duration:.01ms!important;transition-duration:.01ms!important}}

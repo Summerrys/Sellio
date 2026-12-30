@@ -1,7 +1,8 @@
 // Sellio's website as it is live, opened by one of its admins: the real pages and files of sellio.sg and the real
-// map tiles, in a real Chrome. Only the database is a stand-in (verification/world-home/), which doesn't know shop
-// places unless PLACES=1, so nothing real is read or changed and nobody is signed in.
+// map tiles, in a real Chrome. Only the database is a stand-in (verification/world-home/), so nothing real is read or
+// changed and nobody is signed in.
 //   - an admin: the map of the streets round them, Explore from its search bar, the game;
+//   - a business puts itself on the map, by hand and with "I'm here now", and a home seller an area;
 //   - a home seller and a visitor: Explore as before, with nothing of the map.
 // This workspace can't reach sellio.sg, so it runs on GitHub: Actions → Map check → Run workflow. Its pictures go
 // into the log between BEGIN and END lines.
@@ -9,6 +10,7 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { PHONE, setUp, WHO_KEPT } from './world-home/site.mjs';
+import { sectorOf } from '../src/home/sectors.js';
 
 const SITE = 'https://sellio.sg', shots = process.argv[3] || null;
 if (shots) await mkdir(shots, { recursive: true });
@@ -17,7 +19,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const check = (ok, name, detail) => { if (ok) passed += 1; else failed += 1; console.log(`  ${ok ? 'PASS' : 'FAIL'} ${name}${ok || detail === undefined ? '' : `  -> ${JSON.stringify(detail).slice(0, 500)}`}`); };
 async function open(options, name) {
-  const d = await device({ view: { ...PHONE, deviceScaleFactor: 1.5 }, live: true, onMap: process.env.PLACES === '1', at: [103.7791, 1.43552], ...options }), { page } = d;
+  const d = await device({ view: { ...PHONE, deviceScaleFactor: 1.5 }, live: true, at: [103.7791, 1.43552], ...options }), { page } = d;
   d.until = (fn, arg, timeout = 60000) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => true, () => false);
   d.shot = async (what) => { const jpeg = await page.screenshot({ type: 'jpeg', quality: 62, ...(shots ? { path: path.join(shots, `${what}.jpg`) } : {}) }); if (process.env.CI) { console.log(`BEGIN PICTURE ${what}`); for (const line of jpeg.toString('base64').match(/.{1,3000}/g)) console.log(line); console.log('END PICTURE'); } };
   const t = Date.now(); await page.goto(`${SITE}/explore`, { waitUntil: 'commit' }); d.took = () => Date.now() - t; console.log(name);
@@ -35,6 +37,32 @@ await a.page.tap('[data-testid="home-search"]'); check(await a.until(() => docum
 await a.page.evaluate(() => document.activeElement.blur()); await sleep(300); await a.page.tap('[data-testid="explore-to-map"]'); check(await a.until(() => !!document.querySelector('.hm.at-half'), null, 8000), 'and "Map" comes back'); await sleep(1500);
 await a.page.tap('[data-testid="home-play"]'); check(await a.until(() => !!document.querySelector('.pw-hud') && !document.querySelector('.pw-loading'), null, 120000), 'Play opens the game'); await sleep(2500); await a.shot('live-game');
 check(a.errors.length === 0, 'without an error', a.errors.slice(0, 4)); await a.close();
+// "Where is your shop?" on the real streets: Block 102, Woodlands Street 13
+const BLOCK = [103.78121, 1.4361], ADMIN = { storage: { ...WHO_KEPT, 'sellio-world-coached': '1' }, world: { hero: 'kai' }, spot: {} };
+const pick = (d) => ({
+  ready: () => d.until(() => window.__pick && !window.__pick.map.isMoving() && window.__pick.map.areTilesLoaded() && !document.querySelector('.pp.moving'), null, 30000).then(() => sleep(1200)),
+  said: () => d.page.evaluate(() => ({ line: document.querySelector('[data-testid="place-line"]')?.innerText, words: document.querySelector('[data-testid="place-words"]')?.innerText || null, area: document.querySelector('[data-testid="place-area"]')?.innerText || null, save: !document.querySelector('[data-testid="place-save"]')?.disabled, zoom: +window.__pick.map.getZoom().toFixed(2), at: window.__pick.map.getCenter().toArray().map((v) => +v.toFixed(5)) })),
+});
+{
+  const d = await open({ who: 'merchant', at: BLOCK, leave: 'prompt', ...ADMIN }, "A business that isn't on the map"), p = pick(d);
+  check(await d.until(() => !!document.querySelector('.hm.map-up [data-testid="home-spot-add"]')), 'is asked for its place'); await sleep(3000); await d.page.tap('[data-testid="home-spot-add"]'); await p.ready(); const far = await p.said(); await d.shot('live-place-far');
+  check(!far.save && far.zoom < 14 && Math.hypot(far.at[0] - 103.787, far.at[1] - 1.437) < 0.001, 'the map opens over Woodlands, from the postal code in its address', far);
+  if (process.env.SECTORS === '1') { // (once, when src/home/sectors.js changes: what stands at each of its places)
+    console.log('BEGIN SECTORS');
+    for (let n = 1; n < 83; n += 1) {
+      const code = String(n).padStart(2, '0'), at = sectorOf(`Singapore ${code}0001`); if (!at) { console.log(`${code} none`); continue; }
+      await d.page.evaluate((c) => window.__pick.map.jumpTo({ center: c, zoom: 13 }), at); await d.until(() => window.__pick.map.areTilesLoaded(), null, 15000); await sleep(250);
+      console.log(`${code} ${await d.page.evaluate((c) => { const m = window.__pick.map, seen = new Map(); for (const layer of ['place', 'poi']) for (const f of m.querySourceFeatures('streets', { sourceLayer: layer })) { const g = f.geometry, q = g.type === 'MultiPoint' ? g.coordinates[0] : g.coordinates, name = f.properties['name:en'] || f.properties.name; if (!name || (layer === 'poi' && f.properties.class !== 'railway') || !/^(quarter|suburb|neighbourhood|railway|town|village)$/.test(f.properties.class)) continue; seen.set(name, { away: Math.round(Math.hypot((q[0] - c[0]) * 111290, (q[1] - c[1]) * 110574)), kind: f.properties.class }); } return [...seen].sort((x, y) => x[1].away - y[1].away).slice(0, 5).map(([name, v]) => `${name} ${v.kind[0]} ${v.away}m`).join(', '); }, at)}`);
+    }
+    console.log('END SECTORS');
+  }
+  await d.context.grantPermissions(['geolocation']); await d.page.tap('[data-testid="place-here"]'); await sleep(1800); await p.ready(); const here = await p.said(); await d.shot('live-place-door'); console.log(`  ${JSON.stringify(here)}`);
+  check(here.save && here.zoom === 17.6 && /Woodlands Street 13/.test(here.words || '') && Math.hypot(here.at[0] - BLOCK[0], here.at[1] - BLOCK[1]) < 0.00005, '"I’m here now" finds the block and its street', here);
+  await d.page.tap('[data-testid="place-save"]'); check(await d.until(() => /Sunny Side Bakes/.test(document.querySelector('[data-testid="home-shop"]')?.innerText || ''), null, 20000), 'saved, its pin and card show on Home'); await sleep(4000); await d.shot('live-place-saved'); check(d.errors.length === 0, 'without an error', d.errors.slice(0, 4)); await d.close();
+  const h = await open({ at: BLOCK, ...ADMIN }, "A home seller who isn't on the map"), q = pick(h); await h.until(() => !!document.querySelector('.hm.map-up [data-testid="home-spot-add"]')); await sleep(2500); await h.page.tap('[data-testid="home-spot-add"]'); await q.ready(); await h.page.tap('[data-testid="place-here"]'); await sleep(1800); await q.ready(); const area = await q.said(); await h.shot('live-place-area');
+  check(area.save && /never your address/.test(area.line) && !!area.area, 'shows an area, by its name', area); await h.page.tap('[data-testid="place-save"]'); await h.until(() => !!document.querySelector('[data-testid="home-shop"]'), null, 20000); const kept = h.state.asked.save_shop_place;
+  check(kept?.p_lng === 103.7825 && kept.p_lat === 1.4375 && !!kept.p_area, 'and only the middle of its square is sent', kept); await h.close();
+}
 for (const [name, options] of [['A home seller', { who: 'seller' }], ['A visitor', { who: null }]]) {
   const d = await open({ leave: 'prompt', ...options }, name);
   check(await d.until(() => document.querySelectorAll('[data-testid="item-card"]').length > 0), 'Explore'); await sleep(2500);

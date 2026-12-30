@@ -3254,7 +3254,28 @@ const shop = {
   "{on} of {total} extra permission on": "{on} dari {total} izin tambahan aktif",
   "{on} of {total} extra permissions on": "{on} dari {total} izin tambahan aktif",
   "Update Role": "Perbarui Peran",
-  staff
+  staff,
+  "Choose where your shop is on the map.": "Pilih lokasi toko Anda di peta.",
+  "{shop} is off the map": "{shop} sudah dihapus dari peta",
+  "Your place on Sellio’s map": "Lokasi Anda di peta Sellio",
+  "Shoppers near you see your shop when they open Sellio. Only your area shows, never your address.": "Pembeli di sekitar Anda melihat toko Anda saat membuka Sellio. Hanya area Anda yang tampil, bukan alamat Anda.",
+  "Shoppers near you see your shop when they open Sellio, with the way to your door.": "Pembeli di sekitar Anda melihat toko Anda saat membuka Sellio, lengkap dengan arah ke pintu toko Anda.",
+  "On the map: {area}": "Di peta: {area}",
+  "your area": "area Anda",
+  "your door": "pintu toko Anda",
+  "On the map by area. Set your door for directions.": "Di peta hanya menurut area. Atur pintu toko Anda agar pembeli mendapat petunjuk arah.",
+  "It shows once you have an item for sale.": "Toko tampil setelah ada produk yang dijual.",
+  "Move it": "Pindahkan",
+  "Choose your area": "Pilih area Anda",
+  "Set your place": "Atur lokasi Anda",
+  "See it on the map": "Lihat di peta",
+  "Take it off": "Hapus dari peta",
+  "Off the map. Your place is kept, so you can put it back.": "Tidak ada di peta. Lokasi Anda tersimpan, jadi Anda bisa menampilkannya lagi.",
+  "Put it back": "Tampilkan lagi",
+  "Choose another place": "Pilih lokasi lain",
+  "You can't change this shop's settings.": "Anda tidak bisa mengubah pengaturan toko ini.",
+  "Only the shop owner can change these settings.": "Hanya pemilik toko yang bisa mengubah pengaturan ini.",
+  "Couldn’t change your place on the map": "Lokasi Anda di peta tidak bisa diubah"
 };
 const All = "Semua";
 const Goods = "Barang";
@@ -4191,7 +4212,28 @@ const explore = {
   "Open until {time}": "Buka sampai {time}",
   "Open now": "Buka sekarang",
   "Closed now. Opens at {time}": "Sekarang tutup. Buka pukul {time}",
-  "Closed today": "Tutup hari ini"
+  "Closed today": "Tutup hari ini",
+  "Put your shop on the map": "Tampilkan toko Anda di peta",
+  "Only your area shows, never your address": "Hanya area Anda yang tampil, bukan alamat Anda",
+  "Shoppers near you can’t see it yet": "Pembeli di sekitar Anda belum bisa melihatnya",
+  "Which area do you sell from?": "Anda berjualan dari area mana?",
+  "Where is your shop?": "Di mana toko Anda?",
+  "Map: move it to where your shop is": "Peta: geser ke lokasi toko Anda",
+  "The map can’t load right now. Check your connection and try again.": "Peta belum bisa dimuat saat ini. Periksa koneksi Anda, lalu coba lagi.",
+  "This device can’t show the map.": "Perangkat ini tidak bisa menampilkan peta.",
+  "Shoppers see your pin in the middle of this area, never your address. You tell buyers where to collect.": "Pembeli melihat pin Anda di tengah area ini, bukan alamat Anda. Anda yang memberi tahu pembeli tempat mengambil pesanan.",
+  "Move the map until the pin is on your door.": "Geser peta sampai pin tepat di pintu toko Anda.",
+  "Tap your neighbourhood on the map to get closer.": "Ketuk lingkungan Anda di peta untuk memperbesar.",
+  "Tap where your shop is to get closer.": "Ketuk lokasi toko Anda untuk memperbesar.",
+  "Show this area": "Tampilkan area ini",
+  "Save this place": "Simpan lokasi ini",
+  "I’m here now": "Saya di sini sekarang",
+  "No. {number}, near {road}": "No. {number}, dekat {road}",
+  "Near {road}": "Dekat {road}",
+  "No. {number}": "No. {number}",
+  "{shop} is on the map": "{shop} sudah ada di peta",
+  "Loading the map": "Memuat peta",
+  "Couldn’t save your place": "Lokasi Anda tidak bisa disimpan"
 };
 const GROUPS = { signup, shop, explore };
 export {

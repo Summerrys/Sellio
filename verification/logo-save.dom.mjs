@@ -120,7 +120,7 @@ const mocks = {
 const routes = [
   [/lib\/supabaseClient$/, 'supabase'], [/lib\/imageShrink$/, 'shrink'], [/^sonner$/, 'toast'],
   [/components\/tenant\/TenantContext$/, 'tenant'], [/lib\/AppRefreshContext$/, 'refresh'], [/lib\/useBackToClose$/, 'back'],
-  [/settings\/PrinterSettings$|ui-custom\/AddressMap$/, 'nothing'],
+  [/settings\/PrinterSettings$|settings\/MapPlaceSetting$|ui-custom\/AddressMap$/, 'nothing'],
 ];
 const plugin = { name: 'logo-fixtures', setup(builder) {
   for (const [filter, key] of routes) builder.onResolve({ filter }, () => ({ path: key, namespace: 'mock' }));

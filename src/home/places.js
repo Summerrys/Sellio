@@ -21,10 +21,15 @@ async function ask(name, args) {
 
 const COPY = 'home:places', FRESH_MS = 5 * 60 * 1000;
 let last = null; // { rows, at }
+const waiting = new Set();
+/** A shop has just set, moved or removed its place: ask again. */
+export function placesChanged() { last = null; for (const again of waiting) again(); }
 
 /** The shops with a place, as the database gives them (the last answer at once, then a new one). */
 export function usePlaceRows() {
   const [rows, setRows] = useState(() => last?.rows ?? loadSnapshot(COPY)?.data ?? null);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => { const again = () => setTurn((n) => n + 1); waiting.add(again); return () => { waiting.delete(again); }; }, []);
   useEffect(() => {
     if (last && Date.now() - last.at < FRESH_MS) return undefined;
     let gone = false;
@@ -35,7 +40,7 @@ export function usePlaceRows() {
       if (!gone) setRows(list);
     }).catch((error) => { console.warn('The shops on the map failed:', error?.message || error); if (!gone) setRows((was) => was || []); });
     return () => { gone = true; };
-  }, []);
+  }, [turn]);
   return rows;
 }
 
@@ -51,7 +56,7 @@ export function toPlace(row, you, t) {
   };
 }
 
-const LIMIT = 14;
+const LIMIT = 14, ASK = 40, EACH = 4; // (how many the row has; how many it chooses from; how many of one shop before the others have had their turn)
 const lists = new Map(); // the last lists, for coming back: key -> { rows, at }
 /** What is for sale near them in a category and a country: null while it loads. */
 export function useNearItems({ kind, country, pending, you, places }) {
@@ -65,10 +70,10 @@ export function useNearItems({ kind, country, pending, you, places }) {
     let gone = false;
     (async () => {
       const where = country ? { p_country: country } : {}, what = kind === 'all' ? {} : { p_kind: kind };
-      let rows = lat === null ? null : await ask('explore_near', { p_lat: lat, p_lng: lng, ...what, ...where, p_limit: LIMIT });
+      let rows = lat === null ? null : await ask('explore_near', { p_lat: lat, p_lng: lng, ...what, ...where, p_limit: ASK });
       if (!rows) {
         const supabase = await getSupabase();
-        const { data, error } = await supabase.rpc('explore_search', { p_sort: 'best', ...what, ...where, p_limit: 40 });
+        const { data, error } = await supabase.rpc('explore_search', { p_sort: 'best', ...what, ...where, p_limit: ASK });
         if (error) throw error;
         rows = data || [];
       }
@@ -83,7 +88,7 @@ export function useNearItems({ kind, country, pending, you, places }) {
     if (!list.rows) return null;
     // nearest first where the shop's place is known, and no shop fills the row
     const by = new Map((places || []).map((s) => [s.id, s.metres])), seen = {};
-    return list.rows.map((row, i) => { const n = (seen[row.shop_id] = (seen[row.shop_id] || 0) + 1), away = by.get(row.shop_id); return { row, score: (away ?? 1e8 + i * 1000) + (n - 1) * 420 }; })
+    return list.rows.map((row, i) => { const n = (seen[row.shop_id] = (seen[row.shop_id] || 0) + 1), away = by.get(row.shop_id); return { row, score: (away ?? 1e8 + i * 1000) + (n - 1) * 420 + (n > EACH ? 2e8 : 0) }; })
       .sort((a, b) => a.score - b.score).slice(0, LIMIT).map((x) => x.row);
   }, [list.rows, places]);
 }

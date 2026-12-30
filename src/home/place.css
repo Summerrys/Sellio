@@ -1,0 +1,56 @@
+/* "Where is your shop?" (src/home/PlacePicker.jsx), in Home's own look (home.css, which may load after this) */
+html.pp-open,html.pp-open body{overflow:hidden;overscroll-behavior:none}
+html.pp-open [data-install-banner]{display:none!important} /* (it would cover the way out) */
+.pp{position:fixed;inset:0;z-index:70;overflow:hidden;outline:none;animation:hm-in .2s ease-out both}
+.pp .hm-map{inset:0}
+.pp-wait{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(243,244,247,.82);color:#7c3aed}
+.pp-head{position:absolute;inset:0 0 auto;z-index:39;display:flex;align-items:center;gap:9px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px;pointer-events:none}
+.pp-head button{pointer-events:auto}
+.pp-round{flex:none;width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:50%;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(23,19,39,.1),0 4px 14px rgba(23,19,39,.13)}
+.pp-head h1{min-width:0;padding:0 16px;height:42px;line-height:42px;border-radius:99px;background:#fff;font-size:15.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(23,19,39,.1),0 4px 14px rgba(23,19,39,.13)}
+.pp-pin{position:absolute;z-index:1;width:0;height:0;pointer-events:none;transition:opacity .2s}
+.pp-pin img{position:absolute;left:0;top:0;max-width:none;transform:translate(-50%,calc(-100% + 4px));transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+.pp-pin i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:rgba(23,19,39,.42);box-shadow:0 0 0 3px rgba(23,19,39,.12);transform:scale(.6);transition:transform .2s}
+.pp.moving .pp-pin img{transform:translate(-50%,calc(-100% - 12px))}
+.pp.moving .pp-pin i{transform:none}
+.pp.far .pp-pin{opacity:0}
+.pp .pp-card{bottom:0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.pp .pp-card .hm-shop-top{padding-right:0;align-items:center}
+.pp .hm-shop p.pp-where{gap:6px;flex-wrap:nowrap;margin-top:13px;font-size:15px;font-weight:600;color:var(--ink);transition:opacity .15s}
+.pp-where svg{flex:none;color:#7c3aed}
+.pp.moving .pp-where{opacity:.35}
+.pp .hm-shop p.pp-line{margin-top:13px;font-size:13.5px;line-height:1.4}
+.pp .hm-shop p.pp-where+p{margin-top:4px}
+.pp .hm-shop p.pp-note{margin-top:13px;padding:9px 12px;border-radius:12px;background:#fff4e8;color:#8a3a06;font-size:13px;line-height:1.4}
+.pp .hm-shop-go button:disabled{opacity:.5;cursor:default}
+.pp-credit{z-index:1}
+.pp-spin{animation:sellio-spin 1s linear infinite}
+@media (max-width:359px){.pp-head h1{padding:0 13px;font-size:14px}}
+@media (min-width:900px){
+  .pp-head{inset:0 auto auto 0;width:424px;padding:20px 0 0 20px}
+  .pp .pp-card{left:20px;right:auto;top:auto;bottom:20px;width:404px;margin:0;border-radius:24px;box-shadow:0 2px 6px rgba(23,19,39,.07),0 18px 50px rgba(23,19,39,.22)}
+  .pp-credit{left:auto!important;right:14px;bottom:10px!important}
+}
+@media (max-height:460px) and (min-width:640px) and (max-width:899px){
+  .pp-head{width:352px}
+  .pp .pp-card{left:auto;right:12px;bottom:12px;width:340px;margin:0;border-radius:22px;padding:12px 14px}
+  .pp-credit{bottom:10px!important}
+}
+
+/* its line in Settings (components/settings/MapPlaceSetting.jsx) */
+.ps+[data-testid="selling-settings"]{margin-top:12px}
+.ps{border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:16px;display:grid;gap:12px}
+.ps-top{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.ps-top>i{flex:none;width:36px;height:36px;border-radius:8px;background:#f1f5f9;color:#475569;display:grid;place-items:center}
+.ps-top>div{min-width:0}
+.ps-top b{display:block;font-size:14px;line-height:20px;font-weight:600;color:#0f172a}
+.ps-top small{display:block;font-size:12px;line-height:16px;color:#64748b}
+.ps-on{display:flex;align-items:center;gap:7px;padding:10px 12px;border-radius:10px;background:#f8fafc;font-size:13.5px;line-height:1.35;font-weight:500;color:#0f172a}
+.ps-on::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#16a34a}
+.ps-on.wait::before{background:#f59e0b}
+.ps-on.off::before{background:#94a3b8}
+.ps-go{display:flex;flex-wrap:wrap;gap:8px}
+.ps-go button,.ps-go a{height:38px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;font-size:13.5px;font-weight:500;cursor:pointer;text-decoration:none}
+.ps-go button:disabled{opacity:.5;cursor:default}
+.ps-go .ps-main{border:0;color:#fff;background:var(--color-primary-gradient,linear-gradient(135deg,#3b82f6 0%,#9333ea 100%))}
+.ps-go .ps-off{border-color:transparent;color:#b42318}

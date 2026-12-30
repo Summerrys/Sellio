@@ -74,7 +74,7 @@ const mocks = {
 const routes = [
   [/lib\/supabaseClient$/, 'supabase'], [/lib\/imageShrink$/, 'shrink'], [/^sonner$/, 'toast'],
   [/components\/tenant\/TenantContext$/, 'tenant'], [/lib\/AppRefreshContext$/, 'refresh'], [/lib\/useBackToClose$/, 'back'],
-  [/settings\/PrinterSettings$|ui-custom\/AddressMap$/, 'nothing'],
+  [/settings\/PrinterSettings$|settings\/MapPlaceSetting$|ui-custom\/AddressMap$/, 'nothing'],
 ];
 // The dictionaries are the modules' own; the test reads them as they are.
 const SHOWN = {

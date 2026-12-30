@@ -3,10 +3,11 @@
 // and a place, and says what was tapped.
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { groupPin, parkPin, shopPin, stationPin, trainPin } from './pins';
+import { mapPicture } from './pins';
 import { EMPTY, homeStyle, TINT } from './mapStyle';
 import { plant } from './trees';
 import { metres } from './geo';
+import { areaName } from './names';
 import { parkMap, takeMap } from './keep';
 
 export const PITCH = 57, BEARING = 18;
@@ -48,8 +49,7 @@ export function createHomeMap(host, { you = null, heading = null, country = null
 
   /* the pictures: each is drawn when the map first needs it */
   map.setMissingStyleImageResolver((id) => {
-    const [, type, icon, up] = id.match(/^pin-(merchant|home)-([a-z]+)(-on)?$/) || [];
-    const made = id === 'room' ? { image: { width: 48, height: 48, data: new Uint8Array(48 * 48 * 4) }, ratio: 1 } : id === 'park' ? parkPin() : id === 'group' ? groupPin(['#3b82f6', '#9333ea']) : id === 'train' ? trainPin() : id.startsWith('mrt-') ? stationPin(id.slice(4).split('-')) : type ? shopPin(icon, TINT[type], !!up) : null;
+    const made = mapPicture(id, TINT);
     if (made && !map.hasImage(id)) map.addImage(id, made.image, { pixelRatio: made.ratio });
   });
 
@@ -146,11 +146,8 @@ export function createHomeMap(host, { you = null, heading = null, country = null
       } catch (e) { console.warn('The map has no trees:', e); }
     }
     if (here && on.onPlace && !(named && metres(named, here) < 400) && zoomNow >= 13.5) {
-      // the quarter or town they are in; failing that, whatever small place is near, then the city
-      const RANK = [{ quarter: 1, suburb: 1.6, village: 1, town: 1.8 }, { neighbourhood: 1, hamlet: 1, isolated_dwelling: 1 }, { borough: 1, city: 1 }], REACH = [4500, 3000, 40000];
-      const around = shapes('place', ['match', ['get', 'class'], RANK.flatMap((r) => Object.keys(r)), true, false]).map((f) => ({ name: f.properties[`name:${language === 'zh' ? 'zh-Hans' : language}`] || f.properties[`name:${language}`] || f.properties['name:en'] || f.properties.name, kind: f.properties.class, away: metres(here, f.geometry.type === 'MultiPoint' ? f.geometry.coordinates[0] : f.geometry.coordinates) })).filter((p) => p.name);
-      const best = RANK.map((r, i) => around.filter((p) => r[p.kind] && p.away * r[p.kind] < REACH[i]).sort((a, b) => a.away * r[a.kind] - b.away * r[b.kind])[0]).find(Boolean);
-      if (best) { named = here; on.onPlace(best.name); }
+      const name = areaName(map, here, language);
+      if (name) { named = here; on.onPlace(name); }
     }
   };
   map.on('idle', settle);
@@ -175,7 +172,7 @@ export function createHomeMap(host, { you = null, heading = null, country = null
     get ready() { return ready; },
     setShops(next) { list = next; spread(); draw(); },
     /** The chosen shop: a bigger pin, and the view comes to it. */
-    choose(shop, { move = true } = {}) { chosen = shop; const at = shop?.at && spotOf(shop); if (at && move) go({ center: at, zoom: Math.max(map.getZoom(), 16.6), pitch: PITCH, bearing: map.getBearing() }, { duration: 750 }); else draw(); },
+    choose(shop, { move = true } = {}) { chosen = shop; const at = shop?.at && spotOf(shop); if (at && move) go({ center: at, zoom: Math.max(map.getZoom(), 16.6), pitch: PITCH, bearing: map.getBearing() }, { padding: { ...pad }, duration: 750 }); else draw(); },
     /** What the page covers from now on; the next move takes it into account. */
     cover(next) { Object.assign(pad, next); },
     setPadding(next, duration = 320) { Object.assign(pad, next); if (duration) ease({ padding: { ...pad }, duration }); else map.setPadding({ ...pad }); },

@@ -30,6 +30,7 @@ import PricingModal from '../components/subscription/PricingModal';
 import { useAppRefreshHandler, useAppReloadGuard } from '@/lib/AppRefreshContext';
 import useSettingsDraft from '@/hooks/useSettingsDraft';
 import SellingSettingsForm from '../components/shop/SellingSettingsForm';
+import MapPlaceSetting from '../components/settings/MapPlaceSetting';
 import { currencyPrefix } from '@/lib/money';
 import { paymentQrName } from '@/lib/countries';
 import { useAppText } from '@/lib/appText';
@@ -347,6 +348,7 @@ function TenantSettingsContent() {
         )}
         {settingsTab === 'selling' && showSellingTab && (
           <div className="max-w-2xl mx-auto">
+            <MapPlaceSetting tenant={tenant} />
             <SellingSettingsForm tenantId={tenantId} currencySymbol={currencyPrefix(tenant?.currency)} country={tenant?.country || ''} />
           </div>
         )}

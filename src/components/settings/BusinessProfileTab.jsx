@@ -22,6 +22,7 @@ import ImageEditModal from '@/components/onboarding/ImageEditModal';
 import { INDUSTRY_OPTIONS, normalizeIndustry } from '@/lib/industry';
 import { cn } from '@/lib/utils';
 import AddressMap from '@/components/ui-custom/AddressMap';
+import MapPlaceSetting from '@/components/settings/MapPlaceSetting';
 import { COUNTRIES, countryNamed, countryForCurrency, taxNameFor } from '@/lib/countries';
 import { useAppText, N_ } from '@/lib/appText';
 
@@ -542,6 +543,7 @@ export default function BusinessProfileTab({ tenant, tenantId, refreshVersion = 
             hint={t('Shown on your store page. Check the pin; wrong spot? Add the postal code.')}
             testId="business-address-map"
           />
+          <MapPlaceSetting tenant={tenant} canEdit={canEditSettings} />
           </div>
         )}
       </Card>

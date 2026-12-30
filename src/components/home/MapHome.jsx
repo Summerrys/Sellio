@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { getSupabase } from '@/lib/supabaseClient';
@@ -9,11 +9,17 @@ import { holdLaunch, launchOver } from '@/lib/appLaunch';
 import { keptDetectedCountry, loadExploreCountry } from '@/lib/exploreSearch';
 import { directionsLink, openOutside } from '@/lib/nativeApp';
 import { useWhereabouts } from '@/lib/whereabouts';
+import { placePutOff, putOffPlace, shopOnMap, useShopPlace } from '@/lib/shopPlace';
+import { useTenant } from '@/components/tenant/TenantContext';
+import ShopPlacePicker from '@/components/home/ShopPlacePicker';
 import ExploreTabBar from '@/components/explore/ExploreTabBar';
 import SellioHome from '@/home/SellioHome';
 import { openHomeMap, setMapWorker } from '@/home/HomeMap';
 import { countryAt } from '@/home/geo';
 import { toPlace, useNearItems, usePlaceRows } from '@/home/places';
+import { PlacePrompt } from '@/home/HomeFront';
+import { TINT } from '@/home/mapStyle';
+import { pinPicture } from '@/home/pins';
 import kai from '@/home/pictures/hero-kai.webp';
 import mei from '@/home/pictures/hero-mei.webp';
 import leo from '@/home/pictures/hero-leo.webp';
@@ -105,12 +111,34 @@ export default function MapHome({ Page, game: gameOnly = false }) {
   const api = useRef({});
   useEffect(() => { if (navigator.webdriver) window.__sellioHome = api; }, []);
 
+  /* their own shop: a card until it is on the map, then its pin (also from "See it on the map" in Settings) */
+  const { tenant } = useTenant();
+  const { place, save } = useShopPlace(gameOnly ? null : tenant?.id);
+  const [picking, setPicking] = useState(false), [notNow, setNotNow] = useState(null); // (notNow: the shop put off just now)
+  const mine = useMemo(() => (tenant && place ? shopOnMap(tenant, place) : null), [tenant?.id, tenant?.name, tenant?.logo_url, tenant?.seller_type, tenant?.industry, place]); // eslint-disable-line react-hooks/exhaustive-deps
+  const asks = !!mine && !place.set && !place.off && place.on_sale && notNow !== mine.id && !placePutOff(mine.id);
+  const prompt = useMemo(() => (asks ? <PlacePrompt pin={pinPicture(mine.icon, TINT[mine.type]).src} home={mine.type === 'home'} onAdd={() => setPicking(true)} onLater={() => { putOffPlace(mine.id); setNotNow(mine.id); }} /> : null), [asks, mine]);
+  const { state: from } = useLocation(), showing = useRef(null);
+  useEffect(() => { if (from?.shop) { showing.current = from.shop; navigate('/explore', { replace: true }); } }, [from, navigate]);
+  useEffect(() => {
+    const id = showing.current; if (!id || !places.some((p) => p.id === id)) return undefined;
+    // (the sheet and the map settle first)
+    const wait = setTimeout(() => { showing.current = null; api.current.showShop?.(id); }, 350);
+    return () => clearTimeout(wait);
+  }, [places, from]);
+
   const onDirections = useCallback((shop) => openOutside(directionsLink(shop)), []);
   const canScan = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
   if (no3d) return <Page />;
   return (
+    <>
     <SellioHome Page={Page} createMap={openHomeMap} game={game} places={places} you={you} canLocate={can} onLocate={onLocate} onPlace={setPlaceName} nearItems={nearItems} shopItems={shopItems} onShown={setShown}
-      face={hero ? FACES[hero] || null : null} world={world} tabBar={<ExploreTabBar active="home" />} canScan={canScan} onDirections={onDirections} startIn={startIn} alone={gameOnly} language={language} land={land} onUp={onUp} api={api} />
+      face={hero ? FACES[hero] || null : null} world={world} tabBar={<ExploreTabBar active="home" />} canScan={canScan} onDirections={onDirections} startIn={startIn} alone={gameOnly} language={language} land={land} onUp={onUp} prompt={prompt} api={api} />
+    {picking && mine && (
+      <ShopPlacePicker shop={mine} place={place} address={mine.type === 'home' ? '' : tenant.address} country={tenant.country} save={save} onClose={() => setPicking(false)}
+        onSaved={() => { showing.current = mine.id; setPicking(false); toast.success(t('{shop} is on the map', { shop: mine.name })); }} />
+    )}
+    </>
   );
 }
 

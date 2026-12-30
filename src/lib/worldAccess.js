@@ -28,3 +28,15 @@ export function useWorldHome() {
   const admin = useSellioAdmin(appUser);
   return !!appUser && (WORLD_FOR_EVERYONE || admin === true);
 }
+
+// Sellers saying where their shop is, for that map: a card on Home (components/home/MapHome.jsx) and a line in
+// Settings (components/settings/MapPlaceSetting.jsx). Alvin, 30 Dec 2026: admins first; then every seller, before
+// shoppers get the map, so that it isn't empty when they do. To open it to every seller, set this to true.
+// tenant: the shop on screen. Kopi's Yard, Alvin's own business for trying things, has a login that isn't an admin's.
+export const PLACES_FOR_SELLERS = false;
+const PLACES_FIRST = /^kopi-s-yard(-\d+)?$/;
+export function useShopPlacesOpen(tenant) {
+  const { appUser } = useAppUser() || {};
+  const admin = useSellioAdmin(appUser);
+  return !!appUser && (WORLD_FOR_EVERYONE || PLACES_FOR_SELLERS || admin === true || PLACES_FIRST.test(tenant?.slug || ''));
+}

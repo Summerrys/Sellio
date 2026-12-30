@@ -624,7 +624,7 @@ try {
         [/TenantContext$/, 'tenant'],
         [/(RequirePermission|PermissionGate)$/, 'gate'],
         [/useProductTour$/, 'tour'],
-        [/(ThemeSelector|TourGuide|PricingModal|PrinterSettings|UserManagement)$/, 'empty'],
+        [/(ThemeSelector|TourGuide|PricingModal|PrinterSettings|MapPlaceSetting|UserManagement)$/, 'empty'],
       ];
       for (const [filter, name] of patterns) builder.onResolve({ filter }, () => ({ path: name, namespace: 'settings-fixture' }));
       builder.onResolve({ filter: /^@tanstack\/react-query$/, namespace: 'settings-fixture' }, args => ({ path: args.path, external: true }));

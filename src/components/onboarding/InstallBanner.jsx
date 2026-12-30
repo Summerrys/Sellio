@@ -112,7 +112,7 @@ export default function InstallBanner({ open, kind = 'install', onClose }) {
   };
 
   return (
-    <div style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 10px)', left: 0, right: 0, zIndex: 500, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+    <div data-install-banner style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 10px)', left: 0, right: 0, zIndex: 500, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
       <style>{`
         @keyframes sellioInstallIn { from { transform: translateY(-130%); opacity: 0; } to { transform: none; opacity: 1; } }
         @media (prefers-reduced-motion: reduce) { [data-sellio-install-banner] { animation: none !important; transition: none !important; } }

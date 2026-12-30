@@ -20,6 +20,16 @@ export async function locationPermission() {
 const KEEP_MS = 15 * 60 * 1000;
 let last = null; // { you, time }: back on Home, the map is at the same place at once
 const recent = () => (last && Date.now() - last.time < KEEP_MS ? last.you : null);
+/** Where they were a moment ago, if this visit has looked: [lng, lat] or null. */
+export const lastSeen = () => recent()?.at || null;
+/** Where this phone is now, once, as exactly as it can tell: { at: [lng, lat], within (metres) }. Fails with a code of 1 when it isn't allowed. */
+export const hereNow = () => new Promise((done, failed) => {
+  const found = (p) => done({ at: [p.coords.longitude, p.coords.latitude], within: p.coords.accuracy || 0 });
+  // (indoors the exact answer may not come; the nearest masts and Wi-Fi then do)
+  navigator.geolocation.getCurrentPosition(found, (error) => {
+    if (error?.code === 1) failed(error); else navigator.geolocation.getCurrentPosition(found, failed, { enableHighAccuracy: false, timeout: 6000, maximumAge: 5 * 60 * 1000 });
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+});
 const metresApart = (a, b) => { const k = Math.PI / 180, x = (b[0] - a[0]) * k * Math.cos(((a[1] + b[1]) / 2) * k), y = (b[1] - a[1]) * k; return Math.hypot(x, y) * 6371008; };
 
 /**

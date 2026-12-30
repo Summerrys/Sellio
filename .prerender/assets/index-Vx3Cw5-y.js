@@ -3254,7 +3254,28 @@ const shop = {
   "{on} of {total} extra permission on": "已开启 {on}/{total} 项额外权限",
   "{on} of {total} extra permissions on": "已开启 {on}/{total} 项额外权限",
   "Update Role": "更新角色",
-  staff
+  staff,
+  "Choose where your shop is on the map.": "请在地图上选择您店铺的位置。",
+  "{shop} is off the map": "{shop} 已从地图上移除",
+  "Your place on Sellio’s map": "您在 Sellio 地图上的位置",
+  "Shoppers near you see your shop when they open Sellio. Only your area shows, never your address.": "附近的买家打开 Sellio 就能看到您的店铺。只显示您所在的区域，绝不显示地址。",
+  "Shoppers near you see your shop when they open Sellio, with the way to your door.": "附近的买家打开 Sellio 就能看到您的店铺，以及到店路线。",
+  "On the map: {area}": "已在地图上：{area}",
+  "your area": "您所在的区域",
+  "your door": "您的店门",
+  "On the map by area. Set your door for directions.": "目前只显示区域。设置店门位置后，买家就能看到路线。",
+  "It shows once you have an item for sale.": "有商品在售后才会显示。",
+  "Move it": "更改位置",
+  "Choose your area": "选择您的区域",
+  "Set your place": "设置您的位置",
+  "See it on the map": "在地图上查看",
+  "Take it off": "从地图上移除",
+  "Off the map. Your place is kept, so you can put it back.": "不在地图上。您的位置已保留，随时可以放回地图。",
+  "Put it back": "放回地图",
+  "Choose another place": "选择其他位置",
+  "You can't change this shop's settings.": "您无法更改这家店铺的设置。",
+  "Only the shop owner can change these settings.": "只有店主可以更改这些设置。",
+  "Couldn’t change your place on the map": "无法更改您在地图上的位置"
 };
 const All = "全部";
 const Goods = "商品";
@@ -4191,7 +4212,28 @@ const explore = {
   "Open until {time}": "营业至 {time}",
   "Open now": "营业中",
   "Closed now. Opens at {time}": "已打烊，{time} 开始营业",
-  "Closed today": "今日休息"
+  "Closed today": "今日休息",
+  "Put your shop on the map": "把您的店铺放到地图上",
+  "Only your area shows, never your address": "只显示您所在的区域，绝不显示地址",
+  "Shoppers near you can’t see it yet": "附近的买家还看不到它",
+  "Which area do you sell from?": "您在哪个区域经营？",
+  "Where is your shop?": "您的店铺在哪里？",
+  "Map: move it to where your shop is": "地图：移到您店铺的位置",
+  "The map can’t load right now. Check your connection and try again.": "暂时无法加载地图。请检查网络后重试。",
+  "This device can’t show the map.": "这台设备无法显示地图。",
+  "Shoppers see your pin in the middle of this area, never your address. You tell buyers where to collect.": "买家看到的图钉在这个区域的中央，看不到您的地址。自取地点由您告诉买家。",
+  "Move the map until the pin is on your door.": "移动地图，直到图钉对准您的店门。",
+  "Tap your neighbourhood on the map to get closer.": "在地图上点按您所在的社区，即可放大。",
+  "Tap where your shop is to get closer.": "点按您店铺所在的位置，即可放大。",
+  "Show this area": "显示这个区域",
+  "Save this place": "保存这个位置",
+  "I’m here now": "我现在就在这里",
+  "No. {number}, near {road}": "{number} 号，{road} 附近",
+  "Near {road}": "{road} 附近",
+  "No. {number}": "{number} 号",
+  "{shop} is on the map": "{shop} 已显示在地图上",
+  "Loading the map": "正在加载地图",
+  "Couldn’t save your place": "无法保存您的位置"
 };
 const GROUPS = { signup, shop, explore };
 export {

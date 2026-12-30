@@ -57,6 +57,20 @@ export function WorldCard({ picture, line, onPlay, onLater }) {
   );
 }
 
+// For a seller whose shop isn't on the map yet: in the game card's place, until they add it or put it off. pin: a
+// picture of theirs.
+export function PlacePrompt({ pin, home, onAdd, onLater }) {
+  const { t } = useAppText('explore');
+  return (
+    <section className="hf-world hf-spot" aria-label={t('Put your shop on the map')} data-testid="home-spot">
+      <i aria-hidden="true"><img src={pin} alt="" draggable="false" /></i>
+      <div><b>{t('Put your shop on the map')}</b><small>{home ? t('Only your area shows, never your address') : t('Shoppers near you can’t see it yet')}</small></div>
+      <button type="button" className="hf-later" onClick={onLater}>{t('Later')}</button>
+      <button type="button" className="hf-play" onClick={onAdd} data-testid="home-spot-add"><MapPin size={15} strokeWidth={2.4} aria-hidden="true" />{t('Add')}</button>
+    </section>
+  );
+}
+
 // items: null while they load.
 export function NearRow({ title, items, away, onAll, tall = false }) {
   const { t } = useAppText('explore');

@@ -50,6 +50,12 @@ export function shopPin(icon, [from, to], chosen = false) {
   c.strokeStyle = '#fff'; strokeIcon(c, icon, x, y, chosen ? 24 : 16.5, 2.1);
   return picture(el);
 }
+/** The chosen pin as a picture for the page: { src, width, height }. */
+export function pinPicture(icon, colours) {
+  const { image } = shopPin(icon, colours, true), el = document.createElement('canvas');
+  el.width = image.width; el.height = image.height; el.getContext('2d').putImageData(image, 0, 0);
+  return { src: el.toDataURL(), width: el.width / RATIO, height: el.height / RATIO };
+}
 export function groupPin([from, to]) {
   const [el, c] = canvas(52, 52); c.shadowColor = 'rgba(30,18,56,.3)'; c.shadowBlur = 5 * RATIO; c.shadowOffsetY = 1.5 * RATIO;
   c.fillStyle = '#fff'; c.beginPath(); c.arc(26, 26, 20, 0, 7); c.fill(); c.shadowColor = 'transparent';
@@ -73,4 +79,13 @@ export function trainPin() {
   const [el, c] = canvas(26, 26); c.shadowColor = 'rgba(30,18,56,.26)'; c.shadowBlur = 3 * RATIO; c.shadowOffsetY = RATIO; c.fillStyle = '#fff'; c.beginPath(); c.arc(13, 13, 10, 0, 7); c.fill(); c.shadowColor = 'transparent';
   c.fillStyle = '#4b4a7a'; c.beginPath(); c.arc(13, 13, 8.4, 0, 7); c.fill(); c.strokeStyle = '#fff'; strokeIcon(c, 'train', 13, 13, 11, 2.4);
   return picture(el);
+}
+
+/** The picture the map asks for by this name (mapStyle.js), or null when it has none. tint: TINT there. */
+export function mapPicture(id, tint) {
+  const [, type, icon, up] = id.match(/^pin-(merchant|home)-([a-z]+)(-on)?$/) || [];
+  if (type) return shopPin(icon, tint[type], !!up);
+  if (id.startsWith('mrt-')) return stationPin(id.slice(4).split('-'));
+  if (id === 'room') return { image: { width: 48, height: 48, data: new Uint8Array(48 * 48 * 4) }, ratio: 1 };
+  return { park: parkPin, train: trainPin, group: () => groupPin(['#3b82f6', '#9333ea']) }[id]?.() || null;
 }
