@@ -54,6 +54,13 @@ jobs:
         env:
           CHANGE: ${{ inputs.change }}
         run: base64 -d <<< "$CHANGE" | gunzip | git apply --whitespace=nowarn && git status --short
+      # (an Android phone's letters, and Chinese ones, for its pictures)
+      - name: Letters
+        if: ${{ inputs.what == 'pins' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-roboto fonts-noto-cjk > /dev/null
+          mkdir -p ~/.config/fontconfig && printf '%s' '<?xml version="1.0"?><fontconfig><alias binding="same"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias><alias binding="same"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-match system-ui
       - run: npm run build
         if: ${{ inputs.what == 'pins' }}
       - run: node verification/map-pins.browser.mjs /tmp/sellio-verification
