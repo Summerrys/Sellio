@@ -21,7 +21,7 @@ export async function setUp(app, deps) {
   await build({ entryPoints: [path.join(app, 'verification/world-home/server.js')], bundle: true, format: 'esm', platform: 'node', outfile: out, alias: { '@': path.join(app, 'src') }, logLevel: 'error' });
   const { createStandIn } = await import(pathToFileURL(out).href);
   const { default: worker } = await import(pathToFileURL(path.join(app, 'public/_worker.js')).href);
-  const routes = JSON.parse(await readFile(path.join(app, 'dist/_routes.json'), 'utf8'));
+  const routes = JSON.parse(await readFile(path.join(app, 'dist/_routes.json'), 'utf8').catch(() => '{"exclude":[]}')); // (not needed for the live site)
   const leftToPages = (p) => routes.exclude.some((rule) => (rule.endsWith('/*') ? p.startsWith(rule.slice(0, -1)) : p === rule));
   async function distFile(pathname) {
     const file = { '/': 'index.html', '/store': 'store.html', '/explore': 'explore.html', '/app': 'app.html', '/privacy/': 'privacy/index.html', '/terms/': 'terms/index.html' }[pathname] || decodeURIComponent(pathname.slice(1));
@@ -35,8 +35,9 @@ export async function setUp(app, deps) {
   // One phone or computer. who: null (nobody signed in), 'admin' or 'seller' (a home seller who isn't
   // one of Sellio's admins). Its database remembers what is done, from page to page. at: where the phone
   // is ([lng, lat]) and whether it may be asked ('granted' | 'prompt' | 'denied'); streets: whether the map's
-  // tiles can be had; onMap: whether the database knows places yet (explore_places, explore_near).
-  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true }) {
+  // tiles can be had; onMap: whether the database knows places yet (explore_places, explore_near). live: sellio.sg
+  // itself and the real tiles, with only the database a stand-in (verification/map-live.browser.mjs).
+  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, live = false }) {
     const signedIn = !!who;
     const game = createStandIn({ signedIn, latency: 40, ...world });
     const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'someone@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
@@ -98,6 +99,7 @@ export async function setUp(app, deps) {
         const [status, data] = await database(url, request.postData());
         return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(data) });
       }
+      if (live && url.pathname !== '/api/country' && (url.hostname === 'sellio.sg' || url.hostname === 'tiles.openfreemap.org' || /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))) return route.continue();
       if (url.hostname === 'cdn.example.com') return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PIXEL });
       if (url.hostname === 'tiles.openfreemap.org') { state.tiles = (state.tiles || 0) + 1; return state.streets && !state.offline ? route.fulfill({ ...mapAnswer(url.href), headers: { 'access-control-allow-origin': '*' } }) : route.abort('internetdisconnected'); }
       if (url.hostname !== 'sellio.sg') return route.abort();
@@ -105,7 +107,7 @@ export async function setUp(app, deps) {
       const answer = leftToPages(url.pathname) ? await distFile(url.pathname) : await worker.fetch(new Request(url.href, { method: request.method(), headers: request.headers() }), env, { waitUntil() {} });
       return route.fulfill({ status: answer.status, headers: Object.fromEntries(answer.headers), body: Buffer.from(await answer.arrayBuffer()) });
     });
-    await context.addInitScript(({ signedIn: yes, session: s, row: r, storage: kept, webgl: gl, splash: up }) => {
+    await context.addInitScript(({ signedIn: yes, session: s, row: r, storage: kept, webgl: gl, splash: up, live: real }) => {
       if (yes) {
         localStorage.setItem('sb-gzktuteedbtnaxfdylyu-auth-token', JSON.stringify(s));
         document.cookie = `app_session=${encodeURIComponent(JSON.stringify({ id: r.id, email: r.email, full_name: r.full_name, role: r.role, tenant_id: r.tenant_id, onboarding_completed: true }))}; path=/`;
@@ -115,7 +117,7 @@ export async function setUp(app, deps) {
       if (up && !sessionStorage.getItem('sellio-launch')) sessionStorage.setItem('sellio-launch', JSON.stringify({ start: Date.now(), done: false }));
       // (a worker's own file isn't among the requests answered here, so it is handed over)
       const Real = window.Worker;
-      window.Worker = class extends Real { constructor(url, options) { const x = new XMLHttpRequest(); x.open('GET', String(url), false); x.send(); super(URL.createObjectURL(new Blob([x.responseText], { type: 'text/javascript' })), options); } };
+      if (!real) window.Worker = class extends Real { constructor(url, options) { const x = new XMLHttpRequest(); x.open('GET', String(url), false); x.send(); super(URL.createObjectURL(new Blob([x.responseText], { type: 'text/javascript' })), options); } };
       // how often 3D was asked for, and how much has been drawn
       window.__gl = 0; window.__draws = 0;
       const get = HTMLCanvasElement.prototype.getContext;
@@ -126,7 +128,7 @@ export async function setUp(app, deps) {
       window.__seen = new Set();
       const note = () => { for (const [name, sel] of [['explore', '[data-testid="explore-header"]'], ['game', '.pw'], ['heroes', '.pw-sheet.hero.open'], ['loader', '.pw-loading'], ['map', '[data-testid="map-home"]']]) if (document.querySelector(sel)) window.__seen.add(name); };
       new MutationObserver(note).observe(document, { childList: true, subtree: true });
-    }, { signedIn, session, row, storage, webgl, splash });
+    }, { signedIn, session, row, storage, webgl, splash, live });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message} ${(e.stack || '').split('\n').slice(0, 4).join(' | ')}`));

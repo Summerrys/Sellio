@@ -1,7 +1,8 @@
 name: Map check
 
 # Home's map on the real streets (verification/map-tiles.browser.mjs): whether the map tiles Sellio
-# uses still answer, still hold what the map draws from, and draw in the places Sellio's shops are.
+# uses still answer, still hold what the map draws from, and draw in the places Sellio's shops are. Then the
+# live website as an admin opens it (verification/map-live.browser.mjs), with a stand-in database.
 # Run by hand: Actions → Map check → Run workflow. Changes nothing. Its pictures are in the log,
 # between BEGIN PICTURE and END PICTURE, as base64 JPEG.
 
@@ -25,3 +26,5 @@ jobs:
       - run: npm rebuild esbuild
       - run: npm install --prefix /tmp/sellio-verification --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 @mapbox/vector-tile@3.0.0 pbf@5.2.1
       - run: node verification/map-tiles.browser.mjs /tmp/sellio-verification
+      - run: node verification/map-live.browser.mjs /tmp/sellio-verification
+        if: always()
