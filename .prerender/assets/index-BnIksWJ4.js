@@ -3275,7 +3275,14 @@ const shop = {
   "Choose another place": "选择其他位置",
   "You can't change this shop's settings.": "您无法更改这家店铺的设置。",
   "Only the shop owner can change these settings.": "只有店主可以更改这些设置。",
-  "Couldn’t change your place on the map": "无法更改您在地图上的位置"
+  "Couldn’t change your place on the map": "无法更改您在地图上的位置",
+  "Sellio has paused your shop": "Sellio 已暂停您的店铺",
+  "Sellio is checking an item": "Sellio 正在检查一件商品",
+  "Shoppers can’t see your shop or order from it for now. Your items and orders are kept.": "买家暂时看不到您的店铺，也不能下单。您的商品和订单都会保留。",
+  "“{item}” is hidden from shoppers until we’ve looked at it. The rest of your shop is open.": "在我们检查完之前，买家看不到“{item}”。店铺的其他部分照常营业。",
+  "Questions?": "有疑问？",
+  "Off the map while Sellio has your shop paused. Your place is kept.": "Sellio 暂停您的店铺期间，它不会显示在地图上。您的位置会保留。",
+  "Sellio is checking this item, so it can't go on sale yet.": "Sellio 正在检查这件商品，暂时不能上架。"
 };
 const All = "全部";
 const Goods = "商品";
@@ -4233,7 +4240,13 @@ const explore = {
   "No. {number}": "{number} 号",
   "{shop} is on the map": "{shop} 已显示在地图上",
   "Loading the map": "正在加载地图",
-  "Couldn’t save your place": "无法保存您的位置"
+  "Couldn’t save your place": "无法保存您的位置",
+  "Pause this shop": "暂停这家店铺",
+  "Sellio admin": "Sellio 管理员",
+  "Shops to check": "待检查的店铺",
+  "{count} flagged by the AI": "AI 标记了 {count} 家",
+  "{count} paused": "已暂停 {count} 家",
+  "Banned items, and pausing a shop": "违禁商品和暂停店铺"
 };
 const GROUPS = { signup, shop, explore };
 export {

@@ -40,7 +40,7 @@ const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
  * is a page of its own (/World), so the phone's Back leaves it. land: the country to open on when nothing
  * is known. onUp: there is something to see. prompt: a card that takes the game card's place on the sheet.
  */
-export default function SellioHome({ Page, createMap, game, places, you, canLocate = true, onLocate, onPlace, nearItems, shopItems, onShown, face, world, tabBar, canScan = true, onDirections, startIn = 'map', alone = false, language = 'en', land = null, onUp, prompt = null, api = null }) {
+export default function SellioHome({ adminLink, Page, createMap, game, places, you, canLocate = true, onLocate, onPlace, nearItems, shopItems, onShown, face, world, tabBar, canScan = true, onDirections, startIn = 'map', alone = false, language = 'en', land = null, onUp, prompt = null, api = null }) {
   const { t } = useAppText('explore');
   const [was] = useState(() => (alone ? null : keptHome())); // how it was left
   const first = was?.view || startIn;
@@ -296,7 +296,7 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
       )}
       {aside && cover && !playing && <div className="hm-ride">{riding}<Credit /></div>}
       {shop && cover && !playing && (
-        <ShopCard shop={shop} items={shopItems(shop.id)} onClose={() => setShopId(null)} onDirections={() => onDirections?.(shop)} onWalk={shop.lot ? () => play({ shop_id: shop.id, shop_name: shop.name }) : null}
+        <ShopCard shop={shop} adminLink={adminLink?.(shop.id) || null} items={shopItems(shop.id)} onClose={() => setShopId(null)} onDirections={() => onDirections?.(shop)} onWalk={shop.lot ? () => play({ shop_id: shop.id, shop_name: shop.name }) : null}
           onHeight={(h) => { cardHeight.current = h; if (!mapUp || now.current.at === 'full') return; if (lookingUntil.current > performance.now()) refit(); else map.current?.setPadding(room()); }} />
       )}
       <div ref={bar} className="hm-bar" onClickCapture={(event) => { if (event.target.closest?.('a')?.getAttribute('href') !== '/explore') return; /* (far down Explore it is the rocket, which goes back up first) */ if (at === 'full' && (noMap || window.scrollY > window.innerHeight * 0.75)) return; event.preventDefault(); event.stopPropagation(); goHome(); }}>{tabBar}</div>

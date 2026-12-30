@@ -831,5 +831,11 @@
   "No. {number}": "No. {number}",
   "{shop} is on the map": "{shop} kini ada pada peta",
   "Loading the map": "Memuatkan peta",
-  "Couldn’t save your place": "Tidak dapat menyimpan lokasi anda"
+  "Couldn’t save your place": "Tidak dapat menyimpan lokasi anda",
+  "Pause this shop": "Jeda kedai ini",
+  "Sellio admin": "Admin Sellio",
+  "Shops to check": "Kedai untuk disemak",
+  "{count} flagged by the AI": "{count} ditandai oleh AI",
+  "{count} paused": "{count} dijeda",
+  "Banned items, and pausing a shop": "Item terlarang dan menjeda kedai"
 }

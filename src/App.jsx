@@ -53,6 +53,7 @@ const ShopRatings = lazy(() => import('@/components/ratings/ShopRatingsPage'));
 const AppFeedbackInbox = lazy(() => import('@/components/feedback/AppFeedbackInbox'));
 const CoinsAdmin = lazy(() => import('@/components/admin/CoinsAdmin'));
 const DeletionsAdmin = lazy(() => import('@/components/admin/DeletionsAdmin'));
+const ShopsAdmin = lazy(() => import('@/components/admin/ShopsAdmin'));
 const AnnouncementsAdmin = lazy(() => import('@/components/admin/AnnouncementsAdmin'));
 const AppRatingPrompt = lazy(() => import('@/components/feedback/AppRatingPrompt'));
 const BiometricOfferHost = lazy(() => import('@/components/auth/BiometricOfferHost'));
@@ -204,6 +205,8 @@ const AuthenticatedApp = () => {
         <Route path="/admin/coins" element={<LayoutWrapper currentPageName="Explore"><CoinsAdmin /></LayoutWrapper>} />
         {/* Admin → Deletion requests: delete now, restore, leftover files (components/admin/DeletionsAdmin.jsx). */}
         <Route path="/admin/deletions" element={<LayoutWrapper currentPageName="Explore"><DeletionsAdmin /></LayoutWrapper>} />
+        {/* Admin → Shops to check: what the AI flagged, pausing a shop and putting it back (components/admin/ShopsAdmin.jsx). */}
+        <Route path="/admin/shops" element={<LayoutWrapper currentPageName="Explore"><ShopsAdmin /></LayoutWrapper>} />
         {/* Admin → Announcements: offers and news to Sellio's people (components/admin/AnnouncementsAdmin.jsx). */}
         <Route path="/admin/announcements" element={<LayoutWrapper currentPageName="Explore"><AnnouncementsAdmin /></LayoutWrapper>} />
         <Route path="/refer" element={<LayoutWrapper currentPageName="Explore"><Refer /></LayoutWrapper>} />

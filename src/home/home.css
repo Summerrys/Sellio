@@ -154,6 +154,8 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 .hm-shop-go button{background:#f1eff6;color:#2e2743}
 .hm-shop-go svg{flex:none}
 .hm-shop-go .hm-main{background:var(--g);color:#fff;font-weight:700}
+.hm-shop-admin{display:flex;align-items:center;justify-content:center;gap:6px;height:40px;margin:8px 0 -4px;font-size:13.5px;font-weight:600;color:#4b4461;text-decoration:none}
+.hm-shop-admin small{padding:1px 7px;border-radius:99px;background:#f1eff6;font-size:11px;font-weight:600;color:#6b6580}
 
 /* where the person is, on the map */
 .hm-you::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#8b5cf6;opacity:0;animation:hm-pulse 2.8s ease-out infinite}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Coins, Map as MapIcon, UserX, Globe, Megaphone } from 'lucide-react';
+import { Store, LayoutDashboard, Settings, UserRound, LogOut, ChevronRight, Loader2, Star, ShoppingBag, Flag, Heart, MessageSquareHeart, Coins, Map as MapIcon, UserX, Globe, Megaphone, ShieldAlert } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { useAppUser } from '@/lib/AppUserContext';
 import { useTenant } from '@/components/tenant/TenantContext';
@@ -10,6 +10,7 @@ import { itemWords } from '@/lib/planFeatures';
 import { purchaseSummary } from '@/lib/purchases';
 import { feedbackSummary } from '@/lib/appFeedback';
 import { useKept } from '@/lib/keptAnswers';
+import { shopsToCheck } from '@/lib/adminShops';
 import { useModerator, useSellioAdmin } from '@/lib/myRoles';
 import { referralOverview } from '@/lib/referral';
 import AccountProfileModal from '@/components/profile/AccountProfileModal';
@@ -124,6 +125,12 @@ export default function ExploreMe() {
   }, [moderator, keepToCheck]);
   // Sellio's admins: how people rate the Sellio app (Admin → Feedback), and 1–3★ ones not done yet.
   const sellioAdmin = useSellioAdmin(appUser) === true;
+  const [flags, keepFlags] = useKept(owner, sellioAdmin ? 'me:shops-to-check' : null, { phone: true }); // { to_check, paused }
+  useEffect(() => {
+    if (!sellioAdmin) return;
+    shopsToCheck().then((l) => keepFlags({ to_check: l.to_check.length, paused: l.paused.length })).catch(() => { /* the last count stands */ });
+  }, [sellioAdmin, keepFlags]);
+  const flagLine = flags?.to_check ? t('{count} flagged by the AI', { count: flags.to_check }) : flags?.paused ? t('{count} paused', { count: flags.paused }) : t('Banned items, and pausing a shop');
   const [lowOpen, keepLowOpen] = useKept(owner, sellioAdmin ? 'me:feedback-low' : null, { phone: true });
   useEffect(() => {
     if (!sellioAdmin) return;
@@ -254,6 +261,11 @@ export default function ExploreMe() {
               {sellioAdmin && (
                 <div className="border-t border-slate-100">
                   <Row to="/admin/coins" icon={Coins} label={t('Sellio Coins')} detail={t('Coin prices, the daily limit and referral coins')} />
+                </div>
+              )}
+              {sellioAdmin && (
+                <div className="border-t border-slate-100">
+                  <Row to="/admin/shops" icon={ShieldAlert} label={t('Shops to check')} detail={flagLine} pulse={flags?.to_check > 0} />
                 </div>
               )}
               {sellioAdmin && (

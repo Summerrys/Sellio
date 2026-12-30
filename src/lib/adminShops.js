@@ -1,0 +1,23 @@
+import { getSupabase } from '@/lib/supabaseClient';
+
+// Admin → Shops to check (/admin/shops; Alvin, 30 Dec 2026): items the AI thinks can't be sold, the shops Sellio has
+// paused, and the ones that took themselves off the map. Sellio's admins only: the database checks on every call.
+async function call(name, args) {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+
+/** { to_check: [shop with its flagged items], paused: [shop], off_map: [shop], unchecked: how many items the AI couldn't look at } */
+export async function shopsToCheck() {
+  const data = await call('admin_shops_to_check');
+  return { to_check: data?.to_check || [], paused: data?.paused || [], off_map: data?.off_map || [], unchecked: Number(data?.unchecked) || 0 };
+}
+export const findShops = async (words) => (await call('admin_find_shops', { p_search: words })) || [];
+/** Off the map, Explore, the game and its own page, with no online orders, until it is put back. */
+export const pauseShop = (tenantId, note) => call('admin_pause_shop', { p_tenant_id: tenantId, p_note: note });
+/** keepOff: the flagged items stay off sale. */
+export const putShopBack = (tenantId, keepOff) => call('admin_resume_shop', { p_tenant_id: tenantId, p_keep_items_off: keepOff });
+export const itemsAreFine = (flagIds) => call('admin_items_fine', { p_flag_ids: flagIds });
+export const putPlaceBack = (tenantId) => call('admin_show_place', { p_tenant_id: tenantId });

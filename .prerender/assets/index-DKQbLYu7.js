@@ -3275,7 +3275,14 @@ const shop = {
   "Choose another place": "Pilih lokasi lain",
   "You can't change this shop's settings.": "Anda tidak bisa mengubah pengaturan toko ini.",
   "Only the shop owner can change these settings.": "Hanya pemilik toko yang bisa mengubah pengaturan ini.",
-  "Couldn’t change your place on the map": "Lokasi Anda di peta tidak bisa diubah"
+  "Couldn’t change your place on the map": "Lokasi Anda di peta tidak bisa diubah",
+  "Sellio has paused your shop": "Sellio menjeda toko Anda",
+  "Sellio is checking an item": "Sellio sedang memeriksa satu barang",
+  "Shoppers can’t see your shop or order from it for now. Your items and orders are kept.": "Untuk sementara pembeli tidak bisa melihat toko Anda atau memesan. Barang dan pesanan Anda tetap tersimpan.",
+  "“{item}” is hidden from shoppers until we’ve looked at it. The rest of your shop is open.": "“{item}” disembunyikan dari pembeli sampai kami selesai memeriksanya. Bagian lain toko Anda tetap buka.",
+  "Questions?": "Ada pertanyaan?",
+  "Off the map while Sellio has your shop paused. Your place is kept.": "Tidak tampil di peta selama Sellio menjeda toko Anda. Lokasi Anda tetap tersimpan.",
+  "Sellio is checking this item, so it can't go on sale yet.": "Sellio sedang memeriksa barang ini, jadi belum bisa dijual."
 };
 const All = "Semua";
 const Goods = "Barang";
@@ -4233,7 +4240,13 @@ const explore = {
   "No. {number}": "No. {number}",
   "{shop} is on the map": "{shop} sudah ada di peta",
   "Loading the map": "Memuat peta",
-  "Couldn’t save your place": "Lokasi Anda tidak bisa disimpan"
+  "Couldn’t save your place": "Lokasi Anda tidak bisa disimpan",
+  "Pause this shop": "Jeda toko ini",
+  "Sellio admin": "Admin Sellio",
+  "Shops to check": "Toko yang perlu diperiksa",
+  "{count} flagged by the AI": "{count} ditandai AI",
+  "{count} paused": "{count} dijeda",
+  "Banned items, and pausing a shop": "Barang terlarang dan menjeda toko"
 };
 const GROUPS = { signup, shop, explore };
 export {

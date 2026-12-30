@@ -55,6 +55,7 @@ import UpgradeWall from './components/subscription/UpgradeWall';
 import BillingRecoveryWall from './components/subscription/BillingRecoveryWall';
 import SubscriptionEndedNotice from './components/subscription/SubscriptionEndedNotice';
 import BillingStatusBanner from './components/subscription/BillingStatusBanner';
+import ShopNotice from './components/shop/ShopNotice';
 import { reconcileBilling } from '@/lib/billing';
 import AppLoader from '@/components/ui-custom/AppLoader';
 import TrialReminderModal from './components/subscription/TrialReminderModal';
@@ -815,6 +816,7 @@ function AppLayout({ children, currentPageName }) {
             isOwner={isOwner}
           />
         )}
+        {!setupScreen && <ShopNotice tenantId={tenantId} className="mx-2 mt-3 sm:mx-6 lg:mx-8" />}
 
         <div className="p-2 sm:p-6 lg:p-8 max-w-[1280px] mx-auto overflow-x-hidden">
           {pageOutsidePlan

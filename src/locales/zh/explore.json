@@ -831,5 +831,11 @@
   "No. {number}": "{number} 号",
   "{shop} is on the map": "{shop} 已显示在地图上",
   "Loading the map": "正在加载地图",
-  "Couldn’t save your place": "无法保存您的位置"
+  "Couldn’t save your place": "无法保存您的位置",
+  "Pause this shop": "暂停这家店铺",
+  "Sellio admin": "Sellio 管理员",
+  "Shops to check": "待检查的店铺",
+  "{count} flagged by the AI": "AI 标记了 {count} 家",
+  "{count} paused": "已暂停 {count} 家",
+  "Banned items, and pausing a shop": "违禁商品和暂停店铺"
 }

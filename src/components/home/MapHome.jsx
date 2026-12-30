@@ -9,6 +9,7 @@ import { holdLaunch, launchOver } from '@/lib/appLaunch';
 import { keptDetectedCountry, loadExploreCountry } from '@/lib/exploreSearch';
 import { directionsLink, openOutside } from '@/lib/nativeApp';
 import { useWhereabouts } from '@/lib/whereabouts';
+import { useSellioAdmin } from '@/lib/myRoles';
 import { placePutOff, putOffPlace, shopOnMap, useShopPlace } from '@/lib/shopPlace';
 import { useTenant } from '@/components/tenant/TenantContext';
 import ShopPlacePicker from '@/components/home/ShopPlacePicker';
@@ -113,6 +114,8 @@ export default function MapHome({ Page, game: gameOnly = false }) {
 
   /* their own shop: a card until it is on the map, then its pin (also from "See it on the map" in Settings) */
   const { tenant } = useTenant();
+  const admin = useSellioAdmin(appUser) === true;
+  const adminLink = useCallback((id) => (admin && id !== tenant?.id ? `/admin/shops?pause=${encodeURIComponent(id)}` : null), [admin, tenant?.id]);
   const { place, save } = useShopPlace(gameOnly ? null : tenant?.id);
   const [picking, setPicking] = useState(false), [notNow, setNotNow] = useState(null); // (notNow: the shop put off just now)
   const mine = useMemo(() => (tenant && place ? shopOnMap(tenant, place) : null), [tenant?.id, tenant?.name, tenant?.logo_url, tenant?.seller_type, tenant?.industry, place]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -132,7 +135,7 @@ export default function MapHome({ Page, game: gameOnly = false }) {
   if (no3d) return <Page />;
   return (
     <>
-    <SellioHome Page={Page} createMap={openHomeMap} game={game} places={places} you={you} canLocate={can} onLocate={onLocate} onPlace={setPlaceName} nearItems={nearItems} shopItems={shopItems} onShown={setShown}
+    <SellioHome adminLink={adminLink} Page={Page} createMap={openHomeMap} game={game} places={places} you={you} canLocate={can} onLocate={onLocate} onPlace={setPlaceName} nearItems={nearItems} shopItems={shopItems} onShown={setShown}
       face={hero ? FACES[hero] || null : null} world={world} tabBar={<ExploreTabBar active="home" />} canScan={canScan} onDirections={onDirections} startIn={startIn} alone={gameOnly} language={language} land={land} onUp={onUp} prompt={prompt} api={api} />
     {picking && mine && (
       <ShopPlacePicker shop={mine} place={place} address={mine.type === 'home' ? '' : tenant.address} country={tenant.country} save={save} onClose={() => setPicking(false)}

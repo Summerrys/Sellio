@@ -9,6 +9,7 @@ import Products from '@/pages/Products';
 import ExploreTabBar, { TAB_BAR_SPACE } from './ExploreTabBar';
 import ShopBell from './ShopBell';
 import { BRAND_GRADIENT, ExploreTabHeader, ItemImage, formatPrice, listingUrl, timeAgo } from './shared';
+import ShopNotice from '@/components/shop/ShopNotice';
 import LoadingShapes from '@/components/ui-custom/LoadingShapes';
 import { useAppText } from '@/lib/appText';
 
@@ -166,6 +167,7 @@ export default function ExploreListings() {
     <div className="min-h-screen bg-slate-50">
       <ExploreTabHeader title={t('My listings')} shopMenu right={tenantId ? <><OrdersButton /><ShopBell /></> : null} />
       <main className="max-w-6xl mx-auto px-4 pt-4" style={{ paddingBottom: TAB_BAR_SPACE }}>
+        <ShopNotice tenantId={canManage ? shopId : null} className="mb-3" />
         {canManage ? <Products embedded />
           : shopLoading ? <ListingsSkeleton />
             : <MyListingsContent tenantId={tenantId} signedIn={!!appUser} returnPath="/explore/listings" />}

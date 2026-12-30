@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Footprints, Navigation, X } from 'lucide-react';
+import { Footprints, Navigation, PauseCircle, X } from 'lucide-react';
 import { ItemImage, ShopAvatar, formatPrice, listingUrl, storeUrl } from '@/components/explore/shared';
 import { useAppText } from '@/lib/appText';
 
 // A shop tapped on the map. A merchant's place is its door, so there are directions to it; a home seller is a
 // person's home, so only the area shows, and the card says so.
-export default function ShopCard({ shop, items = [], onClose, onDirections, onWalk = null, onHeight }) {
+export default function ShopCard({ shop, items = [], onClose, onDirections, onWalk = null, onHeight, adminLink = null }) {
   const { t } = useAppText('explore');
   const box = useRef(null), home = shop.type === 'home';
   useEffect(() => { onHeight?.(box.current?.offsetHeight || 0); return () => onHeight?.(0); }, [shop.id, onHeight]);
@@ -33,6 +33,7 @@ export default function ShopCard({ shop, items = [], onClose, onDirections, onWa
         {shop.exact && <button type="button" onClick={onDirections}><Navigation size={17} aria-hidden="true" />{t('Directions')}</button>}
         {onWalk && <button type="button" onClick={onWalk} title={t('Walk there in Sellio World')}><Footprints size={17} aria-hidden="true" />{home ? t('Visit in the game') : t('In the game')}</button>}
       </div>
+      {adminLink && <Link className="hm-shop-admin" to={adminLink} data-testid="home-shop-pause"><PauseCircle size={16} aria-hidden="true" />{t('Pause this shop')}<small>{t('Sellio admin')}</small></Link>}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { useAppText } from '@/lib/appText';
 import { showError } from '@/lib/plainError';
 import { shopOnMap, useShopPlace } from '@/lib/shopPlace';
 import { useShopPlacesOpen, useWorldHome } from '@/lib/worldAccess';
+import { useShopNotice } from '@/lib/shopNotice';
 import '@/home/place.css';
 
 // A shop's place on the map of Sellio's Home, in its settings: a business's under its address (Location & Contact),
@@ -18,6 +19,7 @@ export default function MapPlaceSetting({ tenant, canEdit = true }) {
   const { appUser } = useAppUser() || {};
   const open = useShopPlacesOpen(tenant), mapIsHome = useWorldHome();
   const { place, save, hide, show } = useShopPlace(tenant?.id, open && !!appUser);
+  const paused = !!useShopNotice(tenant?.id)?.paused;
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!open || !tenant || place === null) return null; // (not there yet, or not theirs to change)
@@ -33,7 +35,8 @@ export default function MapPlaceSetting({ tenant, canEdit = true }) {
           <small>{home ? t('Shoppers near you see your shop when they open Sellio. Only your area shows, never your address.') : t('Shoppers near you see your shop when they open Sellio, with the way to your door.')}</small>
         </div>
       </div>
-      {place?.set && (
+      {paused && (place?.set || place?.off) && <p className="ps-on off" data-testid="map-place-paused"><span>{t('Off the map while Sellio has your shop paused. Your place is kept.')}</span></p>}
+      {!paused && place?.set && (
         <p className={`ps-on${place.on_sale && (home || place.exact) ? '' : ' wait'}`} data-testid="map-place-on">
           <span>
             {home || place.exact ? t('On the map: {area}', { area: place.area || (home ? t('your area') : t('your door')) }) : t('On the map by area. Set your door for directions.')}
@@ -41,9 +44,9 @@ export default function MapPlaceSetting({ tenant, canEdit = true }) {
           </span>
         </p>
       )}
-      {place?.off && <p className="ps-on off" data-testid="map-place-off-note"><span>{t('Off the map. Your place is kept, so you can put it back.')}</span></p>}
+      {!paused && place?.off && <p className="ps-on off" data-testid="map-place-off-note"><span>{t('Off the map. Your place is kept, so you can put it back.')}</span></p>}
       <div className="ps-go">
-        {place === undefined ? <button type="button" disabled aria-busy="true"><Loader2 size={18} className="pp-spin" aria-hidden="true" /><span className="sr-only">{t('Loading…')}</span></button> : (
+        {paused ? null : place === undefined ? <button type="button" disabled aria-busy="true"><Loader2 size={18} className="pp-spin" aria-hidden="true" /><span className="sr-only">{t('Loading…')}</span></button> : (
           <>
             {place.off && <button type="button" className="ps-main" onClick={() => change(show, isOn)} disabled={!canEdit || busy} data-testid="map-place-back">{t('Put it back')}</button>}
             <button type="button" className={place.set || place.off ? '' : 'ps-main'} onClick={() => setPicking(true)} disabled={!canEdit} data-testid="map-place-set">{place.set ? t('Move it') : place.off ? t('Choose another place') : home ? t('Choose your area') : t('Set your place')}</button>

@@ -1064,9 +1064,9 @@ const APP_LANGUAGES = [
 ];
 Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
 const LOADERS = {
-  zh: () => import("./assets/index-Vx3Cw5-y.js"),
-  ms: () => import("./assets/index-okwrMziC.js"),
-  id: () => import("./assets/index-CllsGnX5.js")
+  zh: () => import("./assets/index-BnIksWJ4.js"),
+  ms: () => import("./assets/index-D8IrxZY-.js"),
+  id: () => import("./assets/index-DKQbLYu7.js")
 };
 const TRANSLATED = Object.keys(LOADERS);
 const CHOICE_KEY = "sellio_app_language";
@@ -2700,7 +2700,9 @@ const sections$1 = [
       /* @__PURE__ */ jsx("p", { children: "The Sellio apps also register a push notification token for your device so we can send you order and message alerts. A storefront keeps a random device identifier with the orders placed from your device, so those orders can be shown back to you and the shop can recognise repeat customers. We do not use these identifiers for advertising." }),
       /* @__PURE__ */ jsx("p", { children: "If you turn on fingerprint or Face ID sign-in in the Sellio app, your phone checks your fingerprint or face itself, and Sellio never receives or stores it. We keep a one-way copy of a random code for that phone, so we can recognise the phone when you sign in. You can turn this off in the app at any time." }),
       /* @__PURE__ */ jsx("h3", { children: "AI feature inputs" }),
-      /* @__PURE__ */ jsx("p", { children: "If you use Sellio AI features, we process the prompts, product images, business questions and related context you submit so the requested result can be generated. Please do not submit confidential, sensitive or unnecessary personal information to an AI feature." })
+      /* @__PURE__ */ jsx("p", { children: "If you use Sellio AI features, we process the prompts, product images, business questions and related context you submit so the requested result can be generated. Please do not submit confidential, sensitive or unnecessary personal information to an AI feature." }),
+      /* @__PURE__ */ jsx("h3", { children: "Checks on listed items" }),
+      /* @__PURE__ */ jsx("p", { children: "When a shop adds or changes an item, an AI service looks at its name, description, options and photos for goods that cannot be sold, such as vapes or counterfeits. It may hide that item until a person at Sellio has looked at it. Only a person at Sellio decides what happens to a shop. We keep a copy of a flagged item for this purpose." })
     ] })
   },
   {
@@ -2897,7 +2899,7 @@ function Privacy() {
       intro: "This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers.",
       description: "Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights.",
       path: "/privacy",
-      lastUpdated: "23 December 2026",
+      lastUpdated: "30 December 2026",
       dateModified: "2026-11-20",
       sections: sections$1
     }
