@@ -25,10 +25,26 @@ export function areaName(map, at, language) {
 /** The number of the building and the road beside a place, where the map has them: { number, road }. */
 export function spotName(map, at, language) {
   const kx = 111320 * Math.cos((at[1] * Math.PI) / 180), to = ([x, y]) => [(x - at[0]) * kx, (y - at[1]) * 110574];
-  const beside = (line) => { let best = Infinity; for (let i = 1; i < line.length; i += 1) { const [ax, ay] = to(line[i - 1]), [bx, by] = to(line[i]), dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(ax + dx * k, ay + dy * k)); } return best; };
-  const nearest = (list, reach) => list.filter((x) => x.name && x.away < reach).sort((a, b) => a.away - b.away)[0]?.name || null;
-  return {
-    number: nearest(shapes(map, 'housenumber').map((f) => ({ name: f.properties.housenumber, away: Math.hypot(...to(pointOf(f.geometry))) })), 38),
-    road: nearest(shapes(map, 'transportation_name').filter((f) => /LineString/.test(f.geometry.type) && !/motorway|trunk/.test(f.properties.class)).map((f) => ({ name: nameOf(f.properties, language), away: Math.min(...(f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).map(beside)) })), 90),
+  // how far a line is, in metres, and whether that is where it ends
+  const beside = (line) => {
+    let away = Infinity, end = false;
+    for (let i = 1; i < line.length; i += 1) {
+      const [ax, ay] = to(line[i - 1]), [bx, by] = to(line[i]), dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(ax + dx * k, ay + dy * k);
+      if (d < away) { away = d; end = (k === 0 && i === 1) || (k === 1 && i === line.length - 1); }
+    }
+    return { away, end };
   };
+  const roads = {};
+  for (const f of shapes(map, 'transportation_name')) {
+    if (!/LineString/.test(f.geometry.type) || /motorway|trunk/.test(f.properties.class)) continue;
+    const name = nameOf(f.properties, language); if (!name) continue;
+    for (const line of f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates) (roads[name] ||= []).push(beside(line));
+  }
+  // (at a junction the side street is as near as the road it comes out on: the one that goes on past counts as nearer)
+  const nearest = Object.entries(roads).map(([name, parts]) => {
+    const away = Math.min(...parts.map((p) => p.away)), here = parts.filter((p) => p.away < away + 1);
+    return { name, away, sort: away + (here.some((p) => !p.end) || here.length > 1 ? 0 : 15) };
+  }).filter((r) => r.away < 90).sort((a, b) => a.sort - b.sort)[0];
+  const house = shapes(map, 'housenumber').map((f) => ({ name: f.properties.housenumber, away: Math.hypot(...to(pointOf(f.geometry))) })).filter((h) => h.name && h.away < 38).sort((a, b) => a.away - b.away)[0];
+  return { number: house?.name || null, road: nearest?.name || null };
 }
