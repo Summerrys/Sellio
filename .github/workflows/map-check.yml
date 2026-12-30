@@ -14,6 +14,13 @@ on:
         description: "Also list what stands at each postal sector (after a change to src/home/sectors.js)"
         type: boolean
         default: false
+      pictures:
+        description: "Only the shops' pictures, for their pins: can each be drawn on the map? (The pictures are in the log.)"
+        type: boolean
+        default: false
+      look_up:
+        description: "With it: places to look up, as in: Ghim Moh Market | MY: Austin Crest"
+        default: ''
 
 permissions:
   contents: read
@@ -31,17 +38,22 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm rebuild esbuild
       - run: npm install --prefix /tmp/sellio-verification --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 @mapbox/vector-tile@3.0.0 pbf@5.2.1
+      - run: node verification/shop-pictures.mjs /tmp/sellio-verification --show
+        if: ${{ inputs.pictures }}
+        env:
+          LOOK_UP: ${{ inputs.look_up }}
       - run: node verification/map-tiles.browser.mjs /tmp/sellio-verification
+        if: ${{ !inputs.pictures }}
       # The address search of a seller's "Where is your shop?", for real (src/lib/addressSearch.js): what it finds for a few
       # addresses as people write them, and whether a phone may ask it directly.
       - run: node verification/address-search.test.mjs --real
-        if: always()
+        if: ${{ always() && !inputs.pictures }}
       - run: node verification/map-live.browser.mjs /tmp/sellio-verification
-        if: always()
+        if: ${{ always() && !inputs.pictures }}
         env:
           SECTORS: ${{ inputs.sectors && '1' || '0' }}
       # Reporting an item and blocking its seller, on the live pages.
       - run: node verification/report-and-block.browser.mjs /tmp/sellio-verification
-        if: always()
+        if: ${{ always() && !inputs.pictures }}
         env:
           LIVE: '1'
