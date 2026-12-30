@@ -1,0 +1,27 @@
+name: Map check
+
+# Home's map on the real streets (verification/map-tiles.browser.mjs): whether the map tiles Sellio
+# uses still answer, still hold what the map draws from, and draw in the places Sellio's shops are.
+# Run by hand: Actions → Map check → Run workflow. Changes nothing. Its pictures are in the log,
+# between BEGIN PICTURE and END PICTURE, as base64 JPEG.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm rebuild esbuild
+      - run: npm install --prefix /tmp/sellio-verification --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 @mapbox/vector-tile@3.0.0 pbf@5.2.1
+      - run: node verification/map-tiles.browser.mjs /tmp/sellio-verification
