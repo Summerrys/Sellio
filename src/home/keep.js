@@ -27,3 +27,11 @@ export function takeMap(key) {
 let home = null;
 export const keepHome = (value) => { home = value && { value, at: Date.now() }; };
 export const keptHome = () => (home && Date.now() - home.at < HOME_MS ? home.value : null);
+
+// Where they last looked on the map by hand, when Sellio doesn't know where they are: it opens there the next time.
+// On this phone only.
+const VIEW = 'sellio-home-view';
+export function keepView({ center, zoom }) { try { localStorage.setItem(VIEW, JSON.stringify({ center: center.map((v) => +v.toFixed(5)), zoom: +zoom.toFixed(2) })); } catch { /* storage unavailable */ } }
+export function keptView() {
+  try { const v = JSON.parse(localStorage.getItem(VIEW)); return v?.center?.every(Number.isFinite) && v.zoom > 13 && v.zoom < 20 ? v : null; } catch { return null; }
+}

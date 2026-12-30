@@ -6,8 +6,9 @@ import { useBackToClose } from '@/lib/useBackToClose';
 import { setOrdersSpace } from '@/lib/ordersTabSpace';
 import { KindRow, NearRow, ToolRow, WorldCard } from './HomeFront';
 import ShopCard from './ShopCard';
-import { keepHome, keptHome } from './keep';
+import { keepHome, keepView, keptHome, keptView } from './keep';
 import { RING, useSheet } from './useSheet';
+import { countryAt } from './geo';
 import './home.css';
 
 // Sellio's Home (Alvin, 30 Dec 2026): the streets round you in 3D with the shops near you, under one
@@ -26,6 +27,8 @@ const STRIP = RING + 20; // what the search bar takes at the bottom of the game,
 const FAR = 3000; // metres: further than this and no shop counts as near
 const sideways = () => window.innerWidth >= 640 && window.innerHeight <= 460;
 const beside = () => sideways() || (window.innerWidth >= 900 && !window.matchMedia('(pointer: coarse)').matches);
+// (where they last looked, unless that is in another country than the one on show)
+const lastLook = (country) => { const v = keptView(), there = v && countryAt(v.center); return v && (!country || !there || there === country) ? v : null; };
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -92,7 +95,7 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
     const head = parseFloat(getComputedStyle(page.current).paddingTop) || 48, under = window.innerWidth >= 768 ? 0 : foot(), low = (cardHeight.current ? foot() + cardHeight.current : H - (spots.current()[a === 'full' ? 'half' : a] + head) + 16) - under;
     return { top: head + 6, bottom: Math.max(0, Math.min(low + (cardHeight.current || a === 'mini' ? 0 : now.current.lift), H * 0.72)), left: 0, right: 0 };
   }, [foot, spots]);
-  const settled = useRef(false), lookingUntil = useRef(0);
+  const settled = useRef(false), lookingUntil = useRef(0), byHand = useRef(false); // (byHand: this view is their own doing)
   const up = useRef(onUp); up.current = onUp;
   const named = useRef(onPlace); named.current = onPlace;
   useEffect(() => {
@@ -100,12 +103,13 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
     const failed = () => { setNoMap(true); if (now.current.view === 'map') setAt('full'); up.current?.(); };
     try {
       made = createMap(host.current, {
-        you: you?.at || null, heading: you?.heading ?? null, face, shops: pins, padding: room(), reduceMotion: calm(), language, country: land,
+        you: you?.at || null, heading: you?.heading ?? null, face, shops: pins, padding: room(), reduceMotion: calm(), language, country: land, start: you ? null : lastLook(land),
         words: { map: t('Map of shops near you'), you: t('You are here') },
         onShop: (s) => { if (s) { setShopId(s.id); setAt((a) => (a === 'full' ? 'half' : a)); } else setShopId(null); },
         onReady: () => { setNoMap(false); setMapUp(true); if (now.current.view === 'map') up.current?.(); },
         onFail: failed, onPlace: (name) => named.current?.(name),
-        onHand: () => { if (!now.current.aside) setAt((a) => (a === 'half' ? 'mini' : a)); },
+        onHand: () => { byHand.current = true; if (!now.current.aside) setAt((a) => (a === 'half' ? 'mini' : a)); },
+        onMoved: ({ center, zoom }) => { if (byHand.current && !now.current.you && zoom > 13.4) keepView({ center, zoom }); },
       });
     } catch (e) { console.warn('Home without its map:', e); }
     if (!made) { failed(); return undefined; }
@@ -125,13 +129,14 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
   useEffect(() => { map.current?.setShops(pins); }, [pins]);
   useEffect(() => { map.current?.setFace(face); }, [face]);
   // where to look: over the person and their streets; when no shop is near, the person and the closest ones; and
-  // before we know where they are, every shop there is
+  // before we know where they are, where they last looked, else every shop there is
   const look = useCallback((duration = 1200) => {
     const m = map.current, { you: me, shown: s } = now.current; if (!m) return;
-    m.cover(room()); lookingUntil.current = performance.now() + duration + 60;
+    m.cover(room()); lookingUntil.current = performance.now() + duration + 60; byHand.current = false;
+    const mine = me ? null : lastLook(s.country || land); if (mine) { m.view(mine, duration); return; }
     if (!me || abroad) {
       const all = now.current.places.filter((p) => p.at && (!s.country || p.country === s.country)).map((p) => p.at);
-      if (all.length) m.show(all, duration, abroad ? 10.6 : 13.2); else if (me && !abroad) m.home(duration); else m.land(s.country || land, duration);
+      if (all.length) m.show(all, duration, abroad ? 10.6 : 13.2); else if (me && !abroad) m.home(duration); else m.town(s.country || land, duration);
       return;
     }
     if (far) m.fit(nearest.slice(0, 2).map((p) => p.at), duration); else m.home(duration);
@@ -193,7 +198,8 @@ export default function SellioHome({ Page, createMap, game, places, you, canLoca
   }, []);
   const endSearch = useCallback(() => { const from = opened.current; opened.current = null; if (from && !noMap) { instant.current = true; setAt(from.at === 'full' ? 'half' : from.at); } }, [noMap]);
   const seeAll = useCallback(() => setAt('full'), []);
-  const toMap = useCallback(() => { setAt('half'); }, []);
+  // (with nothing searched for, the search is over: the shortcuts are back under the map)
+  const toMap = useCallback(() => { const s = now.current.shown; if (s.searching && !s.search) explore.current?.leaveSearch?.(); setAt('half'); }, []);
   const openFromPanel = useCallback(() => { openSearch(); page.current?.querySelector('input[type="search"]')?.focus({ preventScroll: true }); }, [openSearch]);
   const onScan = useCallback(() => explore.current?.scan?.(), []);
 

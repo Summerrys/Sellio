@@ -10,8 +10,8 @@ import { metres } from './geo';
 import { parkMap, takeMap } from './keep';
 
 export const PITCH = 57, BEARING = 18;
-// where to look before anyone's place or shop is known
-const LAND = { Singapore: [[103.82, 1.352], 10], Malaysia: [[101.69, 3.14], 9.4], Indonesia: [[106.83, -6.2], 9.6], Philippines: [[121.02, 14.58], 9.8], Vietnam: [[106.68, 10.78], 9.8] };
+// where to look before anyone's place or shop is known: the middle of town, where the blocks stand tall
+const TOWN = { Singapore: [103.8541, 1.2866], Malaysia: [101.7118, 3.1545], Indonesia: [106.823, -6.1935], Philippines: [121.0244, 14.5547], Vietnam: [106.703, 10.776] }, TOWN_ZOOM = 15.1;
 const rad = Math.PI / 180;
 
 
@@ -26,14 +26,15 @@ function youMarker(face, label) {
 /**
  * host: the box it fills. you: [lng, lat] or null. padding: what the page covers ({ top, bottom, left, right },
  * px). onShop(shop|null): a pin was tapped, or the open ground. onReady: the streets are drawn. onFail: they
- * can't be had (no connection). onPlace(name): what the neighbourhood round the person is called.
+ * can't be had (no connection). onPlace(name): what the neighbourhood round the person is called. start: where to
+ * open ({ center, zoom }) when their place isn't known; without it, the middle of town.
  */
-export function createHomeMap(host, { you = null, heading = null, country = null, shops = [], padding = {}, language = 'en', words = {}, tiles, reduceMotion = false, face = null, view = {}, ...events }) {
+export function createHomeMap(host, { you = null, heading = null, country = null, start = null, shops = [], padding = {}, language = 'en', words = {}, tiles, reduceMotion = false, face = null, view = {}, ...events }) {
   const on = events; // onShop, onReady, onFail, onMoved, onHand, onPlace: replaced when another page takes the map over
   const box = document.createElement('div'); box.className = 'hm-map-box'; host.appendChild(box);
-  const [centre, zoom] = LAND[country] || LAND.Singapore;
+  const centre = start?.center || TOWN[country] || TOWN.Singapore, zoom = start?.zoom || TOWN_ZOOM;
   const map = new maplibregl.Map({
-    container: box, style: homeStyle({ tiles, language }), center: you || centre, zoom: you ? 16.1 : zoom, pitch: you ? PITCH : 18, bearing: you ? BEARING : 0, minZoom: 3.4, maxZoom: 19, maxPitch: 72, renderWorldCopies: false,
+    container: box, style: homeStyle({ tiles, language }), center: you || centre, zoom: you ? 16.1 : zoom, pitch: PITCH, bearing: BEARING, minZoom: 3.4, maxZoom: 19, maxPitch: 72, renderWorldCopies: false,
     attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), dragRotate: true, touchPitch: true, fadeDuration: 180, maxTileCacheSize: 60, canvasContextAttributes: { antialias: true, powerPreference: 'high-performance' }, ...view,
   });
   map.getCanvas().setAttribute('aria-label', words.map || 'Map');
@@ -112,7 +113,7 @@ export function createHomeMap(host, { you = null, heading = null, country = null
   }
   spread();
   // (it opens a little higher and comes down to the person: the blocks rise on the way)
-  if (you && !reduceMotion) map.jumpTo({ zoom: near() - 0.85, pitch: 36, bearing: BEARING - 16, padding: { ...pad } });
+  if (!reduceMotion) map.jumpTo({ zoom: (you ? near() : zoom) - 0.85, pitch: 36, bearing: BEARING - 16, padding: { ...pad } });
 
   /* the streets coming in */
   map.on('style.load', () => { stand(); draw(); });
@@ -183,8 +184,9 @@ export function createHomeMap(host, { you = null, heading = null, country = null
     setFace(src) { mark.set(src); },
     /** Over the person, near enough to see the streets and wide enough for the nearest shops. */
     home(duration = 900, more = {}) { if (here) go({ center: here, zoom: near(), pitch: PITCH, bearing: BEARING }, { padding: { ...pad }, duration, ...more }); },
-    /** A whole country, before there is anything to show in it. */
-    land(name, duration = 1200) { const [center, z] = LAND[name] || LAND.Singapore; go({ center, zoom: z, pitch: 18, bearing: 0 }, { padding: { ...pad }, duration }); },
+    /** The middle of a country's town, before there is anything to show in it. */
+    town(name, duration = 1200) { this.view({ center: TOWN[name] || TOWN.Singapore, zoom: TOWN_ZOOM }, duration); },
+    view({ center, zoom }, duration = 1200) { go({ center, zoom, pitch: PITCH, bearing: BEARING }, { padding: { ...pad }, duration }); },
     flat(flat) { ease({ pitch: flat ? 0 : PITCH, duration: 600 }); },
     /** These places alone, wherever the person is. */
     show(places, duration, closest = 13.2) { const was = here; here = null; this.fit(places, duration, closest); here = was; },

@@ -129,6 +129,14 @@ await section('Before they share where they are', async () => {
   await n.go('/explore'); await n.map(); await sleep(800); await n.tap('[data-testid="home-ask"]');
   check(await n.until(() => /can’t see where you are/.test(document.body.innerText), null, 6000), 'refused: it says what to do'); await sleep(400);
   check(await n.there('[data-testid="home-ask"]') === 1 && await n.is('at-half'), 'and Home goes on without it');
+  // (as today: nobody has put their shop on the map)
+  const e = await phone({ leave: 'prompt', onMap: false }); await e.go('/explore'); await e.map(); await sleep(2400); const town = await e.view();
+  check(town.zoom > 14.8 && Math.abs(town.at[0] - 103.854) < 0.003 && await e.page.evaluate(() => window.__sellioHome.current.map.map.getPitch()) > 50, 'no shop on the map either: the middle of town, in 3D', town); await e.shot('phone-town');
+  const cdp = await e.context.newCDPSession(e.page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', 200, 330); for (let i = 1; i <= 14; i += 1) { await touch('touchMove', 200, 330 - i * 14); await sleep(16); } await touch('touchEnd'); await sleep(1800);
+  const looked = await e.view(); await e.page.reload(); await e.map(); await sleep(2400); const again = await e.view();
+  check(Math.hypot(looked.at[0] - town.at[0], looked.at[1] - town.at[1]) > 0.0005 && Math.hypot(looked.at[0] - again.at[0], looked.at[1] - again.at[1]) < 0.0003, 'moved by hand: it opens there the next time', { town, looked, again });
+  e.errors.splice(0, e.errors.length, ...e.errors.filter((x) => !/404/.test(x)));
 });
 
 await section('The search bar', async () => {
@@ -145,6 +153,7 @@ await section('The search bar', async () => {
   await o.tap('[aria-label="Clear search"]'); await sleep(900); check(await o.page.locator('input[type=search]').inputValue() === '' && await o.is('at-half'), 'cleared: every shop again');
   await o.tap('[data-testid="home-search"]'); await o.is('at-full'); await o.page.goBack(); check(await o.is('at-half') && await o.where() === '/explore', "the phone's Back leaves the search for the map");
   await sleep(500); await o.tap('[data-testid="home-search"]'); await o.is('at-full'); await o.tap('button:has-text("Cancel")'); check(await o.is('at-half'), 'so does Cancel');
+  await sleep(500); await o.tap('[data-testid="home-search"]'); await o.is('at-full'); await o.page.evaluate(() => document.activeElement.blur()); await sleep(300); await o.tap('[data-testid="explore-to-map"]'); check(await o.is('at-half') && await o.until(() => !!document.querySelector('.hf-kind'), null, 3000), 'and "Map" with nothing typed: the shortcuts are back');
   await sleep(500); await o.tap('.hf-near header button'); check(await o.is('at-full'), '"See all" pulls Explore up'); await sleep(500);
   await o.page.goBack(); check(await o.is('at-half') && await o.where() === '/explore', 'and Back lets it down again');
   await sleep(500); await o.tap('.hf-near header button'); await o.is('at-full'); await sleep(500); await o.bar('Home'); check(await o.is('at-half'), 'as does Home');
