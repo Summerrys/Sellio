@@ -40,13 +40,17 @@ export function createPickMap(host, { start, padding = {}, language = 'en', tile
     const at = centre();
     on.onPlace?.({ at, area: streets ? areaName(map, at, language) : null, ...(streets ? spotName(map, at, language) : { number: null, road: null }), near: streets && map.getZoom() >= enough });
   };
+  // (flown to before any street is there, it would pass over nothing, and miss the neighbourhoods' names, which are read
+  // from higher up: so the first flight waits for them, a moment at most)
+  let ready = false, first = null;
+  const drawn = new Promise((done) => { map.once('idle', done); setTimeout(done, 1500); }).then(() => { ready = true; });
   const go = (to, zoom, duration) => {
-    map.stop();
+    first = null; map.stop();
     const next = { center: to, zoom, padding: { ...pad } };
     if (reduceMotion) { on.onMoving?.(false); map.jumpTo(next); return; }
     going = true; map.flyTo({ ...next, duration, essential: true });
   };
-  map.on('movestart', (e) => { if (e.originalEvent || going) on.onMoving?.(!!e.originalEvent); }); // (not when only what the page covers has changed)
+  map.on('movestart', (e) => { if (e.originalEvent) first = null; if (e.originalEvent || going) on.onMoving?.(!!e.originalEvent); }); // (not when only what the page covers has changed)
   map.on('moveend', () => { if (going) { going = false; map.setPadding({ ...pad }); } say(); });
   map.on('click', (e) => { const zoom = map.getZoom(); on.onMoving?.(true); go(e.lngLat.toArray(), zoom >= close - 0.6 ? zoom : Math.min(zoom + TAP, zoom >= enough ? close : enough + 0.9), 760); });
   map.on('sourcedata', (e) => { if (e.sourceId === 'streets' && e.tile) streets = true; });
@@ -56,8 +60,13 @@ export function createPickMap(host, { start, padding = {}, language = 'en', tile
     map, centre,
     // (setting it stops a move, so during one it waits for the end)
     setPadding(next) { Object.assign(pad, next); if (!going) map.setPadding({ ...pad }); },
-    /** To a place, near enough to tell one door from the next; not so near when it may be off by many metres. */
-    go: (to, within = 0) => go(to, within > rough ? enough - 0.9 : close, 1300),
+    /** To a place, near enough to tell one door from the next; not so near when it may be off by many metres. Settles once
+     *  it is on its way. */
+    async go(to, within = 0) {
+      const fly = () => go(to, within > rough ? enough - 0.9 : close, 1300);
+      if (!ready) { first = fly; await drawn; if (gone || first !== fly) return; }
+      fly();
+    },
     destroy() { gone = true; map.remove(); box.remove(); },
   };
 }

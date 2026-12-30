@@ -14,13 +14,13 @@ import { addressPlaces, addressWords } from '../src/home/address.js';
 let passes = 0; const passed = (name) => { passes += 1; console.log(`PASS ${name}`); };
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'sellio-address-'));
 await build({ entryPoints: ['src/lib/addressSearch.js'], outfile: path.join(tmp, 's.mjs'), bundle: true, format: 'esm', platform: 'node', alias: { '@': path.resolve('src') }, define: { 'import.meta.env': '{}' }, logLevel: 'silent' });
-const { findAddress } = await import(pathToFileURL(path.join(tmp, 's.mjs')).href); await rm(tmp, { recursive: true, force: true });
+const { findAddress, _forgetAddresses } = await import(pathToFileURL(path.join(tmp, 's.mjs')).href); await rm(tmp, { recursive: true, force: true });
 const real = globalThis.fetch, shelf = new Map(), quiet = console.info; console.info = () => {};
 globalThis.caches = { default: { match: async (k) => shelf.get(k.url)?.clone(), put: async (k, v) => { shelf.set(k.url, v); } } };
-let siteUp = true, asked = [], photon = () => [];
+let siteUp = true, siteWaits = 0, siteAsked = 0, asked = [], photon = () => [];
 const site = async (url, headers = {}) => { const waits = [], res = await worker.fetch(new Request(url, { headers }), {}, { waitUntil: (p) => waits.push(p) }); await Promise.all(waits); return res; };
 globalThis.fetch = async (url, o) => {
-  if (String(url).startsWith('/api/')) return siteUp ? site(`https://sellio.sg${url}`) : new Response('{"error":"busy"}', { status: 503 });
+  if (String(url).startsWith('/api/')) { siteAsked += 1; if (siteWaits) await new Promise((r) => setTimeout(r, siteWaits)); return siteUp ? site(`https://sellio.sg${url}`) : new Response('{"error":"busy"}', { status: 503 }); }
   const u = new URL(url); assert.equal(u.origin, 'https://photon.komoot.io'); asked.push(u);
   if (process.argv.includes('--real')) { await new Promise((r) => setTimeout(r, 1200)); return real(url, o); }
   const a = photon(u.searchParams.get('q'), u); return typeof a === 'number' ? new Response('', { status: a }) : new Response(JSON.stringify({ features: a }));
@@ -58,8 +58,12 @@ asked = []; await findAddress('102 woodl', { near: [103.7812, 1.4361] }); assert
 asked = []; assert.equal((await findAddress('730102'))[0].name, '730102'); assert.equal(asked.length, 0); passed('asked once, it is remembered');
 
 let turns = 0; photon = () => { turns += 1; return turns === 1 ? 503 : [BLOCK]; }; assert.equal((await findAddress('woodlands once')).length, 1); assert.equal(turns, 2);
-turns = 0; photon = () => { turns += 1; return turns <= 2 ? 503 : [BLOCK]; }; asked = []; assert.equal((await findAddress('woodlands twice')).length, 1); assert.equal(turns, 3); siteUp = false; photon = () => [BLOCK]; assert.equal((await findAddress('woodlands, site down')).length, 1); siteUp = true;
-photon = () => 503; await assert.rejects(findAddress('woodlands never'), /answered 503/); photon = () => [BLOCK]; assert.equal((await findAddress('woodlands never')).length, 1); passed('turned away, the site tries once more and then the phone itself; a failure is thrown, and not remembered');
+turns = 0; photon = () => { turns += 1; return turns <= 2 ? 503 : [BLOCK]; }; asked = []; assert.equal((await findAddress('woodlands twice')).length, 1); assert.equal(turns, 3); siteAsked = 0; photon = () => [BLOCK]; assert.equal((await findAddress('woodlands again')).length, 1); assert.equal(siteAsked, 0, 'for a while it goes to Photon at once');
+_forgetAddresses(); siteUp = false; assert.equal((await findAddress('woodlands, site down')).length, 1); siteUp = true; _forgetAddresses();
+photon = () => 503; await assert.rejects(findAddress('woodlands never'), /answered 503/); await assert.rejects(findAddress('woodlands never'), /answered 503/, 'nor at once'); photon = () => [BLOCK]; assert.equal((await findAddress('woodlands never')).length, 1); passed('turned away, the site tries once more and then the phone itself; a failure is thrown, and not remembered');
+
+_forgetAddresses(); siteWaits = 4000; let t = Date.now(); assert.equal((await findAddress('woodlands, site slow')).length, 1); assert.ok(Date.now() - t < 2500, `${Date.now() - t} ms`); siteWaits = 300; asked = []; shelf.clear(); assert.equal((await findAddress('woodlands, site quick')).length, 1); await new Promise((r) => setTimeout(r, 1700)); assert.equal(asked.length, 1); siteWaits = 0;
+passed('kept waiting, the phone asks as well after a second and a half; answered in time, it never does');
 
 const at = (query, headers) => site(`https://sellio.sg/api/address?${query}`, headers);
 assert.equal((await at('q=woodlands', { Origin: 'https://evil.example' })).status, 403); let r = await at('q=woodlands', { Origin: 'https://localhost' }); assert.deepEqual([r.status, r.headers.get('access-control-allow-origin'), r.headers.get('cache-control')], [200, 'https://localhost', 'no-store']); assert.equal((await at('q=woodlands', { Origin: 'https://sellio.sg' })).status, 200);

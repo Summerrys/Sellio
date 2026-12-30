@@ -1095,16 +1095,18 @@ async function addressAnswer(request, url, ctx) {
   for (const name of ['bbox', 'lat', 'lon']) { const v = url.searchParams.get(name); if (v && NUMBERS.test(v)) ask.searchParams.set(name, v); }
   const key = new Request(`${SITE}/api/address/1${ask.search}`), kept = globalThis.caches?.default, had = await kept?.match(key).catch(() => null);
   if (had) return say(await had.json());
+  const said = []; // (what it answered when it didn't: verification/map-live.browser.mjs)
   for (let go = 0; go < 2; go += 1) { // (it turns away what comes too fast: once more, a little later)
     if (go) await new Promise((done) => { setTimeout(done, 400); });
-    const answer = await fetch(ask, { headers: { 'User-Agent': 'Sellio (https://sellio.sg; hello@sellio.sg)', Accept: 'application/json' }, signal: AbortSignal.timeout(3500) }).catch(() => null);
+    const answer = await fetch(ask, { headers: { 'User-Agent': 'Sellio (https://sellio.sg; hello@sellio.sg)', Accept: 'application/json' }, signal: AbortSignal.timeout(3500) }).catch((e) => { said.push(e?.name || 'failed'); return null; });
+    if (answer && !answer.ok) said.push(answer.status);
     const found = answer?.ok ? (await answer.json().catch(() => null))?.features : null;
     if (!Array.isArray(found)) continue;
     const body = { features: found.map((f) => ({ properties: Object.fromEntries(TOLD.filter((k) => f?.properties?.[k]).map((k) => [k, f.properties[k]])), geometry: { coordinates: f?.geometry?.coordinates } })) };
     if (kept) ctx?.waitUntil?.(kept.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${found.length ? 30 * 86400 : 86400}` } })).catch(() => {}));
     return say(body);
   }
-  return say({ error: 'busy' }, 503);
+  return say({ error: 'busy', said }, 503);
 }
 
 export default {

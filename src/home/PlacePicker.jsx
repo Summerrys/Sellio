@@ -100,7 +100,7 @@ export default function PlacePicker({ shop, start, placed = false, address = '',
   /* where the phone is. byItself: as the page opens, when a "no" is nothing to complain about */
   const here = async (byItself = false) => {
     setBusy('locate'); setNote(null);
-    try { const { at, within } = await locate(); if (!byItself || !touched.current) map.current?.go(at, within); } catch (e) {
+    try { const { at, within } = await locate(); if (!byItself || !touched.current) await map.current?.go(at, within); } catch (e) {
       if (!byItself) setNote(e?.code === 1 ? t('Sellio can’t see where you are. Allow it for Sellio in your phone’s or browser’s settings.') : e?.off ? t('Location is turned off on this phone. Turn it on, then try again.') : t('Your place couldn’t be found just now. Try again in a moment.'));
     } finally { setBusy((b) => (b === 'locate' ? null : b)); }
   };
@@ -109,10 +109,10 @@ export default function PlacePicker({ shop, start, placed = false, address = '',
     (async () => {
       if (address && find) {
         setBusy('look');
-        const [first] = await find(address).catch(() => []);
+        const [first] = await find(address).catch(() => []), found = first?.kind === 'door' && !touched.current;
+        if (found) await map.current?.go(first.at);
         setBusy((b) => (b === 'look' ? null : b));
-        if (touched.current) return;
-        if (first?.kind === 'door') { map.current?.go(first.at); return; }
+        if (found || touched.current) return;
       }
       if (locate && !touched.current) here(true);
     })();
