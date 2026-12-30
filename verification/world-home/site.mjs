@@ -1,6 +1,6 @@
 // The built website (dist/, from npm run build) as https://sellio.sg in a real browser: its files,
 // its pages through public/_worker.js as on Cloudflare, and a stand-in database behind both.
-// For verification/map-home.browser.mjs.
+// For verification/map-home.browser.mjs and report-and-block.browser.mjs.
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -64,12 +64,14 @@ export async function setUp(app, deps) {
       subscriptions: [{ id: 's1', tenant_id: 'demo-mine', status: 'active', tier: who === 'merchant' || who === 'business' ? 'pro' : 'personal', current_period_end: new Date(Date.now() + 3e9).toISOString() }],
     };
     const items = [...game.items].map((i, n) => ({ product_id: i.id, product_name: i.name, price: i.price, compare_at_price: null, image_url: `https://cdn.example.com/${n}.svg`, listed_at: new Date(Date.now() - n * 36e5).toISOString(), shop_id: i.shop_id, shop_name: i.shop_name, shop_slug: i.shop_id, shop_logo_url: null, shop_type: i.type === 'home' ? 'individual' : 'merchant', currency: i.currency || 'SGD', kind: i.category }));
+    // (sellers this person has blocked, as the database leaves them out; the map's own answer keeps them, as a copy on the phone would)
+    const blocked = new Map(), sold = () => items.filter((r) => !blocked.has(r.shop_id));
     const find = ({ p_search, p_kind, p_limit = 24, p_offset = 0 }) => {
       const q = (p_search || '').trim().toLowerCase();
-      const all = items.filter((r) => (!q || `${r.product_name} ${r.shop_name}`.toLowerCase().includes(q)) && (!p_kind || p_kind === 'all' || (p_kind === 'home' ? r.shop_type === 'individual' : p_kind === 'merchants' ? r.shop_type === 'merchant' : r.kind === p_kind)));
+      const all = sold().filter((r) => (!q || `${r.product_name} ${r.shop_name}`.toLowerCase().includes(q)) && (!p_kind || p_kind === 'all' || (p_kind === 'home' ? r.shop_type === 'individual' : p_kind === 'merchants' ? r.shop_type === 'merchant' : r.kind === p_kind)));
       return all.slice(p_offset, p_offset + p_limit).map(({ kind: _kind, ...r }) => ({ ...r, total_count: all.length }));
     };
-    const shops = (type) => [...new Map(items.filter((r) => !type || r.shop_type === type).map((r) => [r.shop_id, r])).values()];
+    const shops = (type) => [...new Map(sold().filter((r) => !type || r.shop_type === type).map((r) => [r.shop_id, r])).values()];
     // the shops that are on the map: a ring of them round Marsiling, and one across the Causeway
     const marked = !onMap ? null : await (async () => {
       const [street, fnb] = [await game.getStreet(), await game.getDistrict('fnb')], stalls = new Set(street.shops.map((s) => s.tenant_id));
@@ -96,7 +98,15 @@ export async function setUp(app, deps) {
       explore_shops: () => shops().map((r) => ({ shop_id: r.shop_id, shop_name: r.shop_name, shop_slug: r.shop_slug, shop_logo_url: null, shop_type: r.shop_type, item_count: 3 })),
       listing_likes_for: (a) => a.p_product_ids.map((id) => ({ product_id: id, likes: likes.has(id) ? 3 : 2, liked: likes.has(id), own: false })),
       set_listing_like: (a) => { if (a.p_liked) likes.set(a.p_product_id, 1); else likes.delete(a.p_product_id); return { liked: a.p_liked, likes: a.p_liked ? 3 : 2 }; },
-      my_blocked_sellers: () => [], shop_rating_summary: () => [], chat_unread: () => ({ buying: 0, selling: 0, by_tenant: {} }), chat_list: () => [],
+      my_blocked_sellers: () => [...blocked.values()].reverse(), unblock_seller: (a) => blocked.delete(a.p_tenant_id), report_item: () => true,
+      block_seller: (a) => { const r = items.find((x) => x.shop_id === a.p_tenant_id); if (!signedIn) throw refused('sign_in', '42501'); blocked.set(r.shop_id, { tenant_id: r.shop_id, name: r.shop_name, slug: r.shop_slug, logo_url: null, type: r.shop_type, blocked_at: new Date().toISOString() }); return true; },
+      explore_item: (a) => {
+        const r = items.find((x) => x.product_id === a.p_product_id); if (!r) return null; const more = items.filter((x) => x.shop_id === r.shop_id && x !== r);
+        return { visible: true, product: { id: r.product_id, name: r.product_name, description: 'Made in small batches.', description_doc: null, food_info: null, price: r.price, compare_at_price: null, images: [r.image_url], image_credits: {}, sold_out: false, variants: [], likes: 2, listed_at: r.listed_at },
+          shop: { id: r.shop_id, name: r.shop_name, slug: r.shop_slug, logo_url: null, type: r.shop_type, industry: null, currency: r.currency, since: '2026-11-02T00:00:00Z', item_count: more.length + 1 }, selling: null,
+          more: more.slice(0, 6).map((x) => ({ id: x.product_id, name: x.product_name, price: x.price, compare_at_price: null, image_url: x.image_url })), viewer: signedIn ? { is_own: r.shop_id === 'demo-mine', conversation_id: null, liked: false, blocked: blocked.has(r.shop_id) } : null };
+      },
+      explore_similar: (a) => sold().filter((r) => r.product_id !== a.p_product_id).slice(a.p_offset || 0, (a.p_offset || 0) + (a.p_limit || 8)), shop_rating_summary: () => [], chat_unread: () => ({ buying: 0, selling: 0, by_tenant: {} }), chat_list: () => [],
       ...(marked && { explore_places: () => (spot ? [...marked.filter((r) => r.id !== 'demo-mine'), ...mineShown()] : marked), explore_near: (a) => find({ ...a, p_limit: a.p_limit }) }),
       ...(spot && { my_shop_place: ownPlace, save_shop_place: setPlace, hide_shop_place: () => { ownPlace(); if (own) own.off = true; return ownPlace(); }, show_shop_place: () => { ownPlace(); if (own) own.off = false; return ownPlace(); } }),
     };

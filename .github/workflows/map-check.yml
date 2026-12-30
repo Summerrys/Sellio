@@ -3,7 +3,7 @@ name: Map check
 # Home's map on the real streets (verification/map-tiles.browser.mjs): whether the map tiles Sellio
 # uses still answer, still hold what the map draws from, and draw in the places Sellio's shops are. Then the
 # live website as an admin opens it (verification/map-live.browser.mjs), with a stand-in database: Home, the
-# game, and a seller putting their shop on the map.
+# game, a seller putting their shop on the map, and a shopper reporting an item and blocking its seller.
 # Run by hand: Actions → Map check → Run workflow. Changes nothing. Its pictures are in the log,
 # between BEGIN PICTURE and END PICTURE, as base64 JPEG.
 
@@ -40,3 +40,8 @@ jobs:
         if: always()
         env:
           SECTORS: ${{ inputs.sectors && '1' || '0' }}
+      # Reporting an item and blocking its seller, on the live pages.
+      - run: node verification/report-and-block.browser.mjs /tmp/sellio-verification
+        if: always()
+        env:
+          LIVE: '1'
