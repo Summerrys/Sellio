@@ -10,6 +10,14 @@ import { answer as mapAnswer } from '../map-home/tiles.mjs';
 
 export const SUPABASE = 'https://gzktuteedbtnaxfdylyu.supabase.co';
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', txt: 'text/plain; charset=utf-8', xml: 'application/xml', woff2: 'font/woff2', mp3: 'audio/mpeg' };
+// What the address search knows (Photon's own answers of 30 Dec 2026, through public/_worker.js), round the made-up town.
+const place = (properties, coordinates) => ({ properties: { countrycode: 'SG', district: 'Woodlands', ...properties }, geometry: { coordinates } });
+const ADDRESSES = [
+  [/^730102$/, place({ osm_value: 'postcode', type: 'other', name: '730102' }, [103.78117, 1.436105])],
+  [/^102\b/, place({ osm_value: 'residential', type: 'house', housenumber: '102', street: 'Woodlands Street 13', postcode: '730102' }, [103.78117, 1.436105])],
+  [/^caus/, place({ osm_value: 'mall', type: 'house', name: 'Causeway Point', housenumber: '1', street: 'Woodlands Square', postcode: '738099' }, [103.786, 1.4361])],
+  [/^(caus|wood)/, place({ osm_value: 'tertiary', type: 'street', name: 'Woodlands Causeway' }, [103.7702, 1.4461])],
+];
 const PIXEL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#e9d8f4"/><circle cx="4" cy="4" r="2.4" fill="#8b2fc9"/></svg>';
 
 export async function setUp(app, deps) {
@@ -28,8 +36,11 @@ export async function setUp(app, deps) {
     try { return new Response(await readFile(path.join(app, 'dist', file)), { headers: { 'Content-Type': TYPES[file.split('.').pop()] || 'application/octet-stream' } }); } catch { return new Response('Not found', { status: 404 }); }
   }
   const env = { ASSETS: { fetch: async (request) => distFile(new URL(request.url).pathname) } };
-  // (the worker's own reads: no shops written into the pages here)
-  globalThis.fetch = async () => new Response('[]', { headers: { 'Content-Type': 'application/json' } });
+  // (the worker's own reads: no shops written into the pages here; the address search answers from the list above)
+  globalThis.fetch = async (what) => {
+    const url = String(what?.url || what), words = url.startsWith('https://photon.komoot.io/') ? new URL(url).searchParams.get('q') : null;
+    return new Response(JSON.stringify(words === null ? [] : { features: ADDRESSES.filter(([like]) => like.test(words)).map(([, p]) => p) }), { headers: { 'Content-Type': 'application/json' } });
+  };
   const browser = await playwright.chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
 
   // One phone or computer. who: null (nobody signed in), 'admin' (with a shop at home), 'merchant' (an admin with a
@@ -37,9 +48,10 @@ export async function setUp(app, deps) {
   // is ([lng, lat]) and whether it may be asked ('granted' | 'prompt' | 'denied'); streets: whether the map's
   // tiles can be had; onMap: whether the database knows places yet (explore_places, explore_near). spot: the person's own
   // shop on the map, by the database's rules (my_shop_place, save_shop_place, hide_ and show_shop_place): { at: [lng, lat]
-  // or nothing, area, off, onSale, refuse: a hint it refuses with }; left out, the database has no such functions. live: sellio.sg
+  // or nothing, area, off, byArea (saved before the exact spot was kept), onSale, refuse: a hint it refuses with }; left out, the
+  // database has no such functions. finds: whether the address search answers. live: sellio.sg
   // itself and the real tiles, with only the database a stand-in (verification/map-live.browser.mjs).
-  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', live = false }) {
+  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false }) {
     const signedIn = !!who;
     const game = createStandIn({ signedIn, latency: 40, ...world });
     const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'someone@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
@@ -63,15 +75,15 @@ export async function setUp(app, deps) {
       const [street, fnb] = [await game.getStreet(), await game.getDistrict('fnb')], stalls = new Set(street.shops.map((s) => s.tenant_id));
       return [...street.shops, ...fnb.shops].slice(0, 26).map((s, i) => {
         const home = stalls.has(s.tenant_id), mine = items.filter((r) => r.shop_id === s.tenant_id), a = i * 2.4, r = i === 25 ? 0.05 : 0.0012 + i * 0.00042;
-        return { id: s.tenant_id, slug: s.slug, name: s.name, logo_url: null, type: home ? 'individual' : 'merchant', industry: home ? null : 'f&b', country: i === 25 ? 'Malaysia' : 'Singapore', currency: 'SGD', lat: 1.43552 + Math.sin(a) * r, lng: 103.7791 + Math.cos(a) * r, exact: !home, area: home ? 'Marsiling' : null, kinds: ['food'], open_now: home ? null : i % 2 === 0, opens: '09:00', closes: '21:00', in_world: true, picks: mine.slice(0, 3).map((p) => ({ id: p.product_id, name: p.product_name, price: p.price, image_url: p.image_url })) };
+        return { id: s.tenant_id, slug: s.slug, name: s.name, logo_url: null, type: home ? 'individual' : 'merchant', industry: home ? null : 'f&b', country: i === 25 ? 'Malaysia' : 'Singapore', currency: 'SGD', lat: 1.43552 + Math.sin(a) * r, lng: 103.7791 + Math.cos(a) * r, exact: i !== 1, area: home ? 'Marsiling' : null, kinds: ['food'], open_now: home ? null : i % 2 === 0, opens: '09:00', closes: '21:00', in_world: true, picks: mine.slice(0, 3).map((p) => ({ id: p.product_id, name: p.product_name, price: p.price, image_url: p.image_url })) };
       });
     })();
-    // (as in supabase/migrations: a merchant's door as it is, a home seller's rounded to the middle of its square)
-    const square = (v) => Math.round((Math.floor(v / 0.005) + 0.5) * 0.005 * 1e4) / 1e4, door = who === 'merchant' || who === 'business', refused = (hint, code) => Object.assign(new Error(hint), { hint, code });
-    let own = spot?.at ? { lng: spot.at[0], lat: spot.at[1], area: spot.area || null, off: !!spot.off } : null;
-    const ownPlace = () => { if (spot.refuse) throw refused(spot.refuse, '42501'); return { type: door ? 'merchant' : 'individual', set: !!own && !own.off, off: !!own?.off, lat: own?.lat ?? null, lng: own?.lng ?? null, exact: !!own && door, area: own?.area ?? null, updated_at: null, kinds: ['food'], on_sale: spot.onSale !== false }; };
-    const setPlace = ({ p_lat: lat, p_lng: lng, p_area: area }) => { ownPlace(); if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw refused('no_place', '22023'); own = { lat: door ? lat : square(lat), lng: door ? lng : square(lng), area }; return ownPlace(); };
-    const mineShown = () => (own && !own.off && spot.onSale !== false ? [{ id: 'demo-mine', slug: 'sunny-side-bakes', name: 'Sunny Side Bakes', logo_url: null, type: door ? 'merchant' : 'individual', industry: 'f&b', country: 'Singapore', currency: 'SGD', lat: own.lat, lng: own.lng, exact: door, area: own.area, kinds: ['food'], open_now: null, opens: null, closes: null, in_world: false, picks: items.slice(0, 2).map((r) => ({ id: r.product_id, name: r.product_name, price: r.price, image_url: r.image_url })) }] : []);
+    // (as in supabase/migrations: the spot as it was chosen, whoever sells)
+    const door = who === 'merchant' || who === 'business', refused = (hint, code) => Object.assign(new Error(hint), { hint, code });
+    let own = spot?.at ? { lng: spot.at[0], lat: spot.at[1], area: spot.area || null, off: !!spot.off, exact: !spot.byArea } : null;
+    const ownPlace = () => { if (spot.refuse) throw refused(spot.refuse, '42501'); return { type: door ? 'merchant' : 'individual', set: !!own && !own.off, off: !!own?.off, lat: own?.lat ?? null, lng: own?.lng ?? null, exact: !!own?.exact, area: own?.area ?? null, updated_at: null, kinds: ['food'], on_sale: spot.onSale !== false }; };
+    const setPlace = ({ p_lat: lat, p_lng: lng, p_area: area }) => { ownPlace(); if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw refused('no_place', '22023'); own = { lat, lng, area, exact: true }; return ownPlace(); };
+    const mineShown = () => (own && !own.off && spot.onSale !== false ? [{ id: 'demo-mine', slug: 'sunny-side-bakes', name: 'Sunny Side Bakes', logo_url: null, type: door ? 'merchant' : 'individual', industry: 'f&b', country: 'Singapore', currency: 'SGD', lat: own.lat, lng: own.lng, exact: own.exact, area: own.area, kinds: ['food'], open_now: null, opens: null, closes: null, in_world: false, picks: items.slice(0, 2).map((r) => ({ id: r.product_id, name: r.product_name, price: r.price, image_url: r.image_url })) }] : []);
     const calls = [];
     const likes = new Map();
     const rpc = {
@@ -84,12 +96,12 @@ export async function setUp(app, deps) {
       explore_shops: () => shops().map((r) => ({ shop_id: r.shop_id, shop_name: r.shop_name, shop_slug: r.shop_slug, shop_logo_url: null, shop_type: r.shop_type, item_count: 3 })),
       listing_likes_for: (a) => a.p_product_ids.map((id) => ({ product_id: id, likes: likes.has(id) ? 3 : 2, liked: likes.has(id), own: false })),
       set_listing_like: (a) => { if (a.p_liked) likes.set(a.p_product_id, 1); else likes.delete(a.p_product_id); return { liked: a.p_liked, likes: a.p_liked ? 3 : 2 }; },
-      shop_rating_summary: () => [], chat_unread: () => ({ buying: 0, selling: 0, by_tenant: {} }), chat_list: () => [],
+      my_blocked_sellers: () => [], shop_rating_summary: () => [], chat_unread: () => ({ buying: 0, selling: 0, by_tenant: {} }), chat_list: () => [],
       ...(marked && { explore_places: () => (spot ? [...marked.filter((r) => r.id !== 'demo-mine'), ...mineShown()] : marked), explore_near: (a) => find({ ...a, p_limit: a.p_limit }) }),
       ...(spot && { my_shop_place: ownPlace, save_shop_place: setPlace, hide_shop_place: () => { ownPlace(); if (own) own.off = true; return ownPlace(); }, show_shop_place: () => { ownPlace(); if (own) own.off = false; return ownPlace(); } }),
     };
     const unborn = [...(marked ? [] : ['explore_places', 'explore_near']), ...(spot ? [] : ['my_shop_place', 'save_shop_place', 'hide_shop_place', 'show_shop_place'])];
-    const state = { calls, asked: {}, offline: false, streets, game, items, marked };
+    const state = { calls, asked: {}, offline: false, streets, finds, looked: [], game, items, marked };
     async function database(url, body) {
       const name = url.pathname.split('/').pop();
       if (url.pathname.startsWith('/auth/v1/user')) return [200, user];
@@ -113,6 +125,7 @@ export async function setUp(app, deps) {
       if (url.hostname === 'tiles.openfreemap.org') { state.tiles = (state.tiles || 0) + 1; return state.streets && !state.offline ? route.fulfill({ ...mapAnswer(url.href), headers: { 'access-control-allow-origin': '*' } }) : route.abort('internetdisconnected'); }
       if (url.hostname !== 'sellio.sg') return route.abort();
       if (url.pathname === '/api/country') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"country":"SG"}' });
+      if (url.pathname === '/api/address') { state.looked.push(url.searchParams.get('q')); if (!state.finds || state.offline) return route.abort('internetdisconnected'); }
       const answer = leftToPages(url.pathname) ? await distFile(url.pathname) : await worker.fetch(new Request(url.href, { method: request.method(), headers: request.headers() }), env, { waitUntil() {} });
       return route.fulfill({ status: answer.status, headers: Object.fromEntries(answer.headers), body: Buffer.from(await answer.arrayBuffer()) });
     });

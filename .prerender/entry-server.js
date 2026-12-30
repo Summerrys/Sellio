@@ -1064,9 +1064,9 @@ const APP_LANGUAGES = [
 ];
 Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
 const LOADERS = {
-  zh: () => import("./assets/index-BnIksWJ4.js"),
-  ms: () => import("./assets/index-D8IrxZY-.js"),
-  id: () => import("./assets/index-DKQbLYu7.js")
+  zh: () => import("./assets/index-DPlM1pxA.js"),
+  ms: () => import("./assets/index-B5AYoHbL.js"),
+  id: () => import("./assets/index-BlgeJMIU.js")
 };
 const TRANSLATED = Object.keys(LOADERS);
 const CHOICE_KEY = "sellio_app_language";
@@ -2702,7 +2702,13 @@ const sections$1 = [
       /* @__PURE__ */ jsx("h3", { children: "AI feature inputs" }),
       /* @__PURE__ */ jsx("p", { children: "If you use Sellio AI features, we process the prompts, product images, business questions and related context you submit so the requested result can be generated. Please do not submit confidential, sensitive or unnecessary personal information to an AI feature." }),
       /* @__PURE__ */ jsx("h3", { children: "Checks on listed items" }),
-      /* @__PURE__ */ jsx("p", { children: "When a shop adds or changes an item, an AI service looks at its name, description, options and photos for goods that cannot be sold, such as vapes or counterfeits. It may hide that item until a person at Sellio has looked at it. Only a person at Sellio decides what happens to a shop. We keep a copy of a flagged item for this purpose." })
+      /* @__PURE__ */ jsx("p", { children: "When a shop adds or changes an item, an AI service looks at its name, description, options and photos for goods that cannot be sold, such as vapes or counterfeits. It may hide that item until a person at Sellio has looked at it. Only a person at Sellio decides what happens to a shop. We keep a copy of a flagged item for this purpose." }),
+      /* @__PURE__ */ jsx("h3", { children: "Location and the map" }),
+      /* @__PURE__ */ jsx("p", { children: "If you allow it, Sellio uses the location of your phone or browser to show the map around you, to find what is for sale near you and, if you have a shop, to help you put it on the map. To find what is near, your device sends us your position rounded to about 100 metres. We use it for that one answer and do not keep it. You can turn this off in the settings of your phone or browser." }),
+      /* @__PURE__ */ jsx("p", { children: "The place a shop puts on the map is public. This includes home sellers: everyone can see the exact spot a home seller chooses, which may show where they live. A shop can move its place or take it off the map at any time, under Settings." }),
+      /* @__PURE__ */ jsx("p", { children: "The map's streets come from OpenFreeMap, which receives your IP address and the part of the map you look at. If you type an address to place your shop, those words go to Photon, an address search run by komoot in Germany. They normally go through our servers, which keep what was found for up to 30 days, but not who asked. If that fails, your device asks Photon directly." }),
+      /* @__PURE__ */ jsx("h3", { children: "Reports and blocked sellers" }),
+      /* @__PURE__ */ jsx("p", { children: "If you report an item, we keep your report with your account. Only the team at Sellio can see who sent it. If you block a seller, we keep that with your account so the seller stays hidden from you. We do not tell the seller about either." })
     ] })
   },
   {
@@ -2794,6 +2800,10 @@ const sections$1 = [
         /* @__PURE__ */ jsxs("li", { children: [
           /* @__PURE__ */ jsx("strong", { children: "OpenAI" }),
           ", if you allow optional cookies, to measure Sellio's ads on ChatGPT (see Cookies and local storage);"
+        ] }),
+        /* @__PURE__ */ jsxs("li", { children: [
+          /* @__PURE__ */ jsx("strong", { children: "OpenFreeMap and Photon" }),
+          ", for the map and address searches (see Location and the map);"
         ] }),
         /* @__PURE__ */ jsxs("li", { children: [
           /* @__PURE__ */ jsx("strong", { children: "service providers" }),
@@ -2899,8 +2909,8 @@ function Privacy() {
       intro: "This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers.",
       description: "Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights.",
       path: "/privacy",
-      lastUpdated: "30 December 2026",
-      dateModified: "2026-11-20",
+      lastUpdated: "31 December 2026",
+      dateModified: "2026-12-31",
       sections: sections$1
     }
   );

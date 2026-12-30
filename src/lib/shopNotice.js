@@ -25,4 +25,4 @@ export function useShopNotice(tenantId) {
 }
 
 // The database's words when an item on hold is put back on sale as it was (app.item_held); the product form shows them.
-export const DATABASE_SAYS = [N_("Sellio is checking this item, so it can't go on sale yet.")];
+export const DATABASE_SAYS = [N_("Sellio is checking this item, so it can't go on sale yet."), N_("Sellio took this item off sale. Write to hello@sellio.sg if that's a mistake.")];

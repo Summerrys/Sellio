@@ -13,6 +13,7 @@
 //   /llms.txt             → the llms.txt file, with the shops on Explore added (llms below)
 //   /api/country          → the country the visitor's connection comes from (Explore's location
 //                           pin, below)
+//   /api/address          → where an address is, for a seller putting their shop on the map (below)
 //   any other address     → app.html (the app: sign-in, a shop's workspace, Explore's own tabs…)
 // Files (scripts, styles, pictures, /.well-known/assetlinks.json…) skip this worker
 // (_routes.json): Pages serves them itself, with the caching in _headers, and answers a missing
@@ -1071,6 +1072,41 @@ function visitorCountryAnswer(request) {
   });
 }
 
+// /api/address?q=102 Woodlands Street 13&bbox=103.55,1.13,104.15,1.5[&lat=1.4&lon=103.8] → { features: [...] }
+//
+// Where an address is, for a seller who puts their shop on the map (src/lib/addressSearch.js; Alvin, 30 Dec 2026: "the
+// feature for users to key in address that their shop is"). Passed on to Photon, komoot's open search over OpenStreetMap,
+// which is free as long as it is asked fairly: so its answers are kept here for a month, and only Sellio's own pages and
+// apps may ask. It gets the words alone, nothing about who asks. (Singapore's OneMap wants an account for this.)
+const PHOTON = 'https://photon.komoot.io/api/';
+const ASKERS = new Set([SITE, 'https://localhost', 'capacitor://localhost']);
+const NUMBERS = /^-?\d{1,3}(\.\d+)?(,-?\d{1,3}(\.\d+)?){0,3}$/;
+const TOLD = ['countrycode', 'osm_value', 'type', 'name', 'housenumber', 'street', 'district', 'city', 'state', 'postcode'];
+
+async function addressAnswer(request, url, ctx) {
+  const origin = request.headers.get('Origin');
+  const say = (body, status = 200) => new Response(request.method === 'HEAD' ? null : JSON.stringify(body), { status, headers: {
+    'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin', ...(ASKERS.has(origin) ? { 'Access-Control-Allow-Origin': origin } : {}) } });
+  if (origin && !ASKERS.has(origin) && origin !== url.origin) return say({ error: 'not_here' }, 403);
+  const words = String(url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim();
+  if ([...words].length < 3 || words.length > 120) return say({ error: 'bad_words' }, 400);
+  const ask = new URL(PHOTON);
+  ask.search = new URLSearchParams({ q: words.toLowerCase(), limit: '12', lang: 'default' });
+  for (const name of ['bbox', 'lat', 'lon']) { const v = url.searchParams.get(name); if (v && NUMBERS.test(v)) ask.searchParams.set(name, v); }
+  const key = new Request(`${SITE}/api/address/1${ask.search}`), kept = globalThis.caches?.default, had = await kept?.match(key).catch(() => null);
+  if (had) return say(await had.json());
+  for (let go = 0; go < 2; go += 1) { // (it turns away what comes too fast: once more, a little later)
+    if (go) await new Promise((done) => { setTimeout(done, 400); });
+    const answer = await fetch(ask, { headers: { 'User-Agent': 'Sellio (https://sellio.sg; hello@sellio.sg)', Accept: 'application/json' }, signal: AbortSignal.timeout(3500) }).catch(() => null);
+    const found = answer?.ok ? (await answer.json().catch(() => null))?.features : null;
+    if (!Array.isArray(found)) continue;
+    const body = { features: found.map((f) => ({ properties: Object.fromEntries(TOLD.filter((k) => f?.properties?.[k]).map((k) => [k, f.properties[k]])), geometry: { coordinates: f?.geometry?.coordinates } })) };
+    if (kept) ctx?.waitUntil?.(kept.put(key, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${found.length ? 30 * 86400 : 86400}` } })).catch(() => {}));
+    return say(body);
+  }
+  return say({ error: 'busy' }, 503);
+}
+
 export default {
   async fetch(request, env, ctx) {
     // www.sellio.sg → sellio.sg, same address: one address to sign in on (Google and emailed
@@ -1089,6 +1125,7 @@ export default {
     const { pathname } = url;
 
     if (pathname === '/api/country') return visitorCountryAnswer(request);
+    if (pathname === '/api/address') return addressAnswer(request, url, ctx);
 
     const to = REDIRECTS[pathname];
     if (to) return Response.redirect(new URL(to + url.search, url).toString(), 301);

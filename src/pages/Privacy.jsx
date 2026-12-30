@@ -36,6 +36,12 @@ const sections = [
         <p>If you use Sellio AI features, we process the prompts, product images, business questions and related context you submit so the requested result can be generated. Please do not submit confidential, sensitive or unnecessary personal information to an AI feature.</p>
         <h3>Checks on listed items</h3>
         <p>When a shop adds or changes an item, an AI service looks at its name, description, options and photos for goods that cannot be sold, such as vapes or counterfeits. It may hide that item until a person at Sellio has looked at it. Only a person at Sellio decides what happens to a shop. We keep a copy of a flagged item for this purpose.</p>
+        <h3>Location and the map</h3>
+        <p>If you allow it, Sellio uses the location of your phone or browser to show the map around you, to find what is for sale near you and, if you have a shop, to help you put it on the map. To find what is near, your device sends us your position rounded to about 100 metres. We use it for that one answer and do not keep it. You can turn this off in the settings of your phone or browser.</p>
+        <p>The place a shop puts on the map is public. This includes home sellers: everyone can see the exact spot a home seller chooses, which may show where they live. A shop can move its place or take it off the map at any time, under Settings.</p>
+        <p>The map&apos;s streets come from OpenFreeMap, which receives your IP address and the part of the map you look at. If you type an address to place your shop, those words go to Photon, an address search run by komoot in Germany. They normally go through our servers, which keep what was found for up to 30 days, but not who asked. If that fails, your device asks Photon directly.</p>
+        <h3>Reports and blocked sellers</h3>
+        <p>If you report an item, we keep your report with your account. Only the team at Sellio can see who sent it. If you block a seller, we keep that with your account so the seller stays hidden from you. We do not tell the seller about either.</p>
       </>
     ),
   },
@@ -110,6 +116,7 @@ const sections = [
           <li><strong>Stripe</strong>, for merchant checkout, subscriptions, invoices and billing management;</li>
           <li><strong>Google</strong>, when you choose Google sign-in or another Google-enabled function;</li>
           <li><strong>OpenAI</strong>, if you allow optional cookies, to measure Sellio's ads on ChatGPT (see Cookies and local storage);</li>
+          <li><strong>OpenFreeMap and Photon</strong>, for the map and address searches (see Location and the map);</li>
           <li><strong>service providers</strong> supporting hosting, content delivery, communications, monitoring, security, support and AI-assisted functions;</li>
           <li><strong>professional advisers, authorities or other parties</strong> where reasonably necessary to comply with law, protect rights and safety, investigate misuse, or establish or defend legal claims; and</li>
           <li><strong>a successor or transaction party</strong> in connection with a genuine restructuring, financing, sale or transfer of all or part of the service, subject to appropriate confidentiality protections.</li>
@@ -210,8 +217,8 @@ export default function Privacy() {
       intro="This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers."
       description="Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights."
       path="/privacy"
-      lastUpdated="30 December 2026"
-      dateModified="2026-11-20"
+      lastUpdated="31 December 2026"
+      dateModified="2026-12-31"
       sections={sections}
     />
   );

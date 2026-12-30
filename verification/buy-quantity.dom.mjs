@@ -123,7 +123,7 @@ const storeStubs = {
   catalog: 'export const fetchStorefrontCatalog = async (_s, id) => globalThis.catalogFor[id];',
   assistant: 'export default function MenuAssistantWidget(props) { globalThis.assistant = props; return null; }',
   ratings: 'export const fetchRatingSummaries = async () => ({}); export const forgetRatingSummary = () => {}; export const isSignedIn = async () => !!globalThis.signedIn; export const myOrderRatings = async () => ({});',
-  chat: 'export const useChatUser = () => ({ user: null });',
+  chat: 'export const useChatUser = () => ({ user: null }); export const useChatUnread = () => ({ data: null });',
   likes: 'export const likeErrorMessage = () => ""; export const needsSignIn = () => false; export const setListingLike = async () => {}; export const toggleKnownLike = async (id) => { globalThis.liked = id; }; export const useLikesFor = () => {}; export const useKnownLike = (id) => (id ? { liked: false, likes: 2, own: false } : null);',
   push: 'export const offerPushAlerts = () => {};',
   device: 'export const rememberThisPhone = () => {};',

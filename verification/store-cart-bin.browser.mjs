@@ -70,7 +70,7 @@ const stubs = {
     ], categories: [{ id: 'c2', name: 'Jars' }] });`,
   assistant: 'export default function MenuAssistantWidget() { return null; }',
   ratings: 'export const fetchRatingSummaries = async () => ({}); export const forgetRatingSummary = () => {}; export const isSignedIn = async () => false; export const myOrderRatings = async () => ({});',
-  chat: 'export const useChatUser = () => ({ user: null });',
+  chat: 'export const useChatUser = () => ({ user: null }); export const useChatUnread = () => ({ data: null });',
   likes: 'export const likeErrorMessage = () => ""; export const needsSignIn = () => false; export const setListingLike = async () => {}; export const toggleKnownLike = async () => {}; export const useLikesFor = () => {}; export const useKnownLike = (id) => (id ? { liked: false, likes: 0, own: false } : null);',
   push: 'export const offerPushAlerts = () => {};',
   device: 'export const rememberThisPhone = () => {};',

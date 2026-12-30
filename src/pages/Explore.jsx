@@ -28,6 +28,8 @@ import { useAppText, N_ } from '@/lib/appText';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { SEARCH_COUNTRIES, activeFilterCount, detectExploreCountry, keptDetectedCountry, loadExploreCountry, priceRange, saveExploreCountry, searchArgs, searchFilters } from '@/lib/exploreSearch';
 import { useRecentSearches } from '@/lib/recentSearches';
+import { useBlockedSellers } from '@/lib/sellerBlocks';
+import { withoutBlocked } from '@/lib/blockedList';
 import { FilterChips, FilterSheet } from '@/components/explore/ExploreFilters';
 import { LocationPin, LocationSheet } from '@/components/explore/ExploreLocation';
 import ExploreRecent from '@/components/explore/ExploreRecent';
@@ -643,6 +645,7 @@ export function ExplorePage({ home = null }) {
   const signedIn = !!appUser;
   const hasShop = !!appUser?.tenant_id;
   const { openSell } = useSell();
+  useBlockedSellers(); // (Sellio leaves them out of every list; the phone's copy is for the lists it kept itself)
 
   // In Home, back from another page: as it was left, its listings included.
   const [was] = useState(() => home?.kept || null);
@@ -874,7 +877,7 @@ export function ExplorePage({ home = null }) {
         // No connection: the listings kept on the phone, when there are some.
         const kept = everything ? loadSnapshot(feedCopy) : null;
         if (Array.isArray(kept?.data) && kept.data.length) {
-          setItems(kept.data);
+          setItems(withoutBlocked(kept.data));
           setItemsKind('all');
           setStatus('ready');
           setFeedAt(kept.savedAt);
@@ -906,7 +909,7 @@ export function ExplorePage({ home = null }) {
         // ones kept on the phone for it (none kept: none shown).
         const kept = loadSnapshot(shopsCopy);
         if (cancelled) return;
-        const keptRows = Array.isArray(kept?.data) ? kept.data : [];
+        const keptRows = Array.isArray(kept?.data) ? withoutBlocked(kept.data) : [];
         setShops((prev) => (prev.length && shopsFor.current === country ? prev : keptRows));
         shopsFor.current = country;
       }

@@ -96,7 +96,7 @@ const stubs = {
   view: 'export default function StorefrontView() { return null; } export const storeStockText = () => "";',
   assistant: 'export default function MenuAssistantWidget() { return null; }',
   ratings: 'export const fetchRatingSummaries = async () => ({}); export const forgetRatingSummary = () => {}; export const isSignedIn = async () => false; export const myOrderRatings = async () => ({});',
-  chat: 'export const useChatUser = () => ({ user: null });',
+  chat: 'export const useChatUser = () => ({ user: null }); export const useChatUnread = () => ({ data: null });',
   likes: 'export const likeErrorMessage = () => ""; export const needsSignIn = () => false; export const setListingLike = async () => {}; export const toggleKnownLike = async () => {}; export const useLikesFor = () => {};',
   push: 'export const offerPushAlerts = () => {};',
   device: 'export const rememberThisPhone = () => {};',

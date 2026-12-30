@@ -2218,15 +2218,12 @@
   "Choose where your shop is on the map.": "Pilih lokasi toko Anda di peta.",
   "{shop} is off the map": "{shop} sudah dihapus dari peta",
   "Your place on Sellio’s map": "Lokasi Anda di peta Sellio",
-  "Shoppers near you see your shop when they open Sellio. Only your area shows, never your address.": "Pembeli di sekitar Anda melihat toko Anda saat membuka Sellio. Hanya area Anda yang tampil, bukan alamat Anda.",
   "Shoppers near you see your shop when they open Sellio, with the way to your door.": "Pembeli di sekitar Anda melihat toko Anda saat membuka Sellio, lengkap dengan arah ke pintu toko Anda.",
   "On the map: {area}": "Di peta: {area}",
-  "your area": "area Anda",
   "your door": "pintu toko Anda",
   "On the map by area. Set your door for directions.": "Di peta hanya menurut area. Atur pintu toko Anda agar pembeli mendapat petunjuk arah.",
   "It shows once you have an item for sale.": "Toko tampil setelah ada produk yang dijual.",
   "Move it": "Pindahkan",
-  "Choose your area": "Pilih area Anda",
   "Set your place": "Atur lokasi Anda",
   "See it on the map": "Lihat di peta",
   "Take it off": "Hapus dari peta",
@@ -2242,5 +2239,9 @@
   "“{item}” is hidden from shoppers until we’ve looked at it. The rest of your shop is open.": "“{item}” disembunyikan dari pembeli sampai kami selesai memeriksanya. Bagian lain toko Anda tetap buka.",
   "Questions?": "Ada pertanyaan?",
   "Off the map while Sellio has your shop paused. Your place is kept.": "Tidak tampil di peta selama Sellio menjeda toko Anda. Lokasi Anda tetap tersimpan.",
-  "Sellio is checking this item, so it can't go on sale yet.": "Sellio sedang memeriksa barang ini, jadi belum bisa dijual."
+  "Sellio is checking this item, so it can't go on sale yet.": "Sellio sedang memeriksa barang ini, jadi belum bisa dijual.",
+  "Sellio took this item off sale. Write to hello@sellio.sg if that's a mistake.": "Sellio menghentikan penjualan barang ini. Kirim email ke hello@sellio.sg jika ini keliru.",
+  "Shoppers near you see your shop when they open Sellio, at the exact spot you choose.": "Pembeli di dekat Anda melihat toko Anda saat membuka Sellio, di lokasi persis yang Anda pilih.",
+  "your spot": "lokasi Anda",
+  "On the map by area only. Move it to your exact spot.": "Di peta hanya menurut area. Pindahkan ke lokasi persis Anda."
 }

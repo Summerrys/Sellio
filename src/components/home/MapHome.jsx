@@ -78,6 +78,7 @@ export default function MapHome({ Page, game: gameOnly = false }) {
   const onLocate = useCallback(async () => {
     const how = await ask();
     if (how === 'denied') toast.info(t('Sellio can’t see where you are. Allow it for Sellio in your phone’s or browser’s settings.'), { id: 'home-place' });
+    else if (how === 'off') toast.info(t('Location is turned off on this phone. Turn it on, then try again.'), { id: 'home-place' });
     else if (how !== 'on') toast.info(t('Your place couldn’t be found just now. Try again in a moment.'), { id: 'home-place' });
   }, [ask, t]);
 
@@ -120,7 +121,7 @@ export default function MapHome({ Page, game: gameOnly = false }) {
   const [picking, setPicking] = useState(false), [notNow, setNotNow] = useState(null); // (notNow: the shop put off just now)
   const mine = useMemo(() => (tenant && place ? shopOnMap(tenant, place) : null), [tenant?.id, tenant?.name, tenant?.logo_url, tenant?.seller_type, tenant?.industry, place]); // eslint-disable-line react-hooks/exhaustive-deps
   const asks = !!mine && !place.set && !place.off && place.on_sale && notNow !== mine.id && !placePutOff(mine.id);
-  const prompt = useMemo(() => (asks ? <PlacePrompt pin={pinPicture(mine.icon, TINT[mine.type]).src} home={mine.type === 'home'} onAdd={() => setPicking(true)} onLater={() => { putOffPlace(mine.id); setNotNow(mine.id); }} /> : null), [asks, mine]);
+  const prompt = useMemo(() => (asks ? <PlacePrompt pin={pinPicture(mine.icon, TINT[mine.type]).src} onAdd={() => setPicking(true)} onLater={() => { putOffPlace(mine.id); setNotNow(mine.id); }} /> : null), [asks, mine]);
   const { state: from } = useLocation(), showing = useRef(null);
   useEffect(() => { if (from?.shop) { showing.current = from.shop; navigate('/explore', { replace: true }); } }, [from, navigate]);
   useEffect(() => {

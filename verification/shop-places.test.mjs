@@ -3,7 +3,8 @@
 // leans on (who may do what, opening hours, the game's streets) are copied from the live database.
 // Run from the app root after installing PGlite into a temporary directory:
 // npm install --prefix /tmp/pg-verification --no-save --ignore-scripts @electric-sql/pglite@0.3.16
-// node verification/shop-places.test.mjs /tmp/pg-verification [the migration, if not yet in supabase/migrations]
+// node verification/shop-places.test.mjs /tmp/pg-verification [_exact_places.sql, if not yet in supabase/migrations]
+// Then supabase/migrations/<…>_exact_places.sql over it: a home seller's pin is the exact spot they choose.
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -12,7 +13,8 @@ import { metres } from '../src/home/geo.js';
 
 const require = createRequire(path.join(path.resolve(process.argv[2] || '/tmp/pg-verification'), 'package.json'));
 const { PGlite } = require('@electric-sql/pglite');
-const file = process.argv[3] || path.join('supabase/migrations', (await readdir('supabase/migrations')).find((f) => f.endsWith('_shop_places.sql')));
+const migration = async (name) => path.join('supabase/migrations', (await readdir('supabase/migrations')).find((f) => f.endsWith(name)));
+const file = await migration('_shop_places.sql'), exact = process.argv[3] || await migration('_exact_places.sql');
 const db = new PGlite();
 let passes = 0;
 const passed = (name) => { passes += 1; console.log(`PASS ${name}`); };
@@ -278,6 +280,24 @@ await db.exec('alter table public.notifications add constraint broken check (fal
 passed('an admin can put a pin back; the owner is told, once; and a message that can’t be sent doesn’t stop it');
 await db.exec("delete from public.tenants where id = 'crab'"); assert.equal(await row('crab'), undefined);
 passed('a deleted shop takes its place with it');
+
+/* exact spots, a home seller's too */
+{
+  const defs = async () => new Map((await db.query("select n.nspname || '.' || p.proname as f, pg_get_functiondef(p.oid) as d from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('app','public')")).rows.map((x) => [x.f, x.d]));
+  const was = await defs(), area = await row('bake'), shown = async (id) => (await places()).find((x) => x.id === id);
+  await db.exec(await readFile(exact, 'utf8'));
+  const now = await defs(); assert.deepEqual([...was].filter(([f, d]) => now.get(f) !== d).map(([f]) => f).sort(), ['public.explore_near', 'public.explore_places', 'public.my_shop_place', 'public.save_shop_place']);
+  await assert.rejects(readFile(exact, 'utf8').then((sql) => db.exec(sql)), /Not as expected, so nothing was changed/);
+  let b = await shown('bake'); assert.deepEqual([b.lat, b.lng, b.exact], [area.lat, area.lng, false]); assert.equal((await as('bake@example.com', "select public.my_shop_place('bake') as r"))[0].r.exact, false);
+  passed('exact spots: four functions change, once; a home seller’s place from before stays an area');
+  b = await save('bake@example.com', 'bake', ...HOME, 'Woodlands'); assert.deepEqual([b.lat, b.lng, b.exact], [1.43712, 103.78632, true]);
+  b = await shown('bake'); assert.deepEqual([b.lat, b.lng, b.exact, b.type], [1.43712, 103.78632, true, 'individual']); assert.equal((await near(1.43712, 103.78632))[0].shop_id, 'bake');
+  passed('set again, it is the spot they chose, as a shop’s door is, on the map and for “near you”');
+  b = await save('bake@example.com', 'bake', 1.4375, 103.7875, 'Woodlands'); assert.deepEqual([b.lat, b.lng, b.exact], [1.4375, 103.7875, false]);
+  b = await save('mart@example.com', 'mart', 1.4425, 103.7825); assert.equal(b.exact, true); // (a shop, at the very middle of a square)
+  for (const [lat, lng] of [[null, 103.7], [0, 0], ['NaN', 103.7], [1.4, 'NaN'], ['Infinity', 103.7]]) await refused(() => save('bake@example.com', 'bake', lat, lng), '22023', 'no_place');
+  passed('an app that hasn’t been updated sends the middle of a square, which is kept as an area; a shop’s door is always a door; what isn’t a place is still refused');
+}
 
 /* rights, as Supabase's own checks look at them */
 const rights = (await db.query(`select p.proname as f, has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as signed_in, p.prosecdef as definer, p.proconfig::text as config

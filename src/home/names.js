@@ -4,6 +4,7 @@ import { metres } from './geo';
 const shapes = (map, layer, filter) => map.querySourceFeatures('streets', { sourceLayer: layer, ...(filter && { filter }) });
 const nameOf = (p, language) => p[`name:${language === 'zh' ? 'zh-Hans' : language}`] || p[`name:${language}`] || p['name:en'] || p.name;
 const pointOf = (g) => (g.type === 'MultiPoint' ? g.coordinates[0] : g.coordinates);
+const NOT_HOMES = /\bcheckpoint\b/i; // (a border crossing is on the map as a quarter of its own)
 const RANK = [{ quarter: 1, suburb: 1.6, village: 1, town: 1.8 }, { neighbourhood: 1, hamlet: 1, isolated_dwelling: 1 }, { borough: 1, city: 1 }], REACH = [4500, 3000, 40000];
 
 // (Close in, the map holds little more than the screen shows, and the point a neighbourhood's name hangs on may lie
@@ -16,7 +17,7 @@ export function areaName(map, at, language) {
   const known = seen.get(map);
   for (const f of shapes(map, 'place', ['match', ['get', 'class'], RANK.flatMap((r) => Object.keys(r)), true, false])) {
     const name = nameOf(f.properties, language), spot = pointOf(f.geometry);
-    if (name) known.set(`${f.properties.class}|${name}|${spot.map((v) => v.toFixed(3))}`, { name, kind: f.properties.class, spot });
+    if (name && !NOT_HOMES.test(f.properties['name:en'] || f.properties.name || '')) known.set(`${f.properties.class}|${name}|${spot.map((v) => v.toFixed(3))}`, { name, kind: f.properties.class, spot });
   }
   const around = [...known.values()].map((p) => ({ ...p, away: metres(at, p.spot) }));
   return RANK.map((r, i) => around.filter((p) => r[p.kind] && p.away * r[p.kind] < REACH[i]).sort((a, b) => a.away * r[a.kind] - b.away * r[b.kind])[0]).find(Boolean)?.name || null;

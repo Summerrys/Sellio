@@ -49,6 +49,7 @@ const PurchaseDetail = lazy(() => import('@/components/explore/ExplorePurchases'
 const ExploreModeration = lazy(() => import('@/components/explore/ExploreModeration'));
 const ExploreCart = lazy(() => import('@/components/explore/ExploreCart'));
 const ExploreLikes = lazy(() => import('@/components/explore/ExploreLikes'));
+const ExploreBlocked = lazy(() => import('@/components/explore/ExploreBlocked'));
 const ShopRatings = lazy(() => import('@/components/ratings/ShopRatingsPage'));
 const AppFeedbackInbox = lazy(() => import('@/components/feedback/AppFeedbackInbox'));
 const CoinsAdmin = lazy(() => import('@/components/admin/CoinsAdmin'));
@@ -199,6 +200,7 @@ const AuthenticatedApp = () => {
         <Route path="/explore/purchases/:orderId" element={<LayoutWrapper currentPageName="Explore"><PurchaseDetail /></LayoutWrapper>} />
         <Route path="/explore/cart" element={<LayoutWrapper currentPageName="Explore"><ExploreCart /></LayoutWrapper>} />
         <Route path="/explore/likes" element={<LayoutWrapper currentPageName="Explore"><ExploreLikes /></LayoutWrapper>} />
+        <Route path="/explore/blocked" element={<LayoutWrapper currentPageName="Explore"><ExploreBlocked /></LayoutWrapper>} />
         <Route path="/moderation" element={<LayoutWrapper currentPageName="Explore"><ExploreModeration /></LayoutWrapper>} />
         <Route path="/admin/feedback" element={<LayoutWrapper currentPageName="Explore"><AppFeedbackInbox /></LayoutWrapper>} />
         {/* Admin → Coins: Sellio Coins' rules and the stall items' prices (components/admin/CoinsAdmin.jsx). */}

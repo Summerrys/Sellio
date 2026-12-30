@@ -4,10 +4,9 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { englishText, N_ } from '@/lib/appText';
-import { dropKept } from '@/lib/keptAnswers';
+import { MY_LIKES_KEPT, dropKept } from '@/lib/keptAnswers';
 
-// My likes' list as it was last shown (components/explore/ExploreLikes.jsx; lib/keptAnswers.js).
-export const MY_LIKES_KEPT = 'likes';
+export { MY_LIKES_KEPT };
 
 async function call(name, args) {
   const supabase = await getSupabase();

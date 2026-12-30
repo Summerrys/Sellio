@@ -71,7 +71,7 @@ const stubs = {
   // ?rated=1: the shop is rated 5.0 by 5 buyers.
   ratings: `export const fetchRatingSummaries = async (ids) => (new URLSearchParams(location.search).get('rated') ? Object.fromEntries(ids.map((id) => [id, { rating: 5, rating_count: 5 }])) : {});
     export const forgetRatingSummary = () => {}; export const isSignedIn = async () => false; export const myOrderRatings = async () => ({});`,
-  chat: 'export const useChatUser = () => ({ user: null });',
+  chat: 'export const useChatUser = () => ({ user: null }); export const useChatUnread = () => ({ data: null });',
   likes: 'export const likeErrorMessage = () => ""; export const needsSignIn = () => false; export const setListingLike = async () => {}; export const toggleKnownLike = async () => {}; export const useLikesFor = () => {}; export const useKnownLike = (id) => (id ? { liked: false, likes: 0, own: false } : null);',
   push: 'export const offerPushAlerts = () => {};',
   device: 'export const rememberThisPhone = () => {};',

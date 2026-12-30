@@ -1,8 +1,9 @@
 // Sellio's website as it is live, opened by one of its admins: the real pages and files of sellio.sg and the real
-// map tiles, in a real Chrome. Only the database is a stand-in (verification/world-home/), so nothing real is read or
-// changed and nobody is signed in.
+// map tiles and address search, in a real Chrome. Only the database is a stand-in (verification/world-home/), so nothing
+// real is read or changed and nobody is signed in.
 //   - an admin: the map of the streets round them, Explore from its search bar, the game;
-//   - a business puts itself on the map, by hand and with "I'm here now", and a home seller an area;
+//   - a business puts itself on the map: by its own address, another one typed, and "I'm here now"; a home seller, who
+//     has no address in the profile, where the phone is;
 //   - a home seller and a visitor: Explore as before, with nothing of the map.
 // This workspace can't reach sellio.sg, so it runs on GitHub: Actions → Map check → Run workflow. Its pictures go
 // into the log between BEGIN and END lines.
@@ -37,16 +38,20 @@ await a.page.tap('[data-testid="home-search"]'); check(await a.until(() => docum
 await a.page.evaluate(() => document.activeElement.blur()); await sleep(300); await a.page.tap('[data-testid="explore-to-map"]'); check(await a.until(() => !!document.querySelector('.hm.at-half'), null, 8000), 'and "Map" comes back'); await sleep(1500);
 await a.page.tap('[data-testid="home-play"]'); check(await a.until(() => !!document.querySelector('.pw-hud') && !document.querySelector('.pw-loading'), null, 120000), 'Play opens the game'); await sleep(2500); await a.shot('live-game');
 check(a.errors.length === 0, 'without an error', a.errors.slice(0, 4)); await a.close();
-// "Where is your shop?" on the real streets: Block 102, Woodlands Street 13
-const BLOCK = [103.78121, 1.4361], ADMIN = { storage: { ...WHO_KEPT, 'sellio-world-coached': '1' }, world: { hero: 'kai' }, spot: {} };
+// "Where is your shop?" on the real streets, with the real address search: Block 102, Woodlands Street 13
+const BLOCK = [103.78117, 1.436105], ADMIN = { storage: { ...WHO_KEPT, 'sellio-world-coached': '1' }, world: { hero: 'kai' }, spot: {} };
+const apart = (a, b) => Math.hypot((a[0] - b[0]) * 111290, (a[1] - b[1]) * 110574); // metres
+const closeUp = (d) => d.until(() => window.__pick?.map.getZoom() > 17.5, null, 25000);
 const pick = (d) => ({
   ready: () => d.until(() => window.__pick && !window.__pick.map.isMoving() && window.__pick.map.areTilesLoaded() && !document.querySelector('.pp.moving'), null, 30000).then(() => sleep(1200)),
   said: () => d.page.evaluate(() => ({ line: document.querySelector('[data-testid="place-line"]')?.innerText, words: document.querySelector('[data-testid="place-words"]')?.innerText || null, area: document.querySelector('[data-testid="place-area"]')?.innerText || null, save: !document.querySelector('[data-testid="place-save"]')?.disabled, zoom: +window.__pick.map.getZoom().toFixed(2), at: window.__pick.map.getCenter().toArray().map((v) => +v.toFixed(5)) })),
 });
 {
   const d = await open({ who: 'merchant', at: BLOCK, leave: 'prompt', ...ADMIN }, "A business that isn't on the map"), p = pick(d);
-  check(await d.until(() => !!document.querySelector('.hm.map-up [data-testid="home-spot-add"]')), 'is asked for its place'); await sleep(3000); await d.page.tap('[data-testid="home-spot-add"]'); await p.ready(); const far = await p.said(); await d.shot('live-place-far');
-  check(!far.save && far.zoom < 14 && Math.hypot(far.at[0] - 103.787, far.at[1] - 1.437) < 0.001, 'the map opens over Woodlands, from the postal code in its address', far);
+  check(await d.until(() => !!document.querySelector('.hm.map-up [data-testid="home-spot-add"]')), 'is asked for its place'); await sleep(3000); await d.page.tap('[data-testid="home-spot-add"]'); await closeUp(d); await p.ready(); const first = await p.said(); await d.shot('live-place-address'); console.log(`  ${JSON.stringify(first)}`);
+  check(first.save && first.zoom === 17.6 && apart(first.at, BLOCK) < 40 && /Woodlands Street 13/.test(first.words || ''), 'the map goes to the block in its address by itself', first);
+  await d.page.tap('[data-testid="place-words-field"]'); await d.page.keyboard.type('causeway point'); const listed = await d.until(() => document.querySelectorAll('[data-testid="place-found"] [role="option"]').length > 0, null, 15000), names = await d.page.locator('[data-testid="place-found"] li').allInnerTexts(); await sleep(500); await d.shot('live-place-typed'); check(listed && /^Causeway Point/.test(names[0] || ''), 'another address, typed, is found', names);
+  if (listed) { await d.page.locator('[data-testid="place-found"] li').first().tap(); await sleep(1800); await p.ready(); const mall = await p.said(); check(mall.save && apart(mall.at, [103.7862, 1.4361]) < 200, 'and the map goes there', mall); }
   if (process.env.SECTORS === '1') { // (once, when src/home/sectors.js changes: what stands at each of its places)
     console.log('BEGIN SECTORS');
     for (let n = 1; n < 83; n += 1) {
@@ -57,11 +62,11 @@ const pick = (d) => ({
     console.log('END SECTORS');
   }
   await d.context.grantPermissions(['geolocation']); await d.page.tap('[data-testid="place-here"]'); await sleep(1800); await p.ready(); const here = await p.said(); await d.shot('live-place-door'); console.log(`  ${JSON.stringify(here)}`);
-  check(here.save && here.zoom === 17.6 && /Woodlands Street 13/.test(here.words || '') && Math.hypot(here.at[0] - BLOCK[0], here.at[1] - BLOCK[1]) < 0.00005, '"I’m here now" finds the block and its street', here);
+  check(here.save && here.zoom === 17.6 && /Woodlands Street 13/.test(here.words || '') && apart(here.at, BLOCK) < 3, '"I’m here now" finds the block and its street', here);
   await d.page.tap('[data-testid="place-save"]'); check(await d.until(() => /Sunny Side Bakes/.test(document.querySelector('[data-testid="home-shop"]')?.innerText || ''), null, 20000), 'saved, its pin and card show on Home'); await sleep(4000); await d.shot('live-place-saved'); check(d.errors.length === 0, 'without an error', d.errors.slice(0, 4)); await d.close();
-  const h = await open({ at: BLOCK, ...ADMIN }, "A home seller who isn't on the map"), q = pick(h); await h.until(() => !!document.querySelector('.hm.map-up [data-testid="home-spot-add"]')); await sleep(2500); await h.page.tap('[data-testid="home-spot-add"]'); await q.ready(); await h.page.tap('[data-testid="place-here"]'); await sleep(1800); await q.ready(); const area = await q.said(); await h.shot('live-place-area');
-  check(area.save && /never your address/.test(area.line) && !!area.area, 'shows an area, by its name', area); await h.page.tap('[data-testid="place-save"]'); await h.until(() => !!document.querySelector('[data-testid="home-shop"]'), null, 20000); const kept = h.state.asked.save_shop_place;
-  check(kept?.p_lng === 103.7825 && kept.p_lat === 1.4375 && !!kept.p_area, 'and only the middle of its square is sent', kept); await h.close();
+  const h = await open({ at: BLOCK, ...ADMIN }, "A home seller who isn't on the map"), q = pick(h); await h.until(() => !!document.querySelector('.hm.map-up [data-testid="home-spot-add"]')); await sleep(2500); await h.page.tap('[data-testid="home-spot-add"]'); await closeUp(h); await q.ready(); const spot = await q.said(); await h.shot('live-place-home'); console.log(`  ${JSON.stringify(spot)}`);
+  check(spot.save && spot.zoom === 17.6 && apart(spot.at, BLOCK) < 3 && /^Everyone on Sellio sees this exact spot/.test(spot.line) && !!spot.area, 'starts where the phone is, and is told that everyone sees the exact spot', spot); await h.page.tap('[data-testid="place-save"]'); await h.until(() => !!document.querySelector('[data-testid="home-shop"]'), null, 20000); const kept = h.state.asked.save_shop_place; await sleep(2500); await h.shot('live-place-home-saved');
+  check(kept && apart([kept.p_lng, kept.p_lat], BLOCK) < 1 && !!kept.p_area, 'and that spot is saved', kept); check(h.errors.length === 0, 'without an error', h.errors.slice(0, 4)); await h.close();
 }
 for (const [name, options] of [['A home seller', { who: 'seller' }], ['A visitor', { who: null }]]) {
   const d = await open({ leave: 'prompt', ...options }, name);

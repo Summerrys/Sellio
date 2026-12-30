@@ -108,7 +108,7 @@ const stubs = {
   catalog: 'export const fetchStorefrontCatalog = async () => ({ products: [{ id: "kaya", name: "Kaya toast set", price: 4.5, category_id: "c1", is_available: true }], categories: [{ id: "c1", name: "Breakfast" }] });',
   assistant: 'export default function MenuAssistantWidget() { return null; }',
   ratings: 'export const fetchRatingSummaries = async () => ({}); export const forgetRatingSummary = () => {}; export const isSignedIn = async () => false; export const myOrderRatings = async () => ({});',
-  chat: 'export const useChatUser = () => ({ user: null });',
+  chat: 'export const useChatUser = () => ({ user: null }); export const useChatUnread = () => ({ data: null });',
   likes: 'export const likeErrorMessage = () => ""; export const needsSignIn = () => false; export const setListingLike = async () => {}; export const toggleKnownLike = async () => {}; export const useLikesFor = () => {}; export const useKnownLike = () => [false, () => {}];',
   push: 'export const offerPushAlerts = () => {};',
   device: 'export const rememberThisPhone = () => {};',

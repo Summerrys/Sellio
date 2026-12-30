@@ -2218,15 +2218,12 @@
   "Choose where your shop is on the map.": "请在地图上选择您店铺的位置。",
   "{shop} is off the map": "{shop} 已从地图上移除",
   "Your place on Sellio’s map": "您在 Sellio 地图上的位置",
-  "Shoppers near you see your shop when they open Sellio. Only your area shows, never your address.": "附近的买家打开 Sellio 就能看到您的店铺。只显示您所在的区域，绝不显示地址。",
   "Shoppers near you see your shop when they open Sellio, with the way to your door.": "附近的买家打开 Sellio 就能看到您的店铺，以及到店路线。",
   "On the map: {area}": "已在地图上：{area}",
-  "your area": "您所在的区域",
   "your door": "您的店门",
   "On the map by area. Set your door for directions.": "目前只显示区域。设置店门位置后，买家就能看到路线。",
   "It shows once you have an item for sale.": "有商品在售后才会显示。",
   "Move it": "更改位置",
-  "Choose your area": "选择您的区域",
   "Set your place": "设置您的位置",
   "See it on the map": "在地图上查看",
   "Take it off": "从地图上移除",
@@ -2242,5 +2239,9 @@
   "“{item}” is hidden from shoppers until we’ve looked at it. The rest of your shop is open.": "在我们检查完之前，买家看不到“{item}”。店铺的其他部分照常营业。",
   "Questions?": "有疑问？",
   "Off the map while Sellio has your shop paused. Your place is kept.": "Sellio 暂停您的店铺期间，它不会显示在地图上。您的位置会保留。",
-  "Sellio is checking this item, so it can't go on sale yet.": "Sellio 正在检查这件商品，暂时不能上架。"
+  "Sellio is checking this item, so it can't go on sale yet.": "Sellio 正在检查这件商品，暂时不能上架。",
+  "Sellio took this item off sale. Write to hello@sellio.sg if that's a mistake.": "Sellio 已将这件商品下架。如果有误，请写信到 hello@sellio.sg。",
+  "Shoppers near you see your shop when they open Sellio, at the exact spot you choose.": "附近的买家打开 Sellio 时会看到您的店铺，就在您选择的确切位置。",
+  "your spot": "您的位置",
+  "On the map by area only. Move it to your exact spot.": "目前在地图上只显示大致区域。请移到您的确切位置。"
 }

@@ -83,6 +83,10 @@ export function dropKept(key) {
   if (dropped) tell();
 }
 
+// My likes' list as it was last shown (components/explore/ExploreLikes.jsx): a like made elsewhere drops it (lib/likes.js),
+// and so does blocking a seller (lib/sellerBlocks.js).
+export const MY_LIKES_KEPT = 'likes';
+
 // Everything kept while the app is open (the phone's copies stay: they belong to their owner).
 export function forgetKeptAnswers() {
   answers.clear();

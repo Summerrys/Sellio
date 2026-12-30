@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isBlockedLink } from './blockedList.js';
 
 // Buyers' carts on this device, one per shop. They are the shop pages' own carts
 // (localStorage "sf_cart_<shop's link name>", see Storefront.jsx), so an item added on
@@ -198,7 +199,8 @@ export function readShopCart(slug) {
   return readRaw(slug).filter(usable);
 }
 
-// Every shop with something in its cart, the one added to last from Explore first.
+// Every shop with something in its cart, the one added to last from Explore first. Not a shop this person
+// has blocked (blockedList.js): its cart is kept, and shows again if they unblock it.
 export function listShopCarts() {
   const s = store();
   if (!s) return [];
@@ -214,7 +216,7 @@ export function listShopCarts() {
     if (!k || !k.startsWith(PREFIX)) continue;
     const slug = k.slice(PREFIX.length);
     const lines = readShopCart(slug);
-    if (slug && lines.length) out.push({ slug, lines, shop: shops[slug] || null });
+    if (slug && lines.length && !isBlockedLink(slug)) out.push({ slug, lines, shop: shops[slug] || null });
   }
   return out.sort((a, b) => ((b.shop?.touched || 0) - (a.shop?.touched || 0)) || a.slug.localeCompare(b.slug));
 }

@@ -1,6 +1,6 @@
-import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
+import { Fragment, Suspense, lazy, useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Clock, Eye, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { Ban, Clock, Eye, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
 import { forgetCheckout, submitCheckout } from '@/lib/mobileCheckout';
 import { isOffline, useOnline } from '@/lib/network';
@@ -35,6 +35,13 @@ import { computeStoreOpenState } from '@/lib/storeHours';
 import { formatMoney } from '@/lib/money';
 import { MAX_LINE_QUANTITY, cartLineKey, heldInCart, lineRoom, stockLeft } from '@/lib/shopCart';
 import { hasEdgeHead } from '@/lib/pageMeta';
+import { useWordsIn } from '@/lib/appText';
+import { goBack } from '@/lib/goBack';
+import { useBlockedSellers } from '@/lib/sellerBlocks';
+
+// Reporting an item and blocking the seller (components/explore): few people ever open them.
+const SellerSheet = lazy(() => import('@/components/explore/SellerSheet'));
+const BlockedSeller = lazy(() => import('@/components/explore/BlockedSeller'));
 
 // Orders whose "How was your order?" card was dismissed (shown once per order).
 const RATE_PROMPT_KEY = 'sellio_rate_prompt_dismissed';
@@ -651,6 +658,16 @@ function StorefrontInner() {
   // On a store's public page, a home seller's or a business's alike (Alvin, 23 Nov 2026): not
   // a table's order, staff taking an order or the owner's preview (one Add to order button).
   const publicBuyer = !isPreview && !isStaffMode && !isDineIn;
+  // Report an item, or block this seller (Alvin, 30 Dec 2026): a small link on an item and one at the foot of the page. Once
+  // they've blocked the seller, the page says so instead; at one of its tables, the menu always shows. In the page's language.
+  const canBlock = publicBuyer && !ownShop;
+  const { isBlocked } = useBlockedSellers();
+  const hiddenSeller = canBlock && !!viewer?.id && isBlocked(tenant?.id);
+  const [sellerSheet, setSellerSheet] = useState(null); // { start: 'report' | 'block', item }
+  const sheetOpened = useRef(null); // (kept while the sheet closes)
+  if (sellerSheet) sheetOpened.current = sellerSheet;
+  const words = useWordsIn(lang, !!sellerSheet || hiddenSeller);
+  const shopBrief = tenant ? { id: tenant.id, name: tenant.name, slug: tenant.slug, logo_url: tenant.logo_url, type: tenant.seller_type } : null;
   // The likes of the shop's items, as on Explore (none for an item that isn't on Explore).
   useLikesFor(publicBuyer ? products.map((p) => p.id) : [], null);
 
@@ -954,6 +971,8 @@ function StorefrontInner() {
     );
   }
 
+  if (hiddenSeller) return <Suspense fallback={null}><BlockedSeller shop={shopBrief} onBack={() => goBack(navigate)} t={words} /></Suspense>;
+
   return (
     <>
       {!isStoreOpen && !showOrderHistory && (
@@ -1050,7 +1069,12 @@ function StorefrontInner() {
           rating={showRating ? ratingSummary : null}
           onRatingClick={() => setShowRatingSheet(true)}
           onAddToCart={ownShop ? blockOwnShop : !isStoreOpen ? () => {} : addToCart}
-          buyerBar={publicBuyer ? { onBuyNow: buyNow, onLike: likeItem, onChat: chatAbout } : null}
+          buyerBar={publicBuyer ? { onBuyNow: buyNow, onLike: likeItem, onChat: chatAbout, onReport: canBlock ? (product) => setSellerSheet({ start: 'report', item: { id: product.id, name: product.name, image: product.image_url } }) : null } : null}
+          foot={canBlock ? (
+            <button type="button" onClick={() => setSellerSheet({ start: 'block', item: null })} data-testid="shop-block" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 14px', border: 'none', background: 'none', color: '#64748b', fontSize: 12, fontFamily: 'inherit', cursor: 'pointer' }}>
+              <Ban size={13} aria-hidden="true" />{t('blockSeller')}
+            </button>
+          ) : null}
           cartCount={cartCount}
           cartTotal={cartTotal}
           isDesktop={isDesktop}
@@ -1550,6 +1574,12 @@ function StorefrontInner() {
           onPick={(n) => pickRating(promptOrder, n)}
           onDismiss={() => { dismissPrompt(promptOrder.id); setPromptOrder(null); }}
         />
+      )}
+
+      {sheetOpened.current && canBlock && (
+        <Suspense fallback={null}>
+          <SellerSheet open={!!sellerSheet} onClose={() => setSellerSheet(null)} item={sheetOpened.current.item} start={sheetOpened.current.start} shop={shopBrief} signedIn={!!viewer?.id} zIndex={400} t={words} />
+        </Suspense>
       )}
 
       {/* The assistant stays mounted (keeping the conversation) while the cart,

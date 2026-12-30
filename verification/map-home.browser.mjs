@@ -7,14 +7,15 @@
 //     neither the map nor the game is downloaded, no 3D is asked for, nobody's place is asked for;
 //   - an admin opens Sellio: the map under the launch splash, over where they are, with the shops near them;
 //   - before they share their place: every shop, and a button that asks; a "no" is said plainly;
-//   - only an area for a home seller, and what leaves the phone is rounded to a hundred metres;
+//   - what leaves the phone about where they are is rounded to a hundred metres;
 //   - the search bar opens Explore over the map, and Cancel, Back and "Map" come back;
 //   - a listing and Back: the same results at the same height, and the map as it was;
 //   - Play: the game with the search bar alone; Explore over it; "Map", Home and Back leave it; "Open Sellio in";
 //   - a business: its Orders tab stands clear of everything, on any height of phone;
 //   - a shop's card: its items, the way there, walking there in the game;
-//   - a seller puts their shop on the map, by hand or with "I'm here now", on Home and in Settings: a merchant their
-//     door, a home seller an area only; what is saved, what can't be, and who isn't offered it;
+//   - a seller puts their shop on the map, on Home and in Settings: it opens on the shop's own address, or where the
+//     phone is; they type another, move the map, or tap "I'm here now". The exact spot is kept, a home seller's too,
+//     who is told so before saving; what can't be saved, and who isn't offered it;
 //   - no 3D, no connection, a database that doesn't know places yet: Sellio still works;
 //   - Sell opens its form over the map and over the game, which stands still under it;
 //   - a computer, an unfolded phone, a tablet, a phone held sideways, and the other languages;
@@ -236,21 +237,23 @@ await section('A business', async () => {
 await section("A shop's card", async () => {
   const o = await phone(); await o.go('/explore'); await o.map(); await sleep(2600);
   // (a tap on its pin, with the map brought over it)
-  const pick = async (type) => {
-    const shop = o.state.marked.find((x) => x.type === type && x.country === 'Singapore');
+  const pick = async (which) => {
+    const shop = o.state.marked.find((x) => x.country === 'Singapore' && which(x));
     await o.page.evaluate(({ lng, lat }) => window.__sellioHome.current.map.map.jumpTo({ center: [lng, lat], zoom: 17.6, pitch: 0 }), shop); await sleep(1200);
     const at = await o.page.evaluate(({ id }) => { const m = window.__sellioHome.current.map.map, f = m.queryRenderedFeatures({ layers: ['shops'] }).find((x) => x.properties.id === id), p = f && m.project(f.geometry.coordinates); return p && [p.x, p.y]; }, shop);
     if (at) await o.page.touchscreen.tap(...at);
     await o.until(() => !!document.querySelector('[data-testid="home-shop"]'), null, 5000); await sleep(1000); return `${shop.name.trim() === (await o.text('[data-testid="home-shop"] h2')) ? '' : `not ${shop.name}: `}${await o.text('[data-testid="home-shop"]')}`;
   };
-  const m = await pick('merchant');
+  const m = await pick((x) => x.type === 'merchant');
   check(/Shop/.test(m) && /\d+ (m|km)/.test(m) && /Open until 21:00|Opens at 09:00/.test(m) && /Directions/.test(m) && /Visit shop/.test(m), 'a merchant: how far, its hours, directions', m); await o.shot('phone-shop');
   await o.page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; }); await o.tap('.hm-shop-go button:has-text("Directions")');
   check(/google\.com\/maps\/dir\/\?api=1&destination=1\.4\d+%2C103\.7\d+/.test((await o.page.evaluate(() => window.__opened))[0] || ''), 'the way there opens in Maps', await o.page.evaluate(() => window.__opened));
   await o.page.goBack(); check(await o.until(() => !document.querySelector('[data-testid="home-shop"]'), null, 4000) && await o.where() === '/explore', "the phone's Back closes the card"); await sleep(500);
-  const h = await pick('individual');
-  check(/Home seller/.test(h) && /about \d/.test(h) && /by area only/i.test(h) && !/Directions/.test(h), 'a home seller: only the area, and no directions', h); await o.shot('phone-home-seller');
-  await o.tap('.hm-shop-go button:has-text("Visit in the game")'); check(await o.game() && await o.is('is-game'), '"Visit in the game" opens it'); check(await o.until(() => !!document.querySelector('.pw-sheet.open'), null, 90000), 'and walks the hero to its door');
+  const old = await pick((x) => x.type === 'individual' && !x.exact);
+  check(/Home seller/.test(old) && /about \d/.test(old) && /by area only/i.test(old) && !/Directions/.test(old), 'a home seller saved by area, before the exact spot was kept: no directions', old); await o.shot('phone-home-seller-area'); await o.page.goBack(); await sleep(500);
+  const h = await pick((x) => x.type === 'individual' && x.exact);
+  check(/Home seller/.test(h) && /\d+ (m|km)/.test(h) && !/about \d/.test(h) && /Sells from home\. Chat with them before you go\./.test(h) && /Directions/.test(h), 'a home seller: their spot, the way there, and "chat first"', h); await o.shot('phone-home-seller');
+  await o.tap('.hm-shop-go button:has-text("In the game")'); check(await o.game() && await o.is('is-game'), '"In the game" opens it'); check(await o.until(() => !!document.querySelector('.pw-sheet.open'), null, 90000), 'and walks the hero to its door');
 });
 
 // "Where is your shop?" (src/home/PlacePicker.jsx), as numbers and words
@@ -259,6 +262,10 @@ const picker = (o) => ({
   gone: () => o.until(() => !document.querySelector('[data-testid="place-picker"]'), null, 6000),
   still: async () => { await o.until(() => window.__pick && !window.__pick.map.isMoving() && window.__pick.map.areTilesLoaded() && !document.querySelector('.pp.moving'), null, 9000); await sleep(350); },
   view: () => o.page.evaluate(() => { const m = window.__pick.map; return { zoom: +m.getZoom().toFixed(2), at: m.getCenter().toArray() }; }),
+  // (it goes to the shop's address, or to where the phone is, by itself)
+  there: async (at) => { await o.until((to) => { const m = window.__pick?.map; if (!m || m.isMoving()) return false; const c = m.getCenter(); return m.getZoom() > 17.5 && Math.hypot((c.lng - to[0]) * 111290, (c.lat - to[1]) * 110574) < 2; }, at, 15000); },
+  found: () => o.page.locator('[data-testid="place-found"] li').allInnerTexts(),
+  type: async (words) => { await o.tap('[data-testid="place-words-field"]'); await o.page.fill('[data-testid="place-words-field"]', ''); await o.page.keyboard.type(words); },
   line: () => o.text('[data-testid="place-line"]'), words: async () => (await o.there('[data-testid="place-words"]') ? o.text('[data-testid="place-words"]') : ''),
   ready: () => o.page.evaluate(() => !document.querySelector('[data-testid="place-save"]').disabled),
   // (where a place is on the screen, and what is under a point of it)
@@ -267,14 +274,21 @@ const picker = (o) => ({
   pin: () => o.page.evaluate(() => { const el = document.querySelector('.pp-pin'), r = el?.getBoundingClientRect(); return el && getComputedStyle(el).opacity === '1' ? [r.left, r.top] : null; }),
 });
 const apart = (a, b) => Math.hypot((a[0] - b[0]) * 111290, (a[1] - b[1]) * 110574); // metres
-const square = (v) => Math.round((Math.floor(v / 0.005) + 0.5) * 0.005 * 1e4) / 1e4;
+const BLOCK = [103.78117, 1.436105]; // 102 Woodlands Street 13, the address in its profile (world-home/site.mjs)
 
 await section('A seller puts a shop on the map', async () => {
   // a merchant, by hand
   const o = await phone({ who: 'merchant', leave: 'prompt', spot: {} }), p = picker(o); await o.go('/explore'); await o.map(); await o.until(() => !!document.querySelector('[data-testid="home-spot"]'), null, 15000); await sleep(1500);
   check(/Put your shop on the map/.test(await o.text('[data-testid="home-spot"]')) && await o.there('[data-testid="home-play"]') === 0 && await o.page.evaluate(visible, '.hm-play'), "a business that isn't on the map: a card asks for it in the game card's place, and Play is still there", await o.text('[data-testid="home-spot"]')); await o.shot('spot-ask');
-  await o.tap('[data-testid="home-spot-add"]'); check(await p.open(), 'Add opens "Where is your shop?"'); await p.still(); const first = await p.view();
-  check(await o.page.evaluate(() => Math.abs(document.querySelector('.pp-card').getBoundingClientRect().bottom - innerHeight) < 1), 'its card stands at the foot of the screen'); check(apart(first.at, [103.787, 1.437]) < 5 && first.zoom < 14 && !(await p.ready()) && !(await p.pin()) && await p.line() === 'Tap where your shop is to get closer.', 'over the part of town in its address, with nothing to save yet', { first, line: await p.line() }); await o.shot('spot-1-far');
+  await o.tap('[data-testid="home-spot-add"]'); check(await p.open(), 'Add opens "Where is your shop?"'); await p.there(BLOCK); await p.still(); const first = await p.view();
+  check(await o.page.evaluate(() => Math.abs(document.querySelector('.pp-card').getBoundingClientRect().bottom - innerHeight) < 1), 'its card stands at the foot of the screen');
+  check(apart(first.at, BLOCK) < 2 && first.zoom === 17.6 && await p.ready() && !!(await p.pin()) && JSON.stringify(o.state.looked) === '["730102"]', 'it goes to the shop’s own address by itself, and that can be saved', { first, line: await p.line(), looked: o.state.looked }); await o.shot('spot-1-address');
+  // another address, typed: a building by its name, then a street
+  await p.type('cause'); check(await o.until(() => document.querySelectorAll('[data-testid="place-found"] li').length === 2, null, 6000), 'a few letters list what they may be', await p.found()); await o.shot('spot-1-typed'); check(/Causeway Point\n1 Woodlands Square, Woodlands, 738099/.test((await p.found())[0]), 'each by its name and address', await p.found());
+  await o.page.locator('[data-testid="place-found"] li').first().tap(); await p.there([103.786, 1.4361]); await p.still(); check(apart((await p.view()).at, [103.786, 1.4361]) < 2 && await p.ready() && await o.there('[data-testid="place-found"]') === 0, 'a tap brings the pin to it', await p.view());
+  await p.type('Woodlands Causeway'); await o.page.keyboard.press('Enter'); await o.until(() => window.__pick.map.getZoom() < 16, null, 9000); await p.still(); const road = await p.view(); check(apart(road.at, [103.7702, 1.4461]) < 5 && road.zoom < 15.4 && !(await p.ready()) && !(await p.pin()) && await p.line() === 'Type your shop’s address, or tap where it is on the map.', 'a street is too long to save: it comes near, and says how to go on', { road, line: await p.line() });
+  await p.type('nowhere at all'); check(await o.until(() => /Nothing found by those words/.test(document.querySelector('[data-testid="place-found"]')?.innerText || ''), null, 6000), 'nothing by that name: it says so'); await o.tap('.pp-clear'); check(await o.there('[data-testid="place-found"]') === 0 && await o.page.inputValue('[data-testid="place-words-field"]') === '', 'and is cleared in a tap'); await o.page.evaluate(() => document.activeElement.blur()); await sleep(200);
+  // by hand
   const aim = await p.under(150, 420); await o.page.touchscreen.tap(150, 420); await sleep(300); await p.still(); const second = await p.view();
   check(apart(second.at, aim) < 12 && second.zoom > 15.4 && await p.ready(), 'a tap brings that spot under the pin, closer', { off: apart(second.at, aim), second });
   // (a building whose number the map has)
@@ -292,16 +306,19 @@ await section('A seller puts a shop on the map', async () => {
   await o.tap('.hm-x'); await sleep(700); check(await o.there('[data-testid="home-spot"]') === 0 && await o.there('[data-testid="home-play"]') === 1 && !(await o.page.evaluate(() => document.getElementById('root').inert)), "the game's card is back");
   check(!o.errors.length, 'nothing went wrong on the way', o.errors);
 
-  // a home seller, with the phone's own place
+  // a home seller, with no address in the profile: where the phone is
   const h = await phone({ spot: {}, leave: 'granted' }), q = picker(h); await h.go('/explore'); await h.map(); await h.until(() => !!document.querySelector('[data-testid="home-spot"]'), null, 15000); await sleep(1500);
-  check(/Only your area shows, never your address/.test(await h.text('[data-testid="home-spot"]')), 'a home seller is told that only the area shows'); await h.tap('[data-testid="home-spot-add"]'); await q.open(); await q.still(); const near = await q.view();
-  check(apart(near.at, HERE) < 60 && !(await q.ready()) && await q.line() === 'Tap your neighbourhood on the map to get closer.', 'it opens round them, and saves nothing by itself', { near, line: await q.line() });
-  await h.tap('[data-testid="place-here"]'); await sleep(500); await q.still(); check(await q.ready() && (await q.view()).zoom === 14.7 && /never your address/.test(await q.line()) && !(await q.pin()), '"I’m here now": the area they are in', { view: await q.view(), line: await q.line() });
-  const drawn = await h.page.evaluate(() => { const m = window.__pick.map, f = m.querySourceFeatures('square')[0] && m.queryRenderedFeatures({ layers: ['square'] })[0], pinAt = m.queryRenderedFeatures({ layers: ['chosen'] })[0]; return { pin: pinAt?.geometry.coordinates, square: !!f }; });
-  check(drawn.square && drawn.pin && apart(drawn.pin, [square(HERE[0]), square(HERE[1])]) < 30, 'a square, with their pin in its middle and not on them', drawn); await h.shot('spot-4-area');
-  await h.tap('[data-testid="place-save"]'); await q.gone(); const area = h.state.asked.save_shop_place;
-  check(area?.p_lng === square(HERE[0]) && area.p_lat === square(HERE[1]) && JSON.stringify(area).includes('103.7791') === false, 'only the middle of the square leaves the phone', area);
-  await h.until(() => !!document.querySelector('[data-testid="home-shop"]'), null, 9000); await sleep(1200); check(/Sunny Side Bakes/.test(await h.text('[data-testid="home-shop"]')) && /by area only/i.test(await h.text('[data-testid="home-shop"]')), 'and their card says so too'); await h.shot('spot-5-area-saved'); check(!h.errors.length, 'nothing went wrong on the way', h.errors);
+  await h.tap('[data-testid="home-spot-add"]'); await q.open(); await q.there(HERE); await q.still(); const near = await q.view();
+  check(apart(near.at, HERE) < 2 && near.zoom === 17.6 && await q.ready() && await h.text('.pp-head h1') === 'Where do you sell from?', 'it goes to where the phone is by itself, exactly', { near, off: apart(near.at, HERE) });
+  check(await q.line() === 'Everyone on Sellio sees this exact spot. If you’d rather not show your home, put the pin nearby.', 'and says that everyone will see it, before it is saved', await q.line());
+  const drawn = await h.page.evaluate(() => { const m = window.__pick.map; return [...new Set(m.queryRenderedFeatures().filter((f) => f.source !== 'streets').map((f) => f.layer.id))]; }), pinned = await q.pin();
+  check(!drawn.length && pinned && apart(await q.under(...pinned), HERE) < 2, 'the pin stands on the spot, with nothing big drawn round it', { drawn, pinned }); await h.shot('spot-4-home');
+  await h.tap('[data-testid="place-save"]'); await q.gone(); const kept = h.state.asked.save_shop_place;
+  check(kept && apart([kept.p_lng, kept.p_lat], HERE) < 0.5 && !!kept.p_area, 'that spot is saved, to the metre', kept);
+  await h.until(() => !!document.querySelector('[data-testid="home-shop"]'), null, 9000); await sleep(1200); check(/Sunny Side Bakes/.test(await h.text('[data-testid="home-shop"]')) && /Sells from home/.test(await h.text('[data-testid="home-shop"]')) && /Directions/.test(await h.text('[data-testid="home-shop"]')), 'and their card shows it, with the way there', await h.text('[data-testid="home-shop"]')); await h.shot('spot-5-home-saved'); check(!h.errors.length, 'nothing went wrong on the way', h.errors);
+  // one saved by area, from before: it opens near it, and asks for the spot
+  const w = await phone({ spot: { at: [103.7775, 1.4375], area: 'Marsiling', byArea: true }, leave: 'prompt' }), v = picker(w); await w.go('/TenantSettings?tab=selling'); await w.until(() => /Selling/.test(document.body.innerText), null, 30000); if (!(await w.there('[data-testid="selling-settings"]'))) await w.page.locator('button:has-text("Selling")').first().tap(); await w.until(() => !!document.querySelector('[data-testid="map-place-set"]'), null, 9000);
+  check(/On the map by area only\. Move it to your exact spot\./.test(await w.text('[data-testid="map-place"]')), 'a place saved by area, before: Settings says so', await w.text('[data-testid="map-place"]')); await w.tap('[data-testid="map-place-set"]'); await v.open(); await v.still(); check((await v.view()).zoom === 14.7 && !(await v.ready()), 'and it can’t be saved again as it is', await v.view());
 });
 
 await section("What the seller's step does when it can't", async () => {
@@ -314,10 +331,14 @@ await section("What the seller's step does when it can't", async () => {
   for (const [name, out] of [["the phone's Back", () => o.page.goBack()], ['Escape', () => o.page.keyboard.press('Escape')], ['the cross', () => o.tap('.pp-round')]]) { await sleep(500); await o.tap('[data-testid="home-spot-add"]'); await p.open(); await sleep(500); await out(); check(await p.gone() && await o.where() === '/explore' && await o.there('[data-testid="home-spot"]') === 1, `${name} closes it, on Home as it was`, await o.where()); }
   check(o.state.asked.save_shop_place === undefined, 'with nothing saved'); check(!o.errors.length, 'and no errors', o.errors);
   // not allowed to look; no connection
-  const n = await phone({ who: 'merchant', leave: 'denied', spot: {} }), r = picker(n); await n.go('/explore'); await n.map(); await n.until(() => !!document.querySelector('[data-testid="home-spot"]'), null, 15000); await sleep(900); await n.tap('[data-testid="home-spot-add"]'); await r.open(); await r.still();
+  const n = await phone({ who: 'merchant', leave: 'denied', spot: {} }), r = picker(n); await n.go('/explore'); await n.map(); await n.until(() => !!document.querySelector('[data-testid="home-spot"]'), null, 15000); await sleep(900); await n.tap('[data-testid="home-spot-add"]'); await r.open(); await r.there(BLOCK); await r.still();
   await n.tap('[data-testid="place-here"]'); check(await n.until(() => /can’t see where you are/.test(document.querySelector('[data-testid="place-line"]')?.innerText || ''), null, 5000), 'a "no" to its place is said plainly, and by hand still works', await r.line()); await n.shot('spot-6-denied');
   await n.page.touchscreen.tap(195, 380); await sleep(300); await r.still(); await n.page.touchscreen.tap(195, 380); await sleep(300); await r.still(); n.state.offline = true; await n.tap('[data-testid="place-save"]');
   check(await n.until(() => /couldn’t reach Sellio|You’re offline/.test(document.querySelector('[data-testid="place-line"]')?.innerText || ''), null, 20000) && await r.ready(), 'no connection: it says so, and keeps the place to try again', await r.line()); n.state.offline = false; await n.tap('[data-testid="place-save"]'); check(await r.gone(), 'and then it is saved');
+  // no address search
+  const s = await phone({ who: 'merchant', leave: 'prompt', spot: {}, finds: false }), f = picker(s); await s.go('/explore'); await s.map(); await s.until(() => !!document.querySelector('[data-testid="home-spot"]'), null, 15000); await sleep(900); await s.tap('[data-testid="home-spot-add"]'); await f.open(); await sleep(1500); await f.still();
+  check(apart((await f.view()).at, [103.787, 1.437]) < 5 && !(await f.ready()) && !/isn’t answering/.test(await f.line()), 'no address search: it stays over the part of town in the address, with no complaint', { view: await f.view(), line: await f.line() });
+  await f.type('causeway'); check(await s.until(() => /The address search isn’t answering just now\. Move the map by hand instead\./.test(document.querySelector('[data-testid="place-line"]')?.innerText || ''), null, 9000), 'typed all the same: it says to do it by hand', await f.line());
   // who isn't offered it
   for (const [name, spot] of [['a shop with nothing for sale', { onSale: false }], ['staff who may not change its settings', { refuse: 'not_allowed' }], ['a shop that is on the map', { at: [103.7805, 1.4345], area: 'Woodlands Street 13' }], ['a database without places', null]]) {
     const x = await phone({ who: 'merchant', spot }); await x.go('/explore'); await x.map(); await sleep(2600); x.errors.splice(0, x.errors.length, ...x.errors.filter((e) => !/404|400/.test(e)));
@@ -329,12 +350,12 @@ await section("The seller's step on other screens", async () => {
   // the pin stands in the middle of what is free of the card, wherever that is, and everything is in reach
   for (const [name, width, height, touch, language] of [['a small phone, in Malay', 360, 640, true, 'ms'], ['the narrowest', 320, 568, true, 'en'], ['a folding phone, open', 749, 827, true, 'id'], ['a tablet, in Chinese', 820, 1180, true, 'zh'], ['a phone held sideways', 844, 390, true, 'en'], ['a computer', 1280, 800, false, 'en']]) {
     const o = await phone({ who: 'merchant', spot: {}, storage: { ...PLAYED, sellio_app_language: language }, view: { viewport: { width, height }, isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 } }), p = picker(o); await o.go('/explore'); await o.map(); await o.until(() => !!document.querySelector('[data-testid="home-spot-add"]'), null, 15000); await sleep(1500);
-    await o.page.locator('[data-testid="home-spot-add"]:visible').first().click(); await p.open(); await p.still(); await o.page.click('[data-testid="place-here"]'); await sleep(500); await p.still(); const pin = await p.pin(), under = pin && await p.under(...pin);
+    await o.page.locator('[data-testid="home-spot-add"]:visible').first().click(); await p.open(); await p.there(BLOCK); await p.still(); await o.page.click('[data-testid="place-here"]'); await sleep(500); await p.still(); const pin = await p.pin(), under = pin && await p.under(...pin);
     const fits = await o.page.evaluate(() => {
       const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, hit = (s) => { const el = document.querySelector(s), r = el.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el.contains(e); };
-      return { card: box('.pp-card'), reach: ['.pp-round', '[data-testid="place-save"]', '[data-testid="place-here"]'].every(hit), cut: [...document.querySelectorAll('.pp-card button,.pp-head h1')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText), over: document.documentElement.scrollWidth > innerWidth };
+      return { card: box('.pp-card'), head: box('.pp-head'), reach: ['.pp-round', '[data-testid="place-words-field"]', '[data-testid="place-find"]', '[data-testid="place-save"]', '[data-testid="place-here"]'].every(hit), cut: [...document.querySelectorAll('.pp-card button,.pp-head h1')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText), over: document.documentElement.scrollWidth > innerWidth };
     });
-    const [l, t, r, b] = fits.card, foot = Math.abs(l + r - width) < width * 0.1, middle = foot ? [width / 2, t / 2] : l > width / 2 ? [l / 2, height / 2] : [(r + width) / 2, height / 2];
+    const [l, t, r, b] = fits.card, foot = Math.abs(l + r - width) < width * 0.1, middle = foot ? [width / 2, (fits.head[3] + t) / 2] : l > width / 2 ? [l / 2, height / 2] : [(r + width) / 2, height / 2];
     check(under && apart(under, HERE) < 2 && Math.abs(pin[0] - middle[0]) < 6 && Math.abs(pin[1] - middle[1]) < 34 && fits.reach && !fits.cut.length && !fits.over && b <= height, `${name} (${width} × ${height})`, { pin, middle, off: under && apart(under, HERE), ...fits });
   }
 });
@@ -346,7 +367,7 @@ await section('The shop in Settings', async () => {
   const unfold = async () => { await o.until(() => /Location & Contact/.test(document.body.innerText), null, 30000); if (!(await o.until((s) => !!document.querySelector(s), `${place} button:not([aria-busy])`, 5000))) { await o.page.locator('button:has-text("Location & Contact")').first().tap(); await o.until((s) => !!document.querySelector(s), `${place} button:not([aria-busy])`, 6000); } };
   await unfold();
   await o.page.locator(place).scrollIntoViewIfNeeded(); await sleep(700); check(/Your place on Sellio’s map/.test(await o.text(place)) && /way to your door/.test(await o.text(place)) && await o.there('[data-testid="map-place-on"]') === 0 && !o.files.some((f) => /^names-|maplibre/.test(f)), 'a business: a line under its address, and no map until it is asked for', [await o.text(place), o.files.filter((f) => /names-|maplibre/.test(f))]); await o.shot('spot-settings-1');
-  await o.tap('[data-testid="map-place-set"]'); await p.open(); await p.still(); await o.tap('[data-testid="place-here"]'); await sleep(500); await p.still(); check((await p.view()).zoom === 17.6 && apart((await p.view()).at, HERE) < 2 && await p.ready(), '"I’m here now" puts the pin where the phone is', await p.view()); await o.shot('spot-settings-2');
+  await o.tap('[data-testid="map-place-set"]'); await p.open(); await p.there(BLOCK); await p.still(); await o.tap('[data-testid="place-here"]'); await sleep(500); await p.still(); check((await p.view()).zoom === 17.6 && apart((await p.view()).at, HERE) < 2 && await p.ready(), '"I’m here now" puts the pin where the phone is', await p.view()); await o.shot('spot-settings-2');
   await o.tap('[data-testid="place-save"]'); await p.gone(); check(await o.until(() => /On the map: /.test(document.querySelector('[data-testid="map-place-on"]')?.innerText || ''), null, 5000), 'saved, and it says where', await o.text(place)); await sleep(500); await o.shot('spot-settings-3');
   await o.tap('[data-testid="map-place-set"]'); await p.open(); await p.still(); check((await p.view()).zoom === 17.6 && apart((await p.view()).at, HERE) < 2, '"Move it" opens on the place it has'); await o.page.goBack(); check(await p.gone() && /TenantSettings/i.test(await o.where()), "and the phone's Back leaves it there");
   await o.tap('[data-testid="map-place-see"]'); check(await o.until(() => location.pathname === '/explore' && /Sunny Side Bakes/.test(document.querySelector('[data-testid="home-shop"]')?.innerText || ''), null, 30000), '"See it on the map": Home, with its card', await o.where()); await sleep(2600); const v = await o.view(), sits = await o.page.evaluate((at) => { const m = window.__sellioHome.current.map.map, q = m.project(at), top = document.querySelector('[data-testid="home-shop"]').getBoundingClientRect().top; return { x: Math.round(q.x), y: Math.round(q.y), card: Math.round(top) }; }, HERE); check(v && v.zoom > 15.9 && apart(v.at, HERE) < 6 && Math.abs(sits.x - 195) < 6 && sits.y > 120 && sits.y < sits.card - 60, 'and its pin in the middle of the map, clear of the card', { v, sits }); await o.shot('spot-settings-4'); check(!o.errors.length, 'nothing went wrong on the way', o.errors);
@@ -356,7 +377,7 @@ await section('The shop in Settings', async () => {
   await o.tap('[data-testid="map-place-back"]'); check(await o.until(() => /On the map: /.test(document.querySelector('[data-testid="map-place-on"]')?.innerText || ''), null, 6000) && JSON.stringify(o.state.calls).includes('show_shop_place'), '"Put it back": where it was', await o.text(place));
   // a home seller: at the top of Selling
   const h = await phone({ spot: { at: [103.7775, 1.4375], area: 'Marsiling' } }); await h.go('/TenantSettings?tab=selling'); await h.until(() => !!document.querySelector('[data-testid="selling-settings"]') || /Selling/.test(document.body.innerText), null, 30000); if (!(await h.there('[data-testid="selling-settings"]'))) await h.page.locator('button:has-text("Selling")').first().tap(); await h.until((s) => !!document.querySelector(s), place, 9000); await sleep(600);
-  check(/Only your area shows, never your address/.test(await h.text(place)) && /On the map: Marsiling/.test(await h.text(place)), 'a home seller: the same line, by area', await h.text(place)); await h.shot('spot-settings-5');
+  check(/at the exact spot you choose/.test(await h.text(place)) && /On the map: Marsiling/.test(await h.text(place)), 'a home seller: the same, and that it is the exact spot', await h.text(place)); await h.shot('spot-settings-5');
   // not yet for a seller who isn't one of Sellio's admins
   const s = await phone({ who: 'seller', storage: {}, spot: {} }); await s.go('/TenantSettings?tab=selling'); await s.until(() => /Selling/.test(document.body.innerText), null, 30000); if (!(await s.there('[data-testid="selling-settings"]'))) await s.page.locator('button:has-text("Selling")').first().tap().catch(() => {}); await s.until(() => !!document.querySelector('[data-testid="selling-settings"]'), null, 9000); await sleep(1200);
   check(await s.there('[data-testid="selling-settings"]') === 1 && await s.there(place) === 0 && !s.state.calls.includes('my_shop_place'), 'another seller sees nothing of it, and nothing is asked', s.state.calls.filter((c) => /place/.test(c)));

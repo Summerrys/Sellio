@@ -19,7 +19,7 @@ import {
   Coffee, UtensilsCrossed, IceCream, Salad, Sandwich,
   Drumstick, Tag, Gift, LayoutGrid, ShoppingCart, Clock,
   Cpu, Glasses, Shirt, Trophy, BookOpen, Home, PawPrint,
-  Gem, Wrench, Scissors, Sparkles, Search, X, Heart, MessageCircle, Minus, Plus
+  Gem, Wrench, Scissors, Sparkles, Search, X, Heart, MessageCircle, Minus, Plus, Flag
 } from 'lucide-react';
 import LanguageToggle from './LanguageToggle';
 import { RatingPill } from '@/components/ratings/RatingParts';
@@ -501,6 +501,8 @@ export default function StorefrontView({
   buyerBar = null,
   // A line at the top of the menu (Storefront.jsx: "This is your shop…" for its owner).
   notice = null,
+  // Under "Powered by Sellio" (Storefront.jsx: "Block this seller" for a buyer).
+  foot = null,
 }) {
   const { t } = useLanguage();
   const tenant = tenantProp;
@@ -1161,6 +1163,7 @@ export default function StorefrontView({
           <span style={{ fontWeight: 700, background: 'linear-gradient(90deg, #fb923c, #e0449a, #8b2fc9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
             Sellio
           </span>
+          {foot && <div style={{ letterSpacing: 0 }}>{foot}</div>}
         </div>
       </div>
 
@@ -1852,6 +1855,11 @@ function ProductDetailModal({ product, currency, primaryColor, storefrontConfig,
               <p data-testid="item-quantity-stock" style={{ margin: '-8px 0 16px', textAlign: 'right', fontSize: sfType(12), color: '#64748b' }}>
                 {storeStockText(t, left, inCart)}
               </p>
+            )}
+            {buyerBar?.onReport && (
+              <button type="button" onClick={() => buyerBar.onReport(product)} data-testid="item-report" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, margin: '-6px 0 -10px', padding: 0, border: 'none', background: 'none', color: '#64748b', fontSize: sfType(13), fontFamily: 'inherit', cursor: 'pointer' }}>
+                <Flag size={14} aria-hidden="true" />{t('reportItem')}
+              </button>
             )}
             {/* A table's order, staff taking one or the preview: one Add button (a store's public
                 page: the bar below). */}

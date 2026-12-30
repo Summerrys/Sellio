@@ -19,7 +19,7 @@
 // switch between EN, 中文, MY and ID, on the sign-in pages and in the account panel, and the
 // choice is remembered on that device. The language a signed-in person sees is also kept on their
 // account (lib/accountLanguage.js), for what Sellio emails them.
-import { cloneElement, isValidElement, useSyncExternalStore } from 'react';
+import { cloneElement, isValidElement, useEffect, useState, useSyncExternalStore } from 'react';
 import { visitorCountry } from './countries.js';
 
 // The languages, in the switch's order (Alvin, 16 Nov 2026: EN, 中文, MY, ID). short: the
@@ -263,17 +263,29 @@ export function shopLanguage(tenant) {
 }
 
 // The words in one language whatever the app shows now: a t() for that language. English needs
-// nothing; Indonesian loads the live groups' words once (the same file the app loads).
-let wordsInIndonesian = null;
+// nothing; another loads its live groups' words once (the same file the app loads).
+const wordsOf = {};
 export async function wordsIn(language) {
-  if (language !== 'id' || liveGroups('id').length === 0) return englishText;
-  if (!wordsInIndonesian) {
-    const { GROUPS } = await LOADERS.id();
+  if (!TRANSLATED.includes(language) || liveGroups(language).length === 0) return englishText;
+  if (!wordsOf[language]) {
+    const { GROUPS } = await LOADERS[language]();
     const catalog = {};
-    for (const group of liveGroups('id')) Object.assign(catalog, GROUPS[group] || {});
-    wordsInIndonesian = (phrase, vars) => fill(String(catalog[phrase] ?? phrase ?? ''), vars);
+    for (const group of liveGroups(language)) Object.assign(catalog, GROUPS[group] || {});
+    wordsOf[language] = (phrase, vars) => fill(String(catalog[phrase] ?? phrase ?? ''), vars);
   }
-  return wordsInIndonesian;
+  return wordsOf[language];
+}
+// The same in a component of a page with a language of its own (a store page, whose visitor picks it there), for a piece it
+// shares with the app: English until the words are here, asked for once needed.
+export function useWordsIn(language, needed = true) {
+  const [words, setWords] = useState(() => englishText);
+  useEffect(() => {
+    if (!needed) return undefined;
+    let gone = false;
+    wordsIn(language).then((t) => { if (!gone) setWords(() => t); }).catch(() => { /* English, then */ });
+    return () => { gone = true; };
+  }, [language, needed]);
+  return words;
 }
 
 export function setAppLanguage(language) {

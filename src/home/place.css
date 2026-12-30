@@ -1,25 +1,44 @@
 /* "Where is your shop?" (src/home/PlacePicker.jsx), in Home's own look (home.css, which may load after this) */
 html.pp-open,html.pp-open body{overflow:hidden;overscroll-behavior:none}
 html.pp-open [data-install-banner]{display:none!important} /* (it would cover the way out) */
+html.pp-open #sellio-back-log-tab{left:auto!important;right:2px!important;top:calc(env(safe-area-inset-top,0px) + 124px)!important;bottom:auto!important} /* (it may have been left on the title) */
 .pp{position:fixed;inset:0;z-index:70;overflow:hidden;outline:none;animation:hm-in .2s ease-out both}
 .pp .hm-map{inset:0}
 .pp-wait{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(243,244,247,.82);color:#7c3aed}
-.pp-head{position:absolute;inset:0 0 auto;z-index:39;display:flex;align-items:center;gap:9px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px;pointer-events:none}
-.pp-head button{pointer-events:auto}
+.pp-head{position:absolute;inset:0 0 auto;z-index:41;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px;pointer-events:none}
+.pp-head button,.pp-find,.pp-list{pointer-events:auto}
+.pp-row{display:flex;align-items:center;gap:9px}
 .pp-round{flex:none;width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:50%;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(23,19,39,.1),0 4px 14px rgba(23,19,39,.13)}
 .pp-head h1{min-width:0;padding:0 16px;height:42px;line-height:42px;border-radius:99px;background:#fff;font-size:15.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(23,19,39,.1),0 4px 14px rgba(23,19,39,.13)}
+.pp-find{display:flex;align-items:center;height:54px;margin:9px 0 0;padding:0 7px 0 0;border:1.5px solid transparent;border-radius:99px;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;box-shadow:0 2px 4px rgba(23,19,39,.08),0 8px 26px rgba(76,29,149,.2)}
+.pp-find input{flex:1;min-width:0;height:100%;padding:0 6px 0 19px;border:0;outline:0;background:none;color:var(--ink);font-size:16px;text-overflow:ellipsis}
+.pp-find input::placeholder{color:#6b6580;opacity:1}
+.pp-find:focus-within{box-shadow:0 0 0 3px rgba(139,92,246,.22),0 8px 26px rgba(76,29,149,.2)}
+.pp-find .pp-clear{flex:none;width:36px;height:44px;display:grid;place-items:center;border:0;background:none;color:#6b6580;cursor:pointer}
+.pp-find .pp-go{flex:none;width:58px;height:40px;display:grid;place-items:center;border:0;border-radius:99px;background:var(--g);color:#fff;cursor:pointer}
+.pp-list{margin:8px 0 0;padding:6px;list-style:none;border-radius:22px;background:#fff;box-shadow:0 2px 6px rgba(23,19,39,.08),0 14px 40px rgba(23,19,39,.2);max-height:min(320px,calc(100dvh - 150px));overflow-y:auto;overscroll-behavior:contain;animation:hm-in .16s ease-out both}
+.pp-list li{display:flex;align-items:center;gap:11px;min-height:52px;padding:7px 12px;border-radius:16px;color:var(--ink);cursor:pointer}
+.pp-list li[aria-selected=true],.pp-list li:active{background:#f4f1fb}
+@media (hover:hover){.pp-list li[role=option]:hover{background:#f4f1fb}}
+.pp-list li>svg{flex:none;color:#7c3aed}
+.pp-list span{min-width:0;display:grid}
+.pp-list b{font-size:15px;line-height:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-list small{font-size:13px;line-height:18px;color:#6b6580;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-list .none{font-size:14px;line-height:20px;color:#4b4461;cursor:default}
 .pp-pin{position:absolute;z-index:1;width:0;height:0;pointer-events:none;transition:opacity .2s}
 .pp-pin img{position:absolute;left:0;top:0;max-width:none;transform:translate(-50%,calc(-100% + 4px));transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
 .pp-pin i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:rgba(23,19,39,.42);box-shadow:0 0 0 3px rgba(23,19,39,.12);transform:scale(.6);transition:transform .2s}
 .pp.moving .pp-pin img{transform:translate(-50%,calc(-100% - 12px))}
 .pp.moving .pp-pin i{transform:none}
-.pp.far .pp-pin{opacity:0}
+.pp.far .pp-pin,.pp.typing .pp-pin{opacity:0}
+.pp.typing .pp-card,.pp.typing .pp-credit{visibility:hidden}
 .pp .pp-card{bottom:0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .pp .pp-card .hm-shop-top{padding-right:0;align-items:center}
 .pp .hm-shop p.pp-where{gap:6px;flex-wrap:nowrap;margin-top:13px;font-size:15px;font-weight:600;color:var(--ink);transition:opacity .15s}
 .pp-where svg{flex:none;color:#7c3aed}
 .pp.moving .pp-where{opacity:.35}
 .pp .hm-shop p.pp-line{margin-top:13px;font-size:13.5px;line-height:1.4}
+.pp .hm-shop p.pp-line svg{flex:none;margin-right:7px;color:#7c3aed}
 .pp .hm-shop p.pp-where+p{margin-top:4px}
 .pp .hm-shop p.pp-note{margin-top:13px;padding:9px 12px;border-radius:12px;background:#fff4e8;color:#8a3a06;font-size:13px;line-height:1.4}
 .pp .hm-shop-go button:disabled{opacity:.5;cursor:default}
@@ -28,6 +47,7 @@ html.pp-open [data-install-banner]{display:none!important} /* (it would cover th
 @media (max-width:359px){.pp-head h1{padding:0 13px;font-size:14px}}
 @media (min-width:900px){
   .pp-head{inset:0 auto auto 0;width:424px;padding:20px 0 0 20px}
+  html.pp-open #sellio-back-log-tab{top:14px!important}
   .pp .pp-card{left:20px;right:auto;top:auto;bottom:20px;width:404px;margin:0;border-radius:24px;box-shadow:0 2px 6px rgba(23,19,39,.07),0 18px 50px rgba(23,19,39,.22)}
   .pp-credit{left:auto!important;right:14px;bottom:10px!important}
 }

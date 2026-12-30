@@ -1,4 +1,4 @@
-// Admin → Shops to check (/admin/shops; Alvin, 30 Dec 2026): what the AI flagged, pausing a shop and putting it back;
+// Admin → Shops to check (/admin/shops; Alvin, 30 Dec 2026): what the AI flagged and shoppers reported, taking an item off sale, pausing a shop and putting either back;
 // and what the shop's own people see meanwhile (ShopNotice). With a stand-in database that answers as the real one does
 // (supabase/migrations/<…>_shop_checks.sql, tried in shop-checks.test.mjs).
 // Run: node verification/shops-admin.dom.mjs   (jsdom installed in /tmp/sellio-verification)
@@ -58,7 +58,7 @@ let lists, called, isAdmin;
 const reset = () => {
   called = []; globalThis.toasts = [];
   lists = { to_check: [shop('cloud', 'Cloud Corner', { items: [flag('f1', 'Mango Ice'), flag('f2', 'Lychee Ice', { sure: false, hidden: false, changed: true })] }), shop('wine', 'Plum House', { items: [flag('f3', 'Plum wine', { level: 'licence', kind: 'alcohol', reason: 'Home-made wine.', hidden: false })] })],
-    paused: [], off_map: [shop('late', 'Late Bakes', { off_at: '2026-12-29T03:00:00Z' })], unchecked: 0 };
+    paused: [], off_sale: [], off_map: [shop('late', 'Late Bakes', { off_at: '2026-12-29T03:00:00Z' })], unchecked: 0 };
 };
 globalThis.rpcHandler = async (name, args) => {
   if (name === 'am_i_sellio_admin') return { data: isAdmin, error: null };
@@ -68,6 +68,8 @@ globalThis.rpcHandler = async (name, args) => {
   if (name === 'admin_shops_to_check') return globalThis.broken ? { data: null, error: { message: 'x', code: '500' } } : { data: structuredClone(lists), error: null };
   called.push([name, args]);
   if (name === 'admin_items_fine') { lists.to_check = lists.to_check.map((s) => ({ ...s, items: s.items.filter((i) => !args.p_flag_ids.includes(i.id)) })).filter((s) => s.items.length); return { data: args.p_flag_ids.length, error: null }; }
+  if (name === 'admin_hide_items') { for (const s of lists.to_check) for (const i of s.items) if (args.p_flag_ids.includes(i.id)) lists.off_sale.push({ id: i.id, tenant_id: s.tenant_id, shop: s.name, currency: 'SGD', name: i.name, price: i.price, photo: null, off_at: '2026-12-30T03:00:00Z' }); lists.to_check = lists.to_check.map((s) => ({ ...s, items: s.items.filter((i) => !args.p_flag_ids.includes(i.id)) })).filter((s) => s.items.length); return { data: 1, error: null }; }
+  if (name === 'admin_item_back') { lists.off_sale = lists.off_sale.filter((o) => o.id !== args.p_flag_id); return { data: true, error: null }; }
   if (name === 'admin_pause_shop') { const s = lists.to_check.find((x) => x.tenant_id === args.p_tenant_id) || shop(args.p_tenant_id, 'Kopi’s Yard', { items: [] }); lists.to_check = lists.to_check.filter((x) => x !== s); lists.paused = [{ ...s, paused: true, paused_at: new Date().toISOString(), paused_by: 'a@example.com', note: args.p_note, since: '2026-11-02T00:00:00Z', orders: 2, owner: { name: 'Jay', email: 'jay@example.com', phone: '+65 8111 1111' } }]; return { data: true, error: null }; }
   if (name === 'admin_resume_shop') { lists.paused = []; return { data: true, error: null }; }
   if (name === 'admin_show_place') { lists.off_map = []; return { data: true, error: null }; }
@@ -95,7 +97,7 @@ try {
   isAdmin = true; globalThis.appUserState = { appUser: { email: 'leeyq.alvin@gmail.com' } };
   await show();
   const list = () => text(q('[data-testid="to-check"]'));
-  assert.match(list(), /Flagged by the AI \(2\)/); assert.match(list(), /Cloud Corner.*Home seller · Woodlands/);
+  assert.match(list(), /To check \(2\)/); assert.match(list(), /Cloud Corner.*Home seller · Woodlands/);
   assert.match(text(q('[data-testid="flag-f1"]')), /Mango Ice S\$25\.00.*Can’t be sold: vape.*The photo shows a disposable vape\..*Hidden until you decide · listed today/);
   assert.match(text(q('[data-testid="flag-f2"]')), /Might not be allowed: vape.*Still on sale.*The seller has changed it since/); assert.match(text(q('[data-testid="flag-f3"]')), /May need a licence: alcohol/);
   passed('an admin sees what was flagged, why, how sure the AI is, and whether it is still on sale');
@@ -109,7 +111,7 @@ try {
   const note = q('textarea', step); assert.equal(note.value, 'We’re checking some items in your shop: Mango Ice, Lychee Ice.');
   await type(note, 'Please send us the receipts for these.'); await click(q('[data-testid="pause-confirm"]'));
   assert.deepEqual(called.at(-1), ['admin_pause_shop', { p_tenant_id: 'cloud', p_note: 'Please send us the receipts for these.' }]);
-  assert.match(text(q('[data-testid="to-check"]')), /Flagged by the AI \(0\).*Nothing to check/); assert.match(text(q('[data-testid="paused-cloud"]')), /Paused today.*Jay · on Sellio since 2 Nov 2026.*jay@example\.com.*2 orders have these items/);
+  assert.match(text(q('[data-testid="to-check"]')), /To check \(0\).*Nothing to check/); assert.match(text(q('[data-testid="paused-cloud"]')), /Paused today.*Jay · on Sellio since 2 Nov 2026.*jay@example\.com.*2 orders have these items/);
   passed('pausing asks first, tells the owner in the admin’s words, and moves the shop to the paused ones with its owner to reach');
 
   await click(q('[data-testid="paused-back"]')); assert.match(text(q('[data-testid="back-step"]')), /Put Cloud Corner back\?.*Keep “Mango Ice”, “Lychee Ice” off sale/);
@@ -128,6 +130,20 @@ try {
   await click(buttonSaying('Put back', q('[data-testid="off-late"]'))); assert.match(text(q('[data-testid="off-late"]')), /Only do this when the seller has asked/); await click(buttonSaying('Put back', q('[data-testid="off-late"]'))); assert.deepEqual(called.at(-1), ['admin_show_place', { p_tenant_id: 'late' }]);
   globalThis.broken = true; await show(); assert.match(text(q('[data-testid="shops-admin"]')), /We couldn’t load the shops just now/); globalThis.broken = false; await click(buttonSaying('Try again', q('[data-testid="shops-admin"]'))); assert.ok(q('[data-testid="to-check"]'));
   passed('it says when items couldn’t be checked, puts a seller’s own pin back when they ask, and can be tried again');
+
+  // what shoppers reported
+  reset(); lists.to_check = [shop('cloud', 'Cloud Corner', { items: [flag('r1', 'Gucci bag', { level: 'reported', kind: 'other', reason: 'Reported by a shopper.', sure: false, hidden: false, reports: [
+    { reason: 'fake', details: 'It says 1:1.', at: new Date().toISOString(), by: 'Ann Tan', email: 'ann@example.com' }, { reason: 'scam', details: null, at: '2026-12-29T03:00:00Z', by: 'ben@example.com', email: 'ben@example.com' }, { reason: 'other', details: 'Stolen photo', at: '2026-12-28T03:00:00Z', by: null, email: null }] }),
+    flag('f9', 'Mango Ice', { reports: [{ reason: 'banned', details: null, at: '2026-12-29T03:00:00Z', by: 'Eve', email: 'eve@example.com' }] })] })]; called = [];
+  await show(); const bag = q('[data-testid="flag-r1"]');
+  assert.match(text(bag), /Gucci bag.*Reported by 3 shoppers.*A fake: “It says 1:1\.”.*Ann Tan · today, .*ann@example\.com.*Looks like a scam.*ben@example\.com · 29 Dec 2026.*Something else: “Stolen photo”.*Someone who has left Sellio.*Still on sale/); assert.doesNotMatch(text(bag), /Reported by a shopper\./); assert.equal((text(bag).match(/ben@example\.com/g) || []).length, 1);
+  assert.match(text(q('[data-testid="flag-f9"]')), /Can’t be sold: vape.*The photo shows a disposable vape\..*Reported by 1 shopper.*Not allowed to be sold/);
+  passed('an admin sees what shoppers reported, in their words and by whom, also beside what the AI found');
+  await click(q('[data-testid="off-sale-r1"]')); assert.match(text(q('[data-testid="take-step"]')), /Take “Gucci bag” off sale\?.*Cloud Corner is told\. The rest of the shop stays open\. You can put it back/); assert.equal(called.length, 0, 'nothing happens before it is confirmed');
+  await click(buttonSaying('Cancel', q('[data-testid="take-step"]'))); assert.equal(q('[data-testid="take-step"]'), null); assert.ok(q('[data-testid="check-pause"]'));
+  assert.equal(text(q('[data-testid="off-sale-f9"]')), 'Keep it off sale'); await click(q('[data-testid="off-sale-r1"]')); await click(q('[data-testid="take-confirm"]')); assert.deepEqual(called.at(-1), ['admin_hide_items', { p_flag_ids: ['r1'] }]); assert.equal(q('[data-testid="flag-r1"]'), null); assert.ok(q('[data-testid="flag-f9"]'));
+  assert.match(text(q('[data-testid="off-sale"]')), /Taken off sale \(1\).*Gucci bag.*Cloud Corner.*Off since 30 Dec 2026/); await click(buttonSaying('Put back', q('[data-testid="sale-r1"]'))); assert.match(text(q('[data-testid="sale-r1"]')), /Put “Gucci bag” back on sale\? Cloud Corner gets an alert/); await click(buttonSaying('Put back', q('[data-testid="sale-r1"]'))); assert.deepEqual(called.at(-1), ['admin_item_back', { p_flag_id: 'r1' }]); assert.equal(q('[data-testid="off-sale"]'), null);
+  passed('one item can be taken off sale without pausing its shop, after a question; it is listed, and can be put back');
 
   const notice = async (what) => { globalThis.notice = what; await act(async () => { root.unmount(); }); root = createRoot(host); await act(async () => { root.render(React.createElement(ShopNotice, { tenantId: 'cloud' })); }); await settle(20); return text(q('[data-testid="shop-notice"]')); };
   assert.equal(await notice({ paused: null, items: [] }), ''); assert.equal(await notice(null), '');

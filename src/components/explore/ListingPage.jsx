@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Share2, MessageCircle, ShoppingCart, Heart, Store, MapPin, Truck, CalendarClock,
-  ChevronLeft, ChevronRight, ChevronUp, Pencil, X, EyeOff,
+  ChevronLeft, ChevronRight, ChevronUp, Pencil, X, EyeOff, MoreHorizontal,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { exploreItem, exploreSimilar, getChatUser } from '@/lib/chat';
@@ -22,6 +22,8 @@ import RichDescription from '@/components/rich/RichDescription';
 import FoodDetails from '@/components/rich/FoodDetails';
 import ShareSheet from './ShareSheet';
 import ItemOptionsSheet from './ItemOptionsSheet';
+import BlockedSeller from './BlockedSeller';
+import SellerSheet from './SellerSheet';
 import { CartBadge, cartLabel } from './CartButton';
 import {
   BRAND_COLOR, BRAND_GRADIENT, BOTTOM_INSET, PUBLIC_ORIGIN, hideScrollbar, formatPrice, timeAgo,
@@ -33,6 +35,7 @@ import { creditFor } from '@/lib/samplePhotos';
 import { applyPageMeta, hasEdgeHead, SITE, snippet } from '@/lib/pageMeta';
 import LoadingShapes from '@/components/ui-custom/LoadingShapes';
 import { useAppText, N_ } from '@/lib/appText';
+import { useBlockedSellers } from '@/lib/sellerBlocks';
 
 // One Explore listing, and the items like it under it (Alvin, 29 Nov 2026): the item fills the
 // screen but for the top of the next similar item, and swiping up brings that one in
@@ -44,7 +47,8 @@ import { useAppText, N_ } from '@/lib/appText';
 // Buyers: Like (the heart; its count shows to everyone), Chat, Add to cart and Buy now, for that
 // item. The cart is that shop's own cart (shopCart.js); Buy now puts the item in it and
 // opens the shop's checkout. Both open a sheet first to choose how many (and the item's options:
-// sizes, add-ons), as on Shopee (Alvin, 23 Nov 2026).
+// sizes, add-ons), as on Shopee (Alvin, 23 Nov 2026). The ⋯ reports the item or blocks its seller
+// (Alvin, 30 Dec 2026; SellerSheet.jsx).
 
 const LIKE_RED = '#e11d48';
 const SIMILAR_PAGE = 8;
@@ -492,7 +496,7 @@ function ListingCard({ entry, preview, first, onTop, rating, like, onOpenListing
 // name, the description with its photos and labels, food details, deal options, the shop and more
 // from it, with the item's buttons at the bottom (bar), as Taobao's item page (Alvin, 29 Nov 2026).
 // Back (or the phone's Back) returns to the feed, at the same item.
-function ListingFull({ data, rating, like, bar, cartItems, onClose, onShare, onCart, onOpenPhotos, translate }) {
+function ListingFull({ data, rating, like, bar, cartItems, onClose, onShare, onMore, onCart, onOpenPhotos, translate }) {
   const { t, locale } = useAppText('explore');
   const [ratingOpen, setRatingOpen] = useState(false);
   const [shownPhoto, setShownPhoto] = useState(0);
@@ -686,6 +690,7 @@ function ListingFull({ data, rating, like, bar, cartItems, onClose, onShare, onC
               <ShoppingCart className="w-5 h-5" />
               <CartBadge count={cartItems} />
             </RoundButton>
+            {onMore && <RoundButton label={t('Report or block')} onClick={onMore} solid={past ? 0 : 1}><MoreHorizontal className="w-5 h-5" /></RoundButton>}
           </div>
         </header>
       </div>
@@ -819,6 +824,17 @@ function ListingFeed({ productId }) {
   const viewer = data?.viewer;
   const first = entries[productId];
 
+  // This person has blocked its seller: just now with the ⋯, or before (an item opened by its link). The page says so in
+  // place of the item; unblocked from there, the item on screen comes back.
+  const { isBlocked } = useBlockedSellers();
+  const hidden = !!viewer && !viewer.is_own && (!!viewer.blocked || isBlocked(shop.id));
+  const comeBack = useRef(false);
+  useLayoutEffect(() => {
+    if (hidden || !comeBack.current) return;
+    comeBack.current = false;
+    window.scrollTo(0, document.querySelectorAll('[data-feed-card]')[index]?.offsetTop || 0);
+  }, [hidden, index]);
+
   // How many the seller has, when they count it: Buy now and Add to cart stop there.
   const stock = useStockInfo(item?.id ? [item.id] : [])[item?.id] || null;
 
@@ -935,9 +951,11 @@ function ListingFeed({ productId }) {
 
   // ── Share, cart and Buy now ──
   const [shareOpen, setShareOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false); // report it, or block its seller
   const [optionsMode, setOptionsMode] = useState(null); // 'cart' | 'buy' while choosing options
   const cartItems = useCartCount();
   const closeShare = useCallback(() => setShareOpen(false), []);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
   const closeOptions = useCallback(() => setOptionsMode(null), []);
   const closeFull = useCallback(() => setFullOpen(false), []);
   const closePhotos = useCallback(() => setPhotos(null), []);
@@ -986,6 +1004,8 @@ function ListingFeed({ productId }) {
       </div>
     );
   }
+
+  if (hidden) return <BlockedSeller shop={shop} onBack={back} onUnblocked={() => { comeBack.current = true; load(activeId, { again: true }); }} t={t} />;
 
   const images = item?.images || [];
   const currency = shop?.currency;
@@ -1057,6 +1077,7 @@ function ListingFeed({ productId }) {
             <ShoppingCart className="w-5 h-5" />
             <CartBadge count={cartItems} />
           </RoundButton>
+          {item && !isOwn && <RoundButton label={t('Report or block')} onClick={() => setMoreOpen(true)}><MoreHorizontal className="w-5 h-5" /></RoundButton>}
         </div>
       </header>
 
@@ -1135,6 +1156,7 @@ function ListingFeed({ productId }) {
           cartItems={cartItems}
           onClose={closeFull}
           onShare={() => setShareOpen(true)}
+          onMore={isOwn ? null : () => setMoreOpen(true)}
           onCart={() => navigate('/explore/cart')}
           onOpenPhotos={openPhotos}
           translate={translate}
@@ -1165,6 +1187,14 @@ function ListingFeed({ productId }) {
             shopName={shop.name}
             image={images[0]}
             onCopied={(copied) => (copied ? showNotice(t('Link copied')) : toast.info(shareUrl))}
+            t={t}
+          />
+          <SellerSheet
+            open={moreOpen}
+            onClose={closeMore}
+            item={{ id: item.id, name: item.name, image: images[0] }}
+            shop={shop}
+            signedIn={!!viewer}
             t={t}
           />
           <ItemOptionsSheet

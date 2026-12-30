@@ -2,6 +2,7 @@
 // reward is decided on the server; this file only calls the functions and
 // turns their errors into messages a player can act on. What the shops sell
 // comes from Explore's own feed.
+import { withoutBlocked } from '@/lib/blockedList';
 import { isNativeApp } from '@/lib/nativeApp';
 
 const MESSAGES = {
@@ -43,6 +44,9 @@ export function toWorldError(err) {
   return new WorldError('unknown', 'Something went wrong. Try again in a moment.');
 }
 
+// (a player doesn't meet the sellers they have blocked: their lots look empty)
+const seen = (answer) => (answer?.shops ? { ...answer, shops: withoutBlocked(answer.shops, (shop) => shop.tenant_id) } : answer);
+
 export function createSupabaseBackend(getSupabase) {
   async function rpc(fn, args) {
     let sb;
@@ -68,8 +72,8 @@ export function createSupabaseBackend(getSupabase) {
       });
       return () => data?.subscription?.unsubscribe();
     },
-    getStreet: () => rpc('world_get_street', { p_street: 'popup' }),
-    getDistrict: (key) => rpc('world_get_district', { p_district: key }),
+    getStreet: () => rpc('world_get_street', { p_street: 'popup' }).then(seen),
+    getDistrict: (key) => rpc('world_get_district', { p_district: key }).then(seen),
     // What is for sale near the hero: Explore's feed, in any country, which deals the shops' items
     // round (every shop's newest first), as many as it gives at once.
     getItems: async () => (await rpc('explore_feed', { p_limit: 60 }) || []).map((r) => ({

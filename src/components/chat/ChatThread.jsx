@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ImagePlus, SendHorizontal, Loader2, X, RotateCcw, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Ban, ImagePlus, SendHorizontal, Loader2, X, RotateCcw, MessageCircle, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import PhotoPickerControl from '@/components/ui-custom/PhotoPickerControl';
 import { useBackToClose } from '@/lib/useBackToClose';
@@ -15,13 +15,18 @@ import {
 import {
   BRAND_COLOR, BRAND_GRADIENT, BOTTOM_INSET, ShopAvatar, ItemImage, formatPrice, listingUrl, storeUrl,
 } from '@/components/explore/shared';
+import SellerSheet from '@/components/explore/SellerSheet';
 import ZoomableImage from '@/components/ui-custom/ZoomableImage';
 import { useAppText, N_ } from '@/lib/appText';
+import { showError } from '@/lib/plainError';
+import { unblockSeller, useBlockedSellers } from '@/lib/sellerBlocks';
 
 // One chat about a listing, for its buyer or for the shop.
 // variant 'page': full screen (Explore, phones). 'pane': fills its box (workspace).
 // With no conversationId and a productId, it's the buyer's first message: the chat
 // starts when it's sent (onCreated gets the new chat's id).
+// The buyer's ⋯ reports the listing or blocks the seller (SellerSheet.jsx); a blocked seller's chat can be read, not
+// written in, and leaves the list.
 
 // In the buyer's language (the message goes as it reads on their screen).
 const QUICK_REPLIES = [N_('Is this still available?'), N_('Can I collect it today?'), N_('Do you deliver?')];
@@ -143,6 +148,9 @@ export default function ChatThread({ conversationId = null, productId = null, va
   useEffect(() => { if (draft) drafts.set(draftOf, draft); else drafts.delete(draftOf); }, [draftOf, draft]);
   const [photos, setPhotos] = useState({});
   const [viewing, setViewing] = useState(null);
+  const [moreOpen, setMoreOpen] = useState(false); // report the listing, or block the seller
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  const { isBlocked } = useBlockedSellers();
   const scroller = useRef(null);
   const input = useRef(null);
   const messagesRef = useRef(messages);
@@ -339,6 +347,7 @@ export default function ChatThread({ conversationId = null, productId = null, va
   }, [draft]);
 
   const isBuyer = head?.my_role === 'buyer';
+  const blocked = isBuyer && (!!head.blocked || isBlocked(head.tenant_id)); // (this buyer has blocked the seller)
   const title = head ? (isBuyer ? head.shop_name : head.buyer_name) : '';
   const now = useNow();
   const presence = head ? lastSeenText(head, now, t, locale) : '';
@@ -382,6 +391,11 @@ export default function ChatThread({ conversationId = null, productId = null, va
                 </span>
               </div>
             )
+        )}
+        {isBuyer && !blocked && (
+          <button type="button" onClick={() => setMoreOpen(true)} aria-label={t('Report or block')} className="w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 flex-shrink-0" data-testid="chat-more">
+            <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
+          </button>
         )}
       </div>
     </header>
@@ -472,7 +486,10 @@ export default function ChatThread({ conversationId = null, productId = null, va
     );
   });
 
-  const showQuickReplies = isBuyer && !messages.length && !pending.length && !draft;
+  const showQuickReplies = isBuyer && !blocked && !messages.length && !pending.length && !draft;
+  const unblock = async () => {
+    try { await unblockSeller(head.tenant_id); setHead((h) => ({ ...h, blocked: false })); refreshLists(); } catch (e) { showError(e, t('Couldn’t unblock the seller'), { t }); }
+  };
 
   return shell(
     <>
@@ -498,7 +515,7 @@ export default function ChatThread({ conversationId = null, productId = null, va
             ) : <span className="text-xs text-slate-500">{t('No longer available')}</span>}
           </p>
         </div>
-        {head.listing_available && head.product_id && (
+        {head.listing_available && head.product_id && !blocked && (
           isBuyer && !head.sold_out ? (
             <Link
               to={`${storeUrl(head.shop_slug)}?item=${encodeURIComponent(head.product_id)}`}
@@ -575,6 +592,13 @@ export default function ChatThread({ conversationId = null, productId = null, va
         </div>
       )}
 
+      {blocked ? (
+        <div className="bg-white border-t border-slate-200 px-4 pt-3 flex items-center gap-3 flex-shrink-0" style={{ paddingBottom: isPage ? `calc(12px + ${BOTTOM_INSET})` : '12px' }} data-testid="chat-blocked">
+          <Ban className="w-5 h-5 text-slate-500 flex-shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0 text-sm leading-5 text-slate-700">{t('You blocked this seller. Unblock them to write.')}</span>
+          <button type="button" onClick={unblock} className="h-10 px-4 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 flex-shrink-0">{t('Unblock')}</button>
+        </div>
+      ) : (
       <form
         onSubmit={(e) => { e.preventDefault(); queue(draft); }}
         className="bg-white border-t border-slate-200 px-2 pt-2 flex items-end gap-1.5 flex-shrink-0"
@@ -609,7 +633,18 @@ export default function ChatThread({ conversationId = null, productId = null, va
           <SendHorizontal className="w-5 h-5" />
         </button>
       </form>
+      )}
 
+      {isBuyer && (
+        <SellerSheet
+          open={moreOpen}
+          onClose={closeMore}
+          item={head.product_id && head.listing_available ? { id: head.product_id, name: head.product_name, image: head.product_image_url } : null}
+          shop={{ id: head.tenant_id, name: head.shop_name, slug: head.shop_slug, logo_url: head.shop_logo_url }}
+          onBlocked={refreshLists}
+          t={t}
+        />
+      )}
       {viewing && <ImageViewer src={viewing} onClose={() => setViewing(null)} />}
     </>,
   );

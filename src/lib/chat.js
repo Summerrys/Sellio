@@ -106,13 +106,13 @@ export function archivedCount(unread, box, tenantId = null) {
 
 // The database's own wording for problems people can act on; a plain fallback otherwise.
 // t: the screen's own (lib/appText.js); the database's words, and this file's, are phrases.
-const FRIENDLY = new Set(['sign_in', 'empty', 'too_long', 'bad_image', 'not_found', 'listing_unavailable', 'own_listing', 'rate_limited', 'no_chat']);
+const FRIENDLY = new Set(['sign_in', 'empty', 'too_long', 'bad_image', 'not_found', 'listing_unavailable', 'own_listing', 'rate_limited', 'no_chat', 'blocked_seller']);
 export const DATABASE_SAYS = [ // chat_send, chat_thread, chat_list, chat_archive and chat_delete, word for word
   N_("This chat isn't available."), N_('Sign in to see your chats.'), N_("That photo couldn't be sent. Try adding it again."),
   N_('Type a message or add a photo.'), N_("This listing isn't available any more."), N_('Choose a chat first.'),
   N_('This is your own listing.'), N_("You're sending messages very quickly. Wait a moment and try again."),
   N_("You've started a lot of chats. Try again a little later."), N_('Sign in to send messages.'),
-  N_('Messages can be up to 2,000 characters.'),
+  N_('Messages can be up to 2,000 characters.'), N_("You've blocked this seller. Unblock them to send a message."),
 ];
 export function chatErrorMessage(error, { t = englishText, fallback } = {}) {
   if (error?.friendly) return t(error.message);
