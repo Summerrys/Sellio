@@ -47,7 +47,8 @@ print('home-screen entry com.wix.MainActivity:', 'ok' if launcher else 'MISSING'
 print('sellio.sg /Auth and /Join app links:', 'ok' if links else 'MISSING')
 
 # Permissions as AndroidManifest.xml sets them over the plugins' own: Bluetooth scanning never
-# for location (neverForLocation is 0x10000), location only up to Android 11 (API 30).
+# for location (neverForLocation is 0x10000); location on every Android (the map, since 31 Dec
+# 2026), and never in the background.
 perms = {}
 for b in blocks('uses-permission'):
     name = re.search(r'android:name\([^)]*\)="([^"]+)"', b)
@@ -61,8 +62,9 @@ checks = {
     'notifications (POST_NOTIFICATIONS)': has('POST_NOTIFICATIONS'),
     'Bluetooth scan, never for location': has('BLUETOOTH_SCAN', r'usesPermissionFlags\([^)]*\)=(?:\(type 0x11\))?(?:0x0*10000|65536)\b'),
     'Bluetooth connect': has('BLUETOOTH_CONNECT'),
-    'fine location only up to Android 11': has('ACCESS_FINE_LOCATION', r'maxSdkVersion\([^)]*\)=(?:\(type 0x10\))?(?:0x0*1e|30)\b'),
-    'coarse location only up to Android 11': has('ACCESS_COARSE_LOCATION', r'maxSdkVersion\([^)]*\)=(?:\(type 0x10\))?(?:0x0*1e|30)\b'),
+    'fine location on every Android': has('ACCESS_FINE_LOCATION') and 'maxSdkVersion' not in perms['android.permission.ACCESS_FINE_LOCATION'],
+    'coarse location on every Android': has('ACCESS_COARSE_LOCATION') and 'maxSdkVersion' not in perms['android.permission.ACCESS_COARSE_LOCATION'],
+    'no location in the background': 'android.permission.ACCESS_BACKGROUND_LOCATION' not in perms,
 }
 if not all(checks.values()):
     for name in ('BLUETOOTH_SCAN', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'):

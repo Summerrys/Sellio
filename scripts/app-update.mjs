@@ -89,8 +89,12 @@ async function hashPaths(base, paths) {
 // - android, 23 Dec 2026: adds @capgo/capacitor-native-biometric (fingerprint sign-in). Only
 //   src/lib/biometricSignIn.js uses it, and only where the app has it; apps without it show
 //   nothing of it (verification/biometric-sign-in.dom.mjs).
+// - android, 31 Dec 2026: adds @capacitor/geolocation, and the location permission on Android 12 and
+//   newer (older ones had it for Bluetooth printers), for the map and a shop's place on it. Only
+//   src/lib/whereabouts.js uses it, and only where the app has it; apps without it offer the address
+//   search and the map by hand (verification/whereabouts.test.mjs).
 export const SAME_NATIVE = {
-  android: { cdba0e393ecd: '43f9d9de9904', fb964427d576: '43f9d9de9904' },
+  android: { cdba0e393ecd: '43f9d9de9904', fb964427d576: '43f9d9de9904', f8170303a6f5: '43f9d9de9904' },
   ios: {},
 };
 

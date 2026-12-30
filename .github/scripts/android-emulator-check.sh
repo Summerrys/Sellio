@@ -108,6 +108,14 @@ shot 8-after-broken-update
 adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$TEST_LINK" "$PKG"
 sleep 20
 kill "$LU_SERVER" 2> /dev/null || true
+
+# Where the phone is (the Geolocation plugin, since 31 Dec 2026): Android's question, the place,
+# and what happens with the phone's location turned off (11-, 12- and 13-location-….png).
+echo "--- use my location"
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://sellio.sg/Auth" "$PKG" > /dev/null
+sleep 10
+node .github/scripts/android-location-check.mjs "$PKG" "$OUT"
+
 # The log so far (steps 1-7), before the network is turned off and on.
 adb logcat -d > "$OUT/logcat-full.txt"
 

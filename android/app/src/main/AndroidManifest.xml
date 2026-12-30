@@ -79,19 +79,23 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Bluetooth receipt printers (src/lib/nativePrinter.js), asked for when a printer is set
          up. Android 12 and newer: "Nearby devices" only, and scanning is never used for location
-         (these replace the Bluetooth plugin's own lines). Android 11 and older need location to
-         scan, so it's asked for there only. -->
+         (this replaces the Bluetooth plugin's own line). Android 11 and older need location to
+         scan. -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="s"
         tools:node="replace" />
+    <!-- Where this phone is, asked for when someone wants it: a seller putting their shop on Sellio's
+         map, a shopper looking for what's near (src/lib/whereabouts.js). Only while Sellio is open.
+         A phone without GPS can have Sellio too. -->
     <uses-permission
         android:name="android.permission.ACCESS_COARSE_LOCATION"
-        android:maxSdkVersion="30"
         tools:node="replace" />
     <uses-permission
         android:name="android.permission.ACCESS_FINE_LOCATION"
-        android:maxSdkVersion="30"
         tools:node="replace" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
 </manifest>
