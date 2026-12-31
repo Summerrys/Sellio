@@ -4,7 +4,7 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { drawPictures, pinName } from './pins';
-import { EMPTY, FAR_OUT, homeStyle, PIN, TINT } from './mapStyle';
+import { EMPTY, FAR_OUT, GROUP, homeStyle, PIN, TINT } from './mapStyle';
 import { plant } from './trees';
 import { metres } from './geo';
 import { areaName } from './names';
@@ -39,7 +39,9 @@ export function createHomeMap(host, { you = null, heading = null, country = null
     attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2), dragRotate: true, touchPitch: true, fadeDuration: 180, maxTileCacheSize: 60, canvasContextAttributes: { antialias: true, powerPreference: 'high-performance' }, ...view,
   });
   map.getCanvas().setAttribute('aria-label', words.map || 'Map');
-  const pad = { top: 0, right: 0, bottom: 0, left: 0, ...padding }; map.setPadding(pad);
+  // what the page covers, and what it has over the map (buttons: [left, top, right, bottom] each, px): no name goes under it
+  const pad = { top: 0, right: 0, bottom: 0, left: 0 }; let buttons = [];
+  const take = ({ keep, ...sides }) => { if (keep) buttons = keep; Object.assign(pad, sides); }; take(padding); map.setPadding({ ...pad });
   let list = shops, chosen = null, gone = false, here = you, way = heading, ready = false, streets = false;
   const mark = youMarker(face, words.you || 'You are here'), marker = new maplibregl.Marker({ element: mark.el, anchor: 'center' });
   // (the point follows the streets as the map turns and tilts)
@@ -54,34 +56,41 @@ export function createHomeMap(host, { you = null, heading = null, country = null
   // Where a place is on the screen; once a move has begun, where it will be at its end (aim): the names take their
   // sides for that view before it starts, so none jumps when it is over.
   let aim = null;
+  const lens = () => { const W = box.clientWidth, H = box.clientHeight; return { W, H, tilt: (aim?.pitch ?? map.getPitch()) * rad, eye: H / 2 / Math.tan((map.getVerticalFieldOfView() * rad) / 2), midX: pad.left + (W - pad.left - pad.right) / 2, midY: pad.top + (H - pad.top - pad.bottom) / 2 }; };
   const spot = (at) => {
     if (!aim) return map.project(at);
-    const to = (p) => maplibregl.MercatorCoordinate.fromLngLat(p), c = to(aim.center), p = to(at), size = 512 * 2 ** (aim.zoom ?? map.getZoom()), turned = aim.bearing * rad, tilt = (aim.pitch ?? map.getPitch()) * rad;
-    const east = (p.x - c.x) * size, north = (c.y - p.y) * size, x = east * Math.cos(turned) - north * Math.sin(turned), y = east * Math.sin(turned) + north * Math.cos(turned);
-    const W = box.clientWidth, H = box.clientHeight, eye = H / 2 / Math.tan((map.getVerticalFieldOfView() * rad) / 2), k = eye / Math.max(eye * 0.1, eye + y * Math.sin(tilt));
-    return { x: pad.left + (W - pad.left - pad.right) / 2 + x * k, y: pad.top + (H - pad.top - pad.bottom) / 2 - y * Math.cos(tilt) * k };
+    const to = (p) => maplibregl.MercatorCoordinate.fromLngLat(p), c = to(aim.center), p = to(at), size = 512 * 2 ** (aim.zoom ?? map.getZoom()), turned = aim.bearing * rad, { tilt, eye, midX, midY } = lens();
+    const east = (p.x - c.x) * size, north = (c.y - p.y) * size, x = east * Math.cos(turned) - north * Math.sin(turned), y = east * Math.sin(turned) + north * Math.cos(turned), k = eye / Math.max(eye * 0.1, eye + y * Math.sin(tilt));
+    return { x: midX + x * k, y: midY - y * Math.cos(tilt) * k };
   };
   // A shop's name goes beside its pin, else under or over it: where it is whole on the screen and clear of the
-  // person's marker, the other pins and the names before it (the nearest shops come first).
+  // person's marker, the other pins and the names before it (the nearest shops come first). With no such place, the
+  // pin goes without its name until the map moves.
   const pen = document.createElement('canvas').getContext('2d'), sizes = new Map();
   const size = (s) => {
     const key = `${s.name}\n${s.line}`;
-    if (!sizes.has(key)) { const long = (text, font) => { pen.font = font; return pen.measureText(text || '').width; }, a = long(s.name, '600 13px Inter, sans-serif'), b = long(s.line, '500 11px Inter, sans-serif'); sizes.set(key, { w: Math.min(182, Math.max(a, b)), h: 16 * Math.ceil(a / 182) + 14 * Math.ceil(b / 182) }); }
+    if (!sizes.has(key)) { const long = (text, font) => { pen.font = font; return pen.measureText(text || '').width; }, a = long(s.name, '600 13px Inter, sans-serif'), b = long(s.line, '500 11px Inter, sans-serif'); const lines = Math.ceil(a / 182) + Math.ceil(b / 182); sizes.set(key, { w: Math.min(182, Math.max(a, b)), h: 16 * Math.ceil(a / 182) + 14 * Math.ceil(b / 182), lines }); }
     return sizes.get(key);
   };
-  const off = (px) => (px > 0 ? 12 + px : 0); // (what the screen's edge would cut off it)
+  const off = (px) => (px > 0 ? 12 + px : 0); // (what the screen's edge would cut off it, or the page covers)
   const cut = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   function sidesFor(rows) {
-    const W = box.clientWidth, H = box.clientHeight, left = pad.left + 6, right = W - pad.right - 6, points = rows.map((r) => spot(r.at)), names = [];
-    const half = PIN + 1.5, pins_ = points.map((p) => [p.x - half, p.y - half, p.x + half, p.y + half]), me = here && spot(here), up = (aim?.zoom ?? map.getZoom()) < FAR_OUT ? 44 : 0, mine = me && [me.x - 25, me.y - up - 25, me.x + 25, me.y - up + 25];
+    const { W, H, tilt, eye, midY } = lens(), left = pad.left + 6, right = W - pad.right - 6, high = pad.top - 6, low = H - pad.bottom + 6, points = rows.map((r) => spot(r.at)), names = [];
+    // (on a tilted map the nearer pins and names are drawn larger, the farther ones smaller: MapLibre goes half as far as the streets)
+    const grown = points.map((p) => 0.5 + 0.5 * Math.max(0.2, 1 + ((p.y - midY) * Math.tan(tilt)) / eye));
+    // (shops this close together are one circle with a number, without names: they take no room for theirs)
+    const level = Math.floor(aim?.zoom ?? map.getZoom()), world = rows.map((r) => maplibregl.MercatorCoordinate.fromLngLat(r.at)), within = level <= GROUP.to ? GROUP.radius / (512 * 2 ** level) : -1;
+    const grouped = (i) => world.some((p, j) => j !== i && Math.hypot(p.x - world[i].x, p.y - world[i].y) <= within);
+    const pins_ = points.map((p, i) => { const half = (PIN + 1.5) * grown[i]; return [p.x - half, p.y - half, p.x + half, p.y + half]; }), me = here && spot(here), up = (aim?.zoom ?? map.getZoom()) < FAR_OUT ? 44 : 0, mine = me && [me.x - 25, me.y - up - 25, me.x + 25, me.y - up + 25];
     return rows.map((r, i) => {
       const { x, y } = points[i], first = x > (left + right) / 2 ? 'right' : 'left';
-      if (x < left - 40 || x > right + 40 || y < -40 || y > H + 40) return first;
-      const { w, h } = size(r), beside = PIN + 5.5, over = PIN + 6.5; // (from the pin's middle to its name, as in mapStyle.js)
+      if (x < left - 40 || x > right + 40 || y < -40 || y > H + 40 || grouped(i)) return first;
+      const k = grown[i], w = size(r).w * k, h = size(r).h * k, beside = (PIN + 5.5) * k, over = (PIN + 6.5) * k; // (from the pin's middle to its name, as in mapStyle.js)
       const at = { left: [x + beside, y - h / 2, x + beside + w, y + h / 2], right: [x - beside - w, y - h / 2, x - beside, y + h / 2], top: [x - w / 2, y + over, x + w / 2, y + over + h], bottom: [x - w / 2, y - over - h, x + w / 2, y - over] };
-      const cost = (b) => (mine && cut(b, mine) ? 200 : 0) + off(Math.max(left - b[0], b[2] - right)) + pins_.reduce((n, p, j) => n + (j !== i && cut(b, p) ? 40 : 0), 0) + names.reduce((n, p) => n + (cut(b, p) ? 50 : 0), 0);
+      const cost = (b) => (mine && cut(b, mine) ? 200 : 0) + off(Math.max(left - b[0], b[2] - right, high - b[1], b[3] - low)) + buttons.reduce((n, p) => n + (cut(b, p) ? 60 : 0), 0) + pins_.reduce((n, p, j) => n + (j !== i && cut(b, p) ? 40 : 0), 0) + names.reduce((n, p) => n + (cut(b, p) ? 50 : 0), 0);
       const best = [first, first === 'left' ? 'right' : 'left', 'top', 'bottom'].map((side, n) => ({ side, cost: cost(at[side]) + n })).sort((a, b) => a.cost - b.cost)[0];
-      if (best.cost < 40) names.push(at[best.side]);
+      if (best.cost >= 40) return 'none';
+      names.push(at[best.side]);
       return best.side;
     });
   }
@@ -95,7 +104,7 @@ export function createHomeMap(host, { you = null, heading = null, country = null
   const spotOf = (s) => spots.get(s.id) || s.at;
   const features = () => {
     const rows = list.filter((s) => s.at && s.id !== chosen?.id).map((s) => ({ id: s.id, name: s.name, line: s.line, type: s.type, pin: pinName(s), at: spotOf(s) })), side = sidesFor(rows);
-    return { type: 'FeatureCollection', features: rows.map((r, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: r.at }, properties: { id: r.id, name: r.name, line: r.line, type: r.type, pin: r.pin, rank: i, side: side[i] } })) };
+    return { type: 'FeatureCollection', features: rows.map((r, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: r.at }, properties: { id: r.id, name: r.name, line: r.line, type: r.type, pin: r.pin, rank: i, side: side[i], wide: size(r).lines > 2 ? 14 : 40 } })) };
   };
   let sides = '';
   function draw() {
@@ -180,9 +189,9 @@ export function createHomeMap(host, { you = null, heading = null, country = null
     /** The chosen shop: a bigger pin, and the view comes to it. */
     choose(shop, { move = true } = {}) { chosen = shop; const at = shop?.at && spotOf(shop); if (at && move) go({ center: at, zoom: Math.max(map.getZoom(), 16.6), pitch: PITCH, bearing: map.getBearing() }, { padding: { ...pad }, duration: 750 }); else draw(); },
     /** What the page covers from now on; the next move takes it into account. */
-    cover(next) { Object.assign(pad, next); },
+    cover(next) { take(next); },
     setPadding(next, duration = 320) {
-      Object.assign(pad, next);
+      take(next);
       if (framed) handle[framed.alone ? 'show' : 'fit'](framed.places, duration, framed.closest); // (all of them stay in view)
       else if (duration) ease({ padding: { ...pad }, duration }); else map.setPadding({ ...pad });
     },

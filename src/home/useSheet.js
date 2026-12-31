@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 // Explore's page as a sheet over the map: three heights, moved by hand or by its buttons. At the top it is
 // an ordinary page again (no transform), so everything on it scrolls and sticks as it always has.
-export const RING = 54; // the big search bar with its coloured ring, px (also in home.css)
+export const RING = 41; // the search bar with its coloured ring, px: Explore's own size (pages/Explore.jsx)
 
 /**
  * page: the sheet's element. at: 'mini' | 'half' | 'full'. foot(): the height of the app's bottom bar.
@@ -15,7 +15,7 @@ export function useSheet({ page, at, onAt, foot, hands, onFollow, instant, still
     const H = window.innerHeight, el = page.current, pad = el ? parseFloat(getComputedStyle(el).getPropertyValue('padding-top')) || 0 : 0, base = foot();
     const mini = H - base - 12 - RING - pad;
     // halfway: half the screen for the map, less on a short one so that the way into the game still shows whole
-    return { full: 0, half: Math.min(mini, Math.round(Math.max(H * 0.4, Math.min(H * 0.5, H - base - 322))) + 14 - pad), mini };
+    return { full: 0, half: Math.min(mini, Math.round(Math.max(H * 0.4, Math.min(H * 0.5, H - base - 286))) + 14 - pad), mini };
   };
   const put = useRef(null);
   put.current = (name, moving) => {

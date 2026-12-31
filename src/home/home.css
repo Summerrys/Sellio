@@ -27,7 +27,7 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 .hm-page{position:relative;z-index:35;min-height:100vh;min-height:100dvh;padding-top:var(--pad);pointer-events:none;transition:transform .36s cubic-bezier(.2,.86,.26,1)}
 .hm-page>*{pointer-events:auto}
 .hm:not(.at-full) .hm-page{touch-action:pan-x;will-change:transform}
-.hm-back{position:absolute;inset:calc(var(--pad) - 14px) 0 0;pointer-events:none!important;background:linear-gradient(to bottom,rgba(250,247,253,0) 0,rgba(250,247,253,.5) 26px,rgba(250,247,253,.9) 52px,#faf7fd 74px,#f5f4f9 300px,#f3f4f7 500px)}
+.hm-back{position:absolute;inset:calc(var(--pad) - 14px) 0 0;pointer-events:none!important;background:linear-gradient(to bottom,rgba(250,247,253,0) 0,rgba(250,247,253,.5) 22px,rgba(250,247,253,.9) 44px,#faf7fd 62px,#f5f4f9 300px,#f3f4f7 500px)}
 .hm-explore>.relative>div[aria-hidden]:first-child{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 46px,transparent 100%)!important;mask-image:linear-gradient(to bottom,transparent 0,#000 46px,transparent 100%)!important}
 .hm.at-full .hm-explore>.relative>div[aria-hidden]:first-child{-webkit-mask-image:linear-gradient(to bottom,#000 0,transparent 100%)!important;mask-image:linear-gradient(to bottom,#000 0,transparent 100%)!important}
 .hm-head{position:sticky;top:var(--pad);z-index:30;transition:box-shadow .2s}
@@ -35,13 +35,10 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 .hm-page.dragging .hm-head-bg,.hm-page.dragging .hm-ride,.hm-page.dragging .hm-grab{transition:none}
 .hm-head.stuck{box-shadow:0 1px 0 rgba(15,23,42,.07)}
 .hm-head.searching{top:0;padding-top:env(safe-area-inset-top,0px);margin-top:calc(-1*var(--pad))}
-.hm-ring{height:calc(54px - 3px);transition:height .25s}
-.hm.at-full .hm-ring{height:38px}
+.hm:not(.at-full) .hm-head a[href="/explore/cart"]{position:relative;min-width:40px;min-height:40px;margin:0;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(23,19,39,.1),0 4px 14px rgba(23,19,39,.13)}
+.hm:not(.at-full) .hm-head a[href="/explore/cart"]::after{content:"";position:absolute;inset:-3px}
+.hm-ring{height:38px} /* (Explore's own search bar, the same size wherever the sheet is: Alvin, 31 Dec 2026) */
 .hm:not(.at-full) .hm-head [data-testid="explore-search-ring"]{box-shadow:0 2px 4px rgba(23,19,39,.08),0 8px 26px rgba(76,29,149,.2)!important}
-.hm:not(.at-full) .hm-head [data-testid="explore-search-ring"] input{font-size:16px;padding-left:20px}
-.hm:not(.at-full) .hm-head [data-testid="explore-search-button"]{height:40px;width:58px;margin-right:5px}
-.hm:not(.at-full) .hm-head [data-testid="explore-search-hint"]{left:20px;font-size:16px}
-.hm:not(.at-full) .hm-head [data-testid="explore-search-hint"]>span{line-height:51px}
 .hm:not(.at-full) .hm-explore>a.fixed{display:none}
 .hm.at-full.is-map .hm-head:not(.searching)~*{animation:none}
 @keyframes hm-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -81,7 +78,7 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 .hm.is-game:not(.at-full) .hm-head [data-testid="explore-search-ring"],.hm.is-game:not(.at-full) .hm-head .hm-to-map{pointer-events:auto}
 .hm.is-game:not(.at-full) .hm-head [data-testid="explore-scan"]{display:none}
 .hm.panel:not(.at-full) .hm-page,.hm.has-shop:not(.at-full) .hm-page{opacity:0;visibility:hidden;transition:opacity .18s,visibility 0s .18s}
-.hm-to-map{flex:none;height:54px;padding:0 17px 0 14px;border:0;border-radius:99px;background:#fff;color:var(--ink);display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:700;box-shadow:0 2px 4px rgba(23,19,39,.08),0 8px 26px rgba(76,29,149,.2);cursor:pointer}
+.hm-to-map{flex:none;height:41px;padding:0 15px 0 12px;border:0;border-radius:99px;background:#fff;color:var(--ink);display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:700;box-shadow:0 2px 4px rgba(23,19,39,.08),0 8px 26px rgba(76,29,149,.2);cursor:pointer}
 .hm-to-map svg{color:#7c3aed}
 .hm-to-map:active{transform:scale(.96)}
 .pw.in-app{animation:hm-in .34s ease-out both}
@@ -91,15 +88,14 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 /* the shortcuts (HomeFront.jsx) */
 .hf{padding-top:11px}
 .hf-row{display:grid;grid-template-columns:repeat(5,1fr);max-width:560px;margin:0 auto}
-.hf-kind,.hf-tool{min-width:0;display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:#3b3450;white-space:nowrap;letter-spacing:-.012em;font-size:12px;font-weight:500;line-height:1.2;text-align:center;cursor:pointer;text-decoration:none}
-.hf-kind i{position:relative;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,var(--a),var(--b));box-shadow:inset 0 1.5px 1px rgba(255,255,255,.45),0 4px 12px color-mix(in srgb,var(--b) 30%,transparent);transition:transform .18s}
-.hf-kind i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--b);opacity:0;transform:scale(.9);transition:opacity .18s,transform .18s}
-.hf-kind[aria-selected="true"] i::after{opacity:1;transform:none}
-.hf-kind[aria-selected="true"] span{font-weight:700;color:var(--ink)}
+.hf-kind,.hf-tool{min-width:0;display:grid;justify-items:center;align-content:start;gap:3px;padding:0;border:0;background:none;color:#3b3450;white-space:nowrap;letter-spacing:-.012em;font-size:12px;font-weight:500;line-height:1.25;text-align:center;cursor:pointer;text-decoration:none}
+.hf-kind i,.hf-tool i{position:relative;display:grid;place-items:center;font-style:normal;transition:transform .18s}
+.hf-kind i{width:50px;height:40px;border-radius:15px;transition:transform .18s,background-color .18s}
+.hf-kind[aria-selected="true"] i{background-color:rgba(139,61,240,.13)}
+.hf-kind[aria-selected="true"] span{font-weight:700;color:#7022d6}
 .hf-kind:active i,.hf-tool:active i{transform:scale(.92)}
-.hf-row.tools{margin-top:13px}
-.hf-tool{gap:5px}
-.hf-tool i{position:relative;width:40px;height:28px;display:grid;place-items:center;color:var(--ink);font-style:normal;transition:transform .18s}
+.hf-row.tools{margin-top:9px}
+.hf-tool i{width:42px;height:31px}
 .hf-tool span{white-space:nowrap}
 .hf-row.tools.four{grid-template-columns:repeat(4,1fr)}
 .hf-row.long span{white-space:normal;line-height:1.15;text-wrap:balance;overflow-wrap:anywhere;padding:0 2px} /* (Malay and Indonesian words are longer) */
@@ -180,9 +176,9 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 .hm.aside.at-full .hm-page{animation:hm-rise .26s ease-out both}
 .hm-panel{position:fixed;z-index:36;left:16px;top:calc(var(--pad) + 16px);bottom:16px;width:392px;display:flex;flex-direction:column;border-radius:24px;background:rgba(251,250,254,.97);box-shadow:0 2px 6px rgba(23,19,39,.07),0 18px 50px rgba(23,19,39,.18);overflow:hidden}
 .hm-panel-find{display:flex;gap:8px;padding:14px 14px 4px}
-.hm-find{flex:1;min-width:0;height:50px;display:flex;align-items:center;gap:8px;padding:0 5px 0 19px;border:1.5px solid transparent;border-radius:99px;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;color:#94a3b8;font-size:15.5px;text-align:left;cursor:text}
+.hm-find{flex:1;min-width:0;height:41px;display:flex;align-items:center;gap:8px;padding:0 5px 0 19px;border:1.5px solid transparent;border-radius:99px;background:linear-gradient(#fff,#fff) padding-box,var(--g) border-box;color:#94a3b8;font-size:15px;text-align:left;cursor:text}
 .hm-find span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-find i{flex:none;width:56px;height:38px;border-radius:99px;display:grid;place-items:center;background:var(--g);color:#fff}
+.hm-find i{flex:none;width:52px;height:30px;border-radius:99px;display:grid;place-items:center;background:var(--g);color:#fff}
 .hm-panel-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 20px;scrollbar-width:thin}
 .hf-near.tall .hf-cards{display:grid;gap:8px;margin:0;padding:0;overflow:visible}
 .hf-near.tall .hf-card{width:auto;display:flex;align-items:center;gap:12px;padding:8px;box-shadow:0 1px 2px rgba(23,19,39,.04)}
@@ -194,7 +190,7 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 .hf-near.tall .hf-words .hf-shop{display:block;overflow:hidden;text-overflow:ellipsis}
 .hm.aside.is-game .hm-panel{top:auto;width:380px;background:none;box-shadow:none;overflow:visible}
 .hm.aside.is-game .hm-panel-find{padding:0}
-.hm.aside.is-game .hm-find,.hm.aside.is-game .hm-to-map{height:54px;box-shadow:0 2px 4px rgba(23,19,39,.08),0 8px 26px rgba(76,29,149,.24)}
+.hm.aside.is-game .hm-find,.hm.aside.is-game .hm-to-map{box-shadow:0 2px 4px rgba(23,19,39,.08),0 8px 26px rgba(76,29,149,.24)}
 .hm.aside.panel.is-game .hm-panel{opacity:0;visibility:hidden}
 .hm.aside>.hm-ride{position:fixed;z-index:1;inset:auto 0 0 420px;height:120px;opacity:1}
 .hm.aside>.hm-ride .hm-ctl{right:16px;bottom:34px}
@@ -205,10 +201,9 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 @media (max-height:460px) and (min-width:640px){
   .hm{--edge:calc(env(safe-area-inset-top,0px) + 8px)}
   .hm-panel{left:calc(env(safe-area-inset-left,0px) + 10px);top:var(--edge);bottom:calc(var(--bar) + 8px);width:348px;border-radius:20px}
-  .hm-panel-find{padding:9px 10px 0}.hm-find{height:44px;font-size:15px}.hm-find i{height:34px;width:48px}.hm-panel-list{padding:11px 10px 14px}
-  .hm-panel .hf-later{display:none}.hm-panel .hf-kind,.hm-panel .hf-tool{font-size:11px;letter-spacing:-.03em}.hm-panel .hf-kind i{width:46px;height:46px}
+  .hm-panel-find{padding:9px 10px 0}.hm-panel-list{padding:11px 10px 14px}
+  .hm-panel .hf-later{display:none}.hm-panel .hf-kind,.hm-panel .hf-tool{font-size:11px;letter-spacing:-.03em}
   .hm.aside.is-game .hm-panel{left:50%;width:340px;margin-left:-170px;bottom:calc(var(--bar) + 8px)}
-  .hm.aside.is-game .hm-find,.hm.aside.is-game .hm-to-map{height:44px}
   .hm.aside .hm-play{width:54px;height:54px;top:var(--edge)}
   .hm.aside>.hm-ride{inset:auto 0 var(--bar) 370px}
   .hm.aside .hm-shop{right:72px;bottom:calc(var(--bar) + 8px);width:340px;padding:12px 14px}.hm.aside .hm-shop-items,.hm.aside .hm-shop-go svg{display:none}
@@ -218,5 +213,6 @@ html.hm-free body{overflow:visible!important} /* (the game locks the page; Explo
 @media (min-width:900px){.hm:not(.aside) .hf-near .hf-cards{max-width:none}}
 @media (max-width:379px){.hm-shop-go svg{display:none}}
 @media (max-height:700px){.hf-spot small{display:none}} /* (as high as the game's card, for which half the screen is measured) */
-@media (max-width:374px){.hf-later{display:none}.hf-kind i{width:46px;height:46px}.hf-tool,.hf-kind{font-size:11.5px}}
+@media (max-width:374px){.hf-later{display:none}.hf-tool,.hf-kind{font-size:11.5px}}
+@media (max-width:339px){.hf-tool,.hf-kind{font-size:10.5px;letter-spacing:-.03em}}
 @media (prefers-reduced-motion:reduce){.hm *,.hm-page,.pw.in-app{animation-duration:.01ms!important;transition-duration:.01ms!important}}

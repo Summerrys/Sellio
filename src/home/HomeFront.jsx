@@ -1,27 +1,38 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Gift, Heart, House, LayoutGrid, MapPin, Play, ScanLine, ShoppingBag, ShoppingCart, Store, Utensils } from 'lucide-react';
+import { ChevronRight, MapPin, Play } from 'lucide-react';
 import { CartBadge } from '@/components/explore/CartButton';
 import { ItemImage, formatPrice, listingUrl } from '@/components/explore/shared';
 import { useCartCount } from '@/lib/shopCart';
 import { useAppText } from '@/lib/appText';
+import all from './pictures/icons/all.svg';
+import food from './pictures/icons/food.svg';
+import goods from './pictures/icons/goods.svg';
+import homes from './pictures/icons/homes.svg';
+import merchants from './pictures/icons/merchants.svg';
+import likes from './pictures/icons/likes.svg';
+import cartful from './pictures/icons/cart.svg';
+import purchases from './pictures/icons/purchases.svg';
+import scan from './pictures/icons/scan.svg';
+import gift from './pictures/icons/gift.svg';
 
-// What Home shows under its search bar, over the map: Explore's five categories as big round buttons (they
-// also choose the pins), the shortcuts from Me, the way into the game, and what is for sale close by.
-const KIND = {
-  all: { icon: LayoutGrid, from: '#4f8df8', to: '#8b3df0' }, food: { icon: Utensils, from: '#ff8a65', to: '#ee4438' }, goods: { icon: ShoppingBag, from: '#38bdf8', to: '#2563eb' },
-  home: { icon: House, from: '#b56cf8', to: '#7e22ce' }, merchants: { icon: Store, from: '#fbab43', to: '#ea580c' },
-};
+// What Home shows under its search bar, over the map: Explore's five categories (they also choose the pins), the
+// shortcuts from Me, the way into the game, and what is for sale close by. The two rows are small filled pictures in
+// colour, one grid (Alvin, 31 Dec 2026: "make it look like how Meituan uses their icons"); they are Sellio's own.
+const KIND = { all, food, goods, home: homes, merchants };
+const Picture = ({ src, size }) => <img src={src} alt="" width={size} height={size} draggable="false" />;
+
+// (a long label breaks after its slash, not inside a word: “Makanan/” “minuman”)
+const whole = (label) => label.split('/').map((part, i) => (i ? <React.Fragment key={i}>/<wbr />{part}</React.Fragment> : part));
 
 export function KindRow({ kind, kinds, onKind }) {
   const { t, language } = useAppText('explore');
   return (
     <div className={`hf-row${/ms|id/.test(language) ? ' long' : ''}`} role="tablist" aria-label={t('Filter listings')}>
       {kinds.map(({ key, label }) => {
-        const { icon: Icon, from, to } = KIND[key] || KIND.all, on = kind === key;
         return (
-          <button key={key} type="button" role="tab" aria-selected={on} className="hf-kind" onClick={() => onKind(key)} style={{ '--a': from, '--b': to }}>
-            <i><Icon size={25} strokeWidth={2.1} aria-hidden="true" /></i><span>{t(label)}</span>
+          <button key={key} type="button" role="tab" aria-selected={kind === key} className="hf-kind" onClick={() => onKind(key)}>
+            <i><Picture src={KIND[key] || all} size={34} /></i><span>{whole(t(label))}</span>
           </button>
         );
       })}
@@ -32,14 +43,14 @@ export function KindRow({ kind, kinds, onKind }) {
 export function ToolRow({ onScan }) {
   const { t, language } = useAppText('explore');
   const cart = useCartCount();
-  const tool = (Icon, label) => <><i><Icon size={23} strokeWidth={1.9} aria-hidden="true" />{Icon === ShoppingCart && <CartBadge count={cart} look="round" />}</i><span>{label}</span></>;
+  const tool = (picture, label) => <><i><Picture src={picture} size={29} />{picture === cartful && <CartBadge count={cart} look="round" />}</i><span>{label}</span></>;
   return (
     <nav className={`hf-row tools${onScan ? '' : ' four'}${/ms|id/.test(language) ? ' long' : ''}`} aria-label={t('Shortcuts')}>
-      <Link className="hf-tool" to="/explore/likes">{tool(Heart, t('Likes'))}</Link>
-      <Link className="hf-tool" to="/explore/cart">{tool(ShoppingCart, t('Cart'))}</Link>
-      <Link className="hf-tool" to="/explore/purchases">{tool(ShoppingBag, t('Purchases'))}</Link>
-      {onScan && <button type="button" className="hf-tool" onClick={onScan} data-testid="home-scan">{tool(ScanLine, t('Scan'))}</button>}
-      <Link className="hf-tool" to="/refer">{tool(Gift, t('Refer & earn'))}</Link>
+      <Link className="hf-tool" to="/explore/likes">{tool(likes, t('Likes'))}</Link>
+      <Link className="hf-tool" to="/explore/cart">{tool(cartful, t('Cart'))}</Link>
+      <Link className="hf-tool" to="/explore/purchases">{tool(purchases, t('Purchases'))}</Link>
+      {onScan && <button type="button" className="hf-tool" onClick={onScan} data-testid="home-scan">{tool(scan, t('Scan'))}</button>}
+      <Link className="hf-tool" to="/refer">{tool(gift, t('Refer & earn'))}</Link>
     </nav>
   );
 }

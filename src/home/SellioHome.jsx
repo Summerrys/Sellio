@@ -93,9 +93,13 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
   const pins = useMemo(() => places.filter((s) => s.at && (!shown.country || s.country === shown.country) && (shown.found ? shown.found.includes(s.id) : shown.kind === 'all' || s.kinds.includes(shown.kind))).map((s) => ({ id: s.id, name: s.name, type: s.type, icon: s.icon, logo: s.logo, at: s.at, line: [s.what, s.away].filter(Boolean).join(' · ') })), [places, shown]);
   const room = useCallback(() => {
     const { at: a, aside: side } = now.current, H = window.innerHeight, wide = window.innerWidth >= 768 ? 48 : 0;
-    if (side) return { top: wide + 10, bottom: cardHeight.current ? 20 : 10, left: (panelBox.current?.offsetWidth || 0) + 24, right: 10 };
+    const box = (name, down = 0) => { const r = root.current?.querySelector(name)?.getBoundingClientRect(); return r?.width ? [[r.left - 5, r.top + down - 3, r.right + 5, r.bottom + down + 3]] : []; };
+    if (side) return { top: wide + 10, bottom: cardHeight.current ? 20 : 10, left: (panelBox.current?.offsetWidth || 0) + 24, right: 10, keep: ['.hm-panel', '.hm-play', '.hm-ctl', '.hm-credit'].flatMap((name) => box(name)) };
     const head = parseFloat(getComputedStyle(page.current).paddingTop) || 48, under = window.innerWidth >= 768 ? 0 : foot(), low = (cardHeight.current ? foot() + cardHeight.current : H - (spots.current()[a === 'full' ? 'half' : a] + head) + 16) - under;
-    return { top: head + 6, bottom: Math.max(0, Math.min(low + (cardHeight.current || a === 'mini' ? 0 : now.current.lift), H * 0.72)), left: 0, right: 0 };
+    // (the sheet's edge, or the card's; what rides on it, where the sheet will have taken it: .hm-ride)
+    const top = spots.current()[a === 'full' ? 'half' : a] + head, edge = cardHeight.current ? H - foot() - cardHeight.current - 4 : top - 16;
+    const down = top - 130 - (root.current?.querySelector('.hm-ride')?.getBoundingClientRect().top || 0), rides = cardHeight.current ? [] : ['.hm-ctl', '.hm-credit', '.hm-far', '.hm-ask'];
+    return { top: head + 6, bottom: Math.max(0, Math.min(low + (cardHeight.current || a === 'mini' ? 0 : now.current.lift), H * 0.72)), left: 0, right: 0, keep: [[0, 0, window.innerWidth, head - 4], [0, edge, window.innerWidth, H], ...box('.hm-play'), ...rides.flatMap((name) => box(name, down))] };
   }, [foot, spots]);
   const settled = useRef(false), lookingUntil = useRef(0), byHand = useRef(false); // (byHand: this view is their own doing)
   const up = useRef(onUp); up.current = onUp;
@@ -159,11 +163,11 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
   // (the shops came in after the map: it looks again, once, unless a hand is on it already)
   const touched = useRef(!!was), counted = useRef(false);
   useEffect(() => { if (mapUp && !counted.current && (known || (!you && places.length > 0))) { counted.current = true; if (!touched.current && now.current.at === 'half' && !now.current.shopId) look(1200); } }, [mapUp, known, places.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  // (the sheet moved: the view keeps to what is free, once it has stopped moving itself)
+  // (the sheet moved: the view keeps to what is free, once it has stopped moving itself; the page may be gone by then)
   const waiting = useRef(0);
   const refit = useCallback(() => {
     clearTimeout(waiting.current);
-    waiting.current = setTimeout(() => { if (lookingUntil.current > performance.now()) refit(); else if (now.current.at !== 'full') map.current?.setPadding(room()); }, Math.max(0, lookingUntil.current - performance.now()));
+    waiting.current = setTimeout(() => { if (!page.current) return; if (lookingUntil.current > performance.now()) refit(); else if (now.current.at !== 'full') map.current?.setPadding(room()); }, Math.max(0, lookingUntil.current - performance.now()));
   }, [room]);
   useEffect(() => { if (at === 'mini') touched.current = true; if (mapUp && at !== 'full') refit(); return () => clearTimeout(waiting.current); }, [at, aside, mapUp, refit]);
   // (its card is measured before this runs, so the map goes to the middle of what the card leaves free, and nothing
@@ -250,7 +254,7 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
   const [side, setSide] = useState(null); // (the panel at the left has Explore's categories too)
   const frontAside = useCallback(({ kind, onKind, kinds }) => <Lift value={{ kind, onKind, kinds }} onValue={setSide} />, []);
   const home = {
-    top, api: explore, kept: was?.explore || null, place: elsewhere ? null : you?.place || null, cover, beside: playing && cover && !aside ? toGame : cover ? null : undefined,
+    top, api: explore, kept: was?.explore || null, place: elsewhere ? null : you?.place || null, cover, beside: !cover || (!playing && !aside) ? undefined : playing && !aside ? toGame : null, // (its cart, wherever the sheet is, so that the bar keeps its size)
     front: aside ? frontAside : front, away, onOpenSearch: openSearch, onSearchEnd: endSearch, onView: setShown, onMap: toMap,
     placeholder: playing && cover ? t('Search Sellio') : null,
     onCountry: (key) => { if (key === 'auto' && canLocate) onLocate?.(); if (cover) setShopId(null); },

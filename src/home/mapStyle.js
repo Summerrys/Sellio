@@ -12,6 +12,8 @@ export const TINT = { merchant: ['#fb923c', '#ea580c'], home: ['#a855f7', '#7e22
 export const PIN = 19, PIN_ON = 26; // px, from a shop's pin's middle to its edge: as it stands, and when it is chosen
 // From so far out, the shops near the person would lie under their face: it stands over them, and a dot marks the spot.
 export const FAR_OUT = 13.4;
+// Shops less than this many px apart (at the whole zoom level below) are one circle with their number, up to this level.
+export const GROUP = { radius: 42, to: 15 };
 const INK = { merchant: '#b4430a', home: '#6b21a8' };
 const LAND = '#f1f0f5', SEA = '#9bd8f5', GREEN = '#b9e7a2';
 const FONT = { text: ['Inter Medium', 'Inter'], bold: ['Inter SemiBold', 'Inter'], heavy: ['Inter Bold', 'Inter'] };
@@ -63,7 +65,7 @@ export function homeStyle({ tiles = TILES, language = 'en' } = {}) {
     sources: {
       streets: { type: 'vector', ...(typeof tiles === 'string' ? { url: tiles } : tiles) },
       trees: { type: 'geojson', data: EMPTY, tolerance: 0, maxzoom: 15 },
-      shops: { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: 42, clusterMaxZoom: 15 },
+      shops: { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: GROUP.radius, clusterMaxZoom: GROUP.to },
       chosen: { type: 'geojson', data: EMPTY },
       here: { type: 'geojson', data: EMPTY },
     },
@@ -109,9 +111,9 @@ export function homeStyle({ tiles = TILES, language = 'en' } = {}) {
       { id: 'stations', type: 'symbol', source: 'streets', 'source-layer': 'poi', minzoom: 11.6, filter: ['all', point, is('class', 'railway'), not('subclass', 'tram_stop'), ['has', 'name'], not('name', ...NOT_OPEN)], layout: { 'icon-image': stationIcon, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.6, 0.66, 15, 1], 'text-field': ['step', ['zoom'], '', 13.2, stationName(language)], 'text-font': FONT.bold, 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 0.85], 'text-optional': true, 'symbol-sort-key': 20 }, paint: { 'text-color': '#3f3657', ...HALO } },
 
       // (names lie under the pins: the pins are placed first, so no name runs under another shop's pin)
-      { id: 'shop-names', type: 'symbol', source: 'shops', filter: ['!', ['has', 'point_count']], layout: {
+      { id: 'shop-names', type: 'symbol', source: 'shops', filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'side'], 'none']], layout: {
         'symbol-sort-key': ['get', 'rank'], 'text-field': ['format', ['get', 'name'], { 'text-font': ['literal', FONT.bold] }, '\n', {}, ['get', 'line'], { 'font-scale': 0.84, 'text-font': ['literal', FONT.text] }],
-        'text-font': FONT.bold, 'text-size': 13, 'text-line-height': 1.22, 'text-max-width': 14, 'text-padding': 1,
+        'text-font': FONT.bold, 'text-size': 13, 'text-line-height': 1.22, 'text-max-width': ['get', 'wide'], 'text-padding': 1, // (14 em, or no limit where both lines are shorter)
         // (side: where HomeMap.js found room for it, as far from the pin as it says there)
         'text-anchor': ['get', 'side'], 'text-justify': ['match', ['get', 'side'], ['left', 'right'], ['get', 'side'], 'center'],
         'text-offset': ['match', ['get', 'side'], 'right', ['literal', [-(PIN + 5.5) / 13, 0]], 'top', ['literal', [0, (PIN + 6.5) / 13]], 'bottom', ['literal', [0, -(PIN + 6.5) / 13]], ['literal', [(PIN + 5.5) / 13, 0]]] },

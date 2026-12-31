@@ -53,7 +53,7 @@ export async function setUp(app, deps) {
   // itself and the real tiles, with only the database a stand-in (verification/map-live.browser.mjs). places: the shops on
   // the map, as explore_places gives them, in place of the made-up ones; photos(address): their pictures, { body,
   // contentType } (it may take its time), or nothing when one can't be had; logo: the person's own shop's. answers: the database's, by name, in place of the made-up ones. real: this build, with the real tiles and pictures.
-  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false, places = null, photos = null, logo = null, real = false, answers = null }) {
+  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, added = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false, places = null, photos = null, logo = null, real = false, answers = null }) {
     const signedIn = !!who;
     const game = createStandIn({ signedIn, latency: 40, ...world });
     const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'someone@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
@@ -147,8 +147,10 @@ export async function setUp(app, deps) {
       const answer = leftToPages(url.pathname) ? await distFile(url.pathname) : await worker.fetch(new Request(url.href, { method: request.method(), headers: request.headers() }), env, { waitUntil() {} });
       return route.fulfill({ status: answer.status, headers: Object.fromEntries(answer.headers), body: Buffer.from(await answer.arrayBuffer()) });
     });
-    await context.addInitScript(({ signedIn: yes, session: s, row: r, storage: kept, webgl: gl, splash: up, live: real }) => {
+    await context.addInitScript(({ signedIn: yes, session: s, row: r, storage: kept, webgl: gl, splash: up, live: real, added: onHome }) => {
       if (window.top !== window) return; // (Google's map in Settings)
+      // (as Sellio on the home screen, where the search bar has its scan button, as in the app)
+      if (onHome) Object.defineProperty(navigator, 'standalone', { value: true });
       if (yes) {
         localStorage.setItem('sb-gzktuteedbtnaxfdylyu-auth-token', JSON.stringify(s));
         document.cookie = `app_session=${encodeURIComponent(JSON.stringify({ id: r.id, email: r.email, full_name: r.full_name, role: r.role, tenant_id: r.tenant_id, onboarding_completed: true }))}; path=/`;
@@ -169,7 +171,7 @@ export async function setUp(app, deps) {
       window.__seen = new Set();
       const note = () => { for (const [name, sel] of [['explore', '[data-testid="explore-header"]'], ['game', '.pw'], ['heroes', '.pw-sheet.hero.open'], ['loader', '.pw-loading'], ['map', '[data-testid="map-home"]']]) if (document.querySelector(sel)) window.__seen.add(name); };
       new MutationObserver(note).observe(document, { childList: true, subtree: true });
-    }, { signedIn, session, row, storage, webgl, splash, live });
+    }, { signedIn, session, row, storage, webgl, splash, live, added });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message} ${(e.stack || '').split('\n').slice(0, 4).join(' | ')}`));

@@ -9,6 +9,7 @@
 //   - someone travelling far from every shop (Alvin's own screenshots, 31 Dec 2026: from 2,713 km away their face was
 //     under the header and the pin under the search bar): the map opens on the shops, and what it was fitted to stays in
 //     view when the sheet moves.
+//   - a name shows only where nothing covers it, and the labels of the rows fit, on the narrowest phone too.
 // Run: node verification/map-pins.browser.mjs /tmp/sellio-verification [folder for pictures]
 //
 // SHOPS looks instead of checking, for GitHub's machine, as this workspace can't reach the real streets: Actions → Map
@@ -27,6 +28,8 @@ const real = globalThis.fetch, { browser, device } = await setUp(process.cwd(), 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 const check = (ok, name, detail) => { if (ok) passed += 1; else failed += 1; console.log(`  ${ok ? 'PASS' : 'FAIL'} ${name}${ok || detail === undefined ? '' : `  -> ${JSON.stringify(detail).slice(0, 500)}`}`); };
+// The shops' names on the map, and those under something the page has over it.
+const names = (d) => d.page.evaluate(() => { const m = window.__sellioHome.current.map.map, all = {}, over = ['.hm-ctl', '.hm-credit', '.hm-grab', '.hm-play', '[data-testid="explore-search-ring"]'].map((x) => [x, document.querySelector(x).getBoundingClientRect()]); for (const f of m.queryRenderedFeatures({ layers: ['shop-names'] })) all[f.properties.name] = f.properties; const under = over.flatMap(([x, b]) => m.queryRenderedFeatures([[b.left, b.top], [b.right, b.bottom]], { layers: ['shop-names'] }).map((f) => `${f.properties.name} ${x} ${JSON.stringify([b.left, b.top, b.right, b.bottom].map(Math.round))} ${JSON.stringify(m.project(f.geometry.coordinates))} ${f.properties.side}`)); return { all: Object.keys(all), under, wide: Object.values(all).map((p) => p.wide) }; });
 async function open(options) {
   const d = await device({ view: PHONE, storage: { ...WHO_KEPT, 'sellio-world-coached': '1' }, world: { hero: 'kai' }, at: HERE, ...options }), { page } = d;
   d.until = (fn, arg, timeout = 45000) => page.waitForFunction(fn, arg, { timeout, polling: 60 }).then(() => true, () => false);
@@ -53,7 +56,7 @@ if (process.env.SHOPS) {
   });
   const places = [...now.filter((p) => !asked.some((q) => q.id === p.id)), ...asked]; console.log(`  On the map now: ${now.map((p) => p.slug).join(', ')}${asked.length ? `. As if there: ${asked.map((p) => p.slug).join(', ')}` : ''}`);
   const answers = Object.fromEntries(['explore_feed', 'explore_search', 'explore_near', 'explore_kinds', 'explore_merchants', 'explore_shops', 'explore_similar'].map((name) => [name, (args) => ask(name, args)]));
-  const d = await open({ places, answers, real: true, view: { ...PHONE, viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 }, at: process.env.AT ? process.env.AT.split(',').map(Number) : HERE });
+  const d = await open({ places, answers, real: true, added: true, view: { ...PHONE, viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 }, at: process.env.AT ? process.env.AT.split(',').map(Number) : HERE });
   check(d.up, 'the map is up'); await d.page.addStyleTag({ content: '[data-install-banner]{display:none!important}' });
   await d.still(); await sleep(5000); await d.shot('pins-half');
   const sheet = async (at) => { await d.page.evaluate((x) => window.__sellioHome.current.setAt(x), at); await sleep(1500); await d.still(); await sleep(2500); };
@@ -109,12 +112,14 @@ const at = (x, y) => ({ lng: HERE[0] + x, lat: HERE[1] + y }), named = (rgb) => 
 }
 {
   console.log('Far from every shop');
-  const spots = [[103.78117, 1.43611], [103.7825, 1.4375], [103.83006, 1.42655], [103.78837, 1.311]], places = spots.map(([lng, lat], n) => shop(n, { lng, lat, logo_url: PHOTO(['green', 'blue', 'red', 'teal'][n]) })), DALI = [100.2676, 25.6065], photos = async (url) => drawn(url.split('/').pop().split('.')[0]);
+  const spots = [[103.78117, 1.43611], [103.7825, 1.4375], [103.83006, 1.42655], [103.78837, 1.311]], places = spots.map(([lng, lat], n) => shop(n, { lng, lat, exact: n === 0, logo_url: PHOTO(['green', 'blue', 'red', 'teal'][n]) })), DALI = [100.2676, 25.6065], photos = async (url) => drawn(url.split('/').pop().split('.')[0]);
   // (what is free: under the header's row, over the search bar, inside the screen)
   const free = (d, at) => d.page.evaluate((all) => { const m = window.__sellioHome.current.map.map, top = document.querySelector('[data-testid="explore-location"]').getBoundingClientRect().bottom, under = document.querySelector('[data-testid="explore-search-ring"]').getBoundingClientRect().top; return all.map((one) => m.project(one)).map((p) => (p.x > 20 && p.x < innerWidth - 20 && p.y - 20 > top && p.y + 20 < under ? 'in' : `${Math.round(p.x)},${Math.round(p.y)} (${Math.round(top)}-${Math.round(under)})`)); }, at);
   const whole = async (d, at) => { const v = await free(d, at); return { ok: v.every((x) => x === 'in'), v }; }, sheet = async (d, at) => { await d.page.evaluate((x) => window.__sellioHome.current.setAt(x), at); await sleep(1300); await d.still(); };
   const d = await open({ places, photos, at: DALI }); check(d.up, 'the map is up'); await d.still(); await sleep(1600); await d.shot('pins-abroad');
   let v = await whole(d, spots); check(v.ok, 'from 2,700 km away it opens on the shops, all of them in view', v.v);
+  // (its name goes where nothing covers it: not under the map's buttons, which stand beside the southernmost shop)
+  const seen = await names(d); check(['Shop 2', 'Shop 3'].every((s) => seen.all.includes(s)) && !seen.under.length && seen.wide.every((w) => w === 40), 'the two that stand alone have their names, not under the map’s buttons, its makers or the search bar, and each line whole', seen);
   check(await d.page.locator('.hf-near h2').innerText() === 'In Singapore' && await d.page.locator('.hm-far').count() === 0, 'what is for sale there, under its country', await d.page.locator('.hf-near h2').innerText());
   await sheet(d, 'mini'); v = await whole(d, spots); check(v.ok, 'with the sheet down too', v.v); await d.shot('pins-abroad-mini'); await sheet(d, 'half'); v = await whole(d, spots); check(v.ok, 'and up again', v.v);
   await d.page.tap('button[aria-label="Where I am"]'); await sleep(1600); await d.still(); v = await whole(d, [DALI]); const zoom = await d.page.evaluate(() => window.__sellioHome.current.map.map.getZoom()); check(v.ok && zoom > 15, '"Where I am" goes to their own streets', [v.v, zoom]);
@@ -123,6 +128,13 @@ const at = (x, y) => ({ lng: HERE[0] + x, lat: HERE[1] + y }), named = (rgb) => 
   const NOT_FAR = [103.95, 1.35], o = await open({ places, photos, at: NOT_FAR }); await o.still(); await sleep(1600); await o.shot('pins-way-off');
   check(/Nearest shop: (about )?1\d km/.test(await o.page.locator('.hm-far').innerText()), 'a way off: how far the nearest is', await o.page.locator('.hm-far').innerText()); v = await whole(o, [NOT_FAR, spots[2]]); check(v.ok, 'them and the nearest in view', v.v);
   await sheet(o, 'mini'); await o.page.evaluate(() => window.__sellioHome.current.look(300)); await sleep(900); await sheet(o, 'half'); v = await whole(o, [NOT_FAR, spots[2]]); check(v.ok, 'still, after it was fitted with the sheet down and the sheet came up', v.v); check(o.errors.length === 0, 'without an error', o.errors.slice(0, 4)); await o.close();
+}
+{
+  console.log('The narrowest phone, among many shops');
+  const d = await open({ view: { ...PHONE, viewport: { width: 320, height: 568 } } }); check(d.up, 'the map is up');
+  for (const at of ['half', 'mini']) { await d.page.evaluate((x) => window.__sellioHome.current.setAt(x), at); await sleep(1300); await d.still(); const seen = await names(d); check((at === 'half' || seen.all.length > 1) && !seen.under.length, `names only where nothing covers them (${at === 'half' ? 'half a page' : 'the search bar alone'})`, seen); await d.shot(`pins-narrow-${at}`); }
+  const labels = await d.page.evaluate(() => { window.__sellioHome.current.setAt('half'); return [...document.querySelectorAll('.hf-row')].map((row) => [...row.querySelectorAll('span')].filter((s) => s.textContent && !s.closest('i')).map((s) => { const r = document.createRange(); r.selectNodeContents(s); const b = r.getBoundingClientRect(); return [b.left, b.right]; })); });
+  check(labels.length === 2 && labels.every((row) => row.length === 5 && row.every(([l, r], i) => l >= 2 && r <= 318 && (!i || l - row[i - 1][1] >= 2))), 'no label of the categories and shortcuts runs into the next', labels); check(d.errors.length === 0, 'without an error', d.errors.slice(0, 4)); await d.close();
 }
 await browser.close();
 console.log(`${passed} passed, ${failed} failed`);
