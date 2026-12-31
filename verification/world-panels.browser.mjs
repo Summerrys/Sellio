@@ -28,8 +28,10 @@ const section = async (name, run) => {
   if (only && !only.test(name)) return;
   console.log(name);
   try { await run(); } catch (e) { check(false, `${name}: ran to its end`, e.message.split('\n')[0]); }
-  for (const d of all.splice(0)) { check(d.errors.length === 0, 'nothing went wrong on the page', d.errors.slice(0, 3)); await d.close(); }
+  while (all.length) await end(all[0]);
 };
+// (one done with is closed at once: every game left open is drawn on, which a small test machine has no room for)
+async function end(d) { all.splice(all.indexOf(d), 1); check(d.errors.length === 0, 'nothing went wrong on the page', d.errors.slice(0, 3)); await d.close(); }
 async function show(page, name) { // (in the log, as map-live.browser.mjs does)
   if (!LIVE) return;
   const data = (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
@@ -44,13 +46,16 @@ async function playing(at, { view = PHONE, ...options } = {}) {
   await page.waitForFunction(() => !!document.querySelector('.pw-hud, .pw-sheet.hero.open') && !document.querySelector('.pw-loading'), null, { timeout: 90000 });
   await sleep(2500);
   d.tap = async (selector, n = 0) => { await page.locator(selector).nth(n).evaluate((el) => el.click()); await sleep(900); };
-  d.shut = () => d.tap('.pw-sheet.open [data-close]');
+  d.shut = async () => { await d.tap('.pw-sheet.open [data-close]'); await page.waitForFunction(() => !document.querySelector('.pw-sheet.open'), null, { timeout: 20000 }); };
+  // the big button, once the hero is where they should be and it says so
+  d.main = async (says) => { await page.waitForFunction((words) => new RegExp(words).test(document.querySelector('.pw-main')?.innerText || ''), says, { timeout: 45000 }); await d.tap('.pw-main'); };
+  d.go = async (x, y, heading) => { await page.evaluate((p) => window.__world.placePlayer(...p), [x, y, heading]); };
   d.text = (selector) => page.locator(selector).first().innerText().catch(() => '');
   d.shot = (name) => (shots ? page.screenshot({ path: path.join(shots, `${name}.png`) }) : null);
   d.show = (name) => show(page, name);
   // the open panel, measured once what it shows has come in
   d.panel = async (name) => {
-    await sleep(500);
+    await page.waitForFunction(() => !!document.querySelector('.pw-sheet.open'), null, { timeout: 20000 }).catch(() => { /* said below */ }); await sleep(500);
     const m = await page.evaluate(() => {
       const el = document.querySelector('.pw-sheet.open'); if (!el) return null;
       const bar = document.querySelector('nav[data-tour="bottom-nav"]').getBoundingClientRect(), box = el.getBoundingClientRect(), list = el.querySelector('.pw-scroll');
@@ -72,15 +77,15 @@ const SHORT = { ...PHONE, viewport: { width: 360, height: 640 } };
 for (const [size, view] of [['a tall phone', PHONE], ['a short phone', SHORT]]) {
   await section(`Panels, ${size}`, async () => {
     const mine = await playing([80.5, -55.2, -2.2], { view });
-    await mine.tap('.pw-main'); await mine.panel(`my stall, ${size}`);
+    await mine.main('My stall'); await mine.panel(`my stall, ${size}`);
     await mine.tap('.pw-sheet.open .pw-actions .pw-ghost'); await sleep(900); await mine.panel(`style, ${size}`);
     await mine.tap('.pw-sheet.open .pw-item', 1); await mine.panel(`style trying, ${size}`); await mine.shut();
     await mine.tap('.pw-coins'); await mine.panel(`today, ${size}`); await mine.shut();
     await mine.tap('.pw-acts .pw-round', 1); await mine.panel(`help, ${size}`); await mine.shut();
-    await mine.tap('.pw-mini'); await mine.panel(`hop, ${size}`);
-    const cafe = await playing([-58.9, -73.8, Math.PI], { view }); await cafe.tap('.pw-main'); await cafe.panel(`cafe, ${size}`); await cafe.shut();
-    await cafe.page.evaluate(() => window.__world.placePlayer(-53.1, -86.2, 0)); await sleep(900); await cafe.tap('.pw-main'); await cafe.panel(`lease, ${size}`); await cafe.shut();
-    await cafe.page.evaluate(() => window.__world.placePlayer(86.8, -78, Math.PI / 2)); await sleep(900); await cafe.tap('.pw-main'); await cafe.panel(`free lot, ${size}`);
+    await mine.tap('.pw-mini'); await mine.panel(`hop, ${size}`); await end(mine);
+    const cafe = await playing([-58.9, -73.8, Math.PI], { view }); await cafe.main('^Visit'); await cafe.panel(`cafe, ${size}`); await cafe.shut();
+    await cafe.page.evaluate(() => window.__world.walkToLease('fnb', 3)); await cafe.page.waitForFunction(() => /lease/i.test(document.querySelector('.pw-sheet.open')?.innerText || ''), null, { timeout: 60000 }); await cafe.panel(`lease, ${size}`); await cafe.shut();
+    await cafe.go(86.8, -78, Math.PI / 2); await cafe.main('Free'); await cafe.panel(`free lot, ${size}`); await end(cafe);
     const fresh = await playing([84, -40, 0], { view, world: { hero: null } }); await fresh.panel(`heroes, ${size}`);
   });
 }
