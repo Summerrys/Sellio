@@ -656,7 +656,8 @@ try {
   const settingsBundle = path.join(temporary, 'settings-with-app-refresh.mjs');
   await build({
     stdin: {
-      contents: "import React from 'react'; import Settings from './src/pages/TenantSettings.jsx'; import AppRefreshProvider from './src/components/ui-custom/AppRefreshProvider.jsx'; export default function Fixture(){return React.createElement(AppRefreshProvider,null,React.createElement(Settings));}",
+      // (Settings reads its address: ?set=place opens "Where do you sell from?")
+      contents: "import React from 'react'; import { MemoryRouter } from 'react-router-dom'; import Settings from './src/pages/TenantSettings.jsx'; import AppRefreshProvider from './src/components/ui-custom/AppRefreshProvider.jsx'; export default function Fixture(){return React.createElement(MemoryRouter,null,React.createElement(AppRefreshProvider,null,React.createElement(Settings)));}",
       resolveDir: app, sourcefile: 'settings-refresh-fixture.jsx', loader: 'jsx',
     },
     outfile: settingsBundle, bundle: true, packages: 'external', format: 'esm', platform: 'node',

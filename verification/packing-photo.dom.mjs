@@ -284,7 +284,7 @@ try {
     const body = view.container;
     assert.equal(text(byTestId(body, 'packing-number')), 'ORD-000035', 'the order number, large');
     assert.equal(text(byTestId(body, 'packing-instruction')), 'Write ORD-000035 on the parcel or a note, and keep it in the photo.');
-    assert.match(text(byTestId(body, 'packing-stamp')), /^ORD-000035 · Ann Bakes · \d{1,2} [A-Z][a-z]{2} 2026, \d{1,2}:\d\d (am|pm)$/, 'where the stamp goes, shown on the picture');
+    assert.match(text(byTestId(body, 'packing-stamp')), /^ORD-000035 · Ann Bakes · \d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d\d (am|pm)$/, 'where the stamp goes, shown on the picture');
     assert.equal(byTestId(body, 'packing-sheet').getAttribute('aria-label'), 'Packing photo for order #ORD-000035');
     assert.ok(!byTestId(body, 'packing-use'), 'no Use photo before one is taken');
     assert.ok(!body.querySelector('input[type="file"]'), 'Sellio’s camera only: no photo from the gallery');
