@@ -102,6 +102,79 @@ export function availableMethods(selling) {
   return out.length ? out : ['collection'];
 }
 
+// ── A listing's own ways and delivery charge (Alvin, 1 Jan 2027) ────────────────────
+// Every listing starts as its shop sells (Settings → Selling) and can have its own:
+//   products.deal_methods    the ways it's offered ('collection', 'delivery'); null: as the shop.
+//                            It only narrows what the shop offers.
+//   products.delivery_charge its own delivery charge, for each one bought and never free; null:
+//                            the shop's usual charge.
+// The database refuses and prices an order by the same rules (place_shop_order).
+export const WAYS = ['collection', 'delivery'];
+
+// The ways the shop offers now.
+export const shopWays = (selling) => WAYS.filter((way) => !!selling?.[way]?.enabled);
+
+// The ways one listing is offered.
+export function itemWays(item, selling) {
+  const ways = shopWays(selling);
+  return Array.isArray(item?.deal_methods) ? ways.filter((way) => item.deal_methods.includes(way)) : ways;
+}
+
+export const sameWays = (a, b) => a.length === b.length && a.every((way) => b.includes(way));
+
+// The listing's own delivery charge, or null (the shop's usual one).
+export function ownCharge(item) {
+  const charge = Number(item?.delivery_charge);
+  return item?.delivery_charge != null && charge > 0 ? charge : null;
+}
+
+// The most a delivery charge can be, as save_shop_selling has it: S$500, RM500, Rp5.000.000.
+export const maxDeliveryCharge = (currency) => 500 * (currency === 'IDR' ? 10000 : 1);
+
+// An order goes one way, so it can go only the ways all its items are offered.
+// lines: [{ item, name, quantity, amount }], where item is the listing as the shop has it now (one
+// it no longer has is left to the database, which says so).
+//   ways   what the buyer can choose from
+//   why    null when that's all the shop offers; else who narrows it:
+//          { kind: 'off', items }                 these can't be ordered now (their way is turned off)
+//          { kind: 'split', collect, deliver }    nothing in common: one of each
+//          { kind: 'collection' | 'delivery', items, others }   the whole order goes this way because
+//                                                 of `items`; `others`: whether anything else is in it
+export function orderWays(lines, selling) {
+  const offered = availableMethods(selling);
+  const items = (lines || []).filter((line) => line.item).map((line) => ({ ...line, ways: itemWays(line.item, selling) }));
+  const off = items.filter((line) => !line.ways.length);
+  if (off.length) return { ways: [], why: { kind: 'off', items: off } };
+  const ways = offered.filter((way) => items.every((line) => line.ways.includes(way)));
+  if (!ways.length) {
+    return { ways, why: { kind: 'split', collect: items.find((line) => !line.ways.includes('delivery')), deliver: items.find((line) => !line.ways.includes('collection')) } };
+  }
+  const missing = offered.find((way) => !ways.includes(way));
+  if (!missing) return { ways, why: null };
+  const narrow = items.filter((line) => !line.ways.includes(missing));
+  return { ways, why: { kind: ways[0], items: narrow, others: items.some((line) => line.ways.includes(missing)) } };
+}
+
+// What delivering the order costs: the shop's usual charge once for the items on it (their total is
+// what counts for free delivery), plus each other item's own charge, times how many.
+//   fee      all of it
+//   usual    the usual charge's part, or null when every item has its own
+//   own      [{ id, name, charge, quantity }]
+export function orderDelivery(lines, selling) {
+  let usualTotal = null;
+  const own = [];
+  for (const { item, name, quantity, amount } of lines || []) {
+    const charge = ownCharge(item);
+    if (charge === null) { usualTotal = (usualTotal || 0) + Number(amount || 0); continue; }
+    const known = own.find((o) => o.id === item.id);
+    if (known) known.quantity += quantity;
+    else own.push({ id: item.id, name, charge, quantity });
+  }
+  const usual = usualTotal === null ? null : deliveryChargeFor(selling, Math.round(usualTotal * 100) / 100);
+  const fee = own.reduce((sum, o) => sum + o.charge * o.quantity, usual || 0);
+  return { fee: Math.round(fee * 100) / 100, usual, own };
+}
+
 // ── Settings form defaults ─────────────────────────────────────────────────────────
 export function emptySellingForm() {
   return {
@@ -223,6 +296,16 @@ const SHOP_TEXT = {
     qrDelivered: 'Delivered',
     qrVerifiedScan: 'Verified by QR scan',
     qrVerifiedCode: 'Verified with your code',
+    allCollect: '{item} is collection only, so this whole order is too. Want the rest delivered? Order it separately.',
+    allCollectSome: 'Some of these are collection only, so this whole order is too. Want the rest delivered? Order it separately.',
+    allDeliver: '{item} is delivery only, so this whole order is too. Want to collect the rest? Order it separately.',
+    allDeliverSome: 'Some of these are delivery only, so this whole order is too. Want to collect the rest? Order it separately.',
+    noOneWay: '{item} is collection only and {other} is delivery only, so they can’t go in one order. Take one out and order it separately.',
+    cantOrder: '{item} can’t be ordered right now. Chat with the seller.',
+    onlyCollect: '{item} can only be collected.',
+    onlyDeliver: '{item} is delivery only.',
+    otherItems: 'Other items',
+    freeFrom: 'free from {amount}',
   },
   zh: {
     howToGet: '您想如何取得订单？',
@@ -274,6 +357,16 @@ const SHOP_TEXT = {
     qrDelivered: '已送达',
     qrVerifiedScan: '已扫码确认',
     qrVerifiedCode: '已用您的号码确认',
+    allCollect: '{item}只能自取，所以整个订单都要自取。想让其他商品送货？请分开下单。',
+    allCollectSome: '部分商品只能自取，所以整个订单都要自取。想让其他商品送货？请分开下单。',
+    allDeliver: '{item}只能送货，所以整个订单都要送货。想自取其他商品？请分开下单。',
+    allDeliverSome: '部分商品只能送货，所以整个订单都要送货。想自取其他商品？请分开下单。',
+    noOneWay: '{item}只能自取，{other}只能送货，不能放在同一个订单里。请拿掉其中一件，分开下单。',
+    cantOrder: '{item}目前无法下单，请和卖家聊聊。',
+    onlyCollect: '{item}只能自取。',
+    onlyDeliver: '{item}只能送货。',
+    otherItems: '其他商品',
+    freeFrom: '满 {amount} 免运费',
   },
   ms: {
     howToGet: 'Bagaimana anda mahu terima pesanan anda?',
@@ -325,6 +418,16 @@ const SHOP_TEXT = {
     qrDelivered: 'Telah dihantar',
     qrVerifiedScan: 'Disahkan dengan imbasan QR',
     qrVerifiedCode: 'Disahkan dengan kod anda',
+    allCollect: '{item} hanya boleh diambil sendiri, jadi seluruh pesanan ini juga begitu. Mahu yang lain dihantar? Pesan secara berasingan.',
+    allCollectSome: 'Sebahagian item ini hanya boleh diambil sendiri, jadi seluruh pesanan ini juga begitu. Mahu yang lain dihantar? Pesan secara berasingan.',
+    allDeliver: '{item} hanya melalui penghantaran, jadi seluruh pesanan ini juga begitu. Mahu ambil yang lain sendiri? Pesan secara berasingan.',
+    allDeliverSome: 'Sebahagian item ini hanya melalui penghantaran, jadi seluruh pesanan ini juga begitu. Mahu ambil yang lain sendiri? Pesan secara berasingan.',
+    noOneWay: '{item} hanya boleh diambil sendiri dan {other} hanya melalui penghantaran, jadi kedua-duanya tidak boleh dalam satu pesanan. Keluarkan satu dan pesan secara berasingan.',
+    cantOrder: '{item} tidak boleh dipesan sekarang. Sembang dengan penjual.',
+    onlyCollect: '{item} hanya boleh diambil sendiri.',
+    onlyDeliver: '{item} hanya melalui penghantaran.',
+    otherItems: 'Item lain',
+    freeFrom: 'percuma dari {amount}',
   },
   id: {
     howToGet: 'Bagaimana Anda ingin menerima pesanan?',
@@ -376,11 +479,33 @@ const SHOP_TEXT = {
     qrDelivered: 'Sudah diantar',
     qrVerifiedScan: 'Dikonfirmasi lewat pindai QR',
     qrVerifiedCode: 'Dikonfirmasi dengan kode Anda',
+    allCollect: '{item} hanya bisa diambil sendiri, jadi seluruh pesanan ini juga. Mau yang lain dikirim? Pesan secara terpisah.',
+    allCollectSome: 'Sebagian item ini hanya bisa diambil sendiri, jadi seluruh pesanan ini juga. Mau yang lain dikirim? Pesan secara terpisah.',
+    allDeliver: '{item} hanya bisa dikirim, jadi seluruh pesanan ini juga. Mau ambil yang lain sendiri? Pesan secara terpisah.',
+    allDeliverSome: 'Sebagian item ini hanya bisa dikirim, jadi seluruh pesanan ini juga. Mau ambil yang lain sendiri? Pesan secara terpisah.',
+    noOneWay: '{item} hanya bisa diambil sendiri dan {other} hanya bisa dikirim, jadi keduanya tidak bisa dalam satu pesanan. Keluarkan salah satu dan pesan secara terpisah.',
+    cantOrder: '{item} sedang tidak bisa dipesan. Chat dengan penjual.',
+    onlyCollect: '{item} hanya bisa diambil sendiri.',
+    onlyDeliver: '{item} hanya bisa dikirim.',
+    otherItems: 'Item lain',
+    freeFrom: 'gratis mulai {amount}',
   },
 };
 
 export function shopT(lang, key) {
   return (SHOP_TEXT[lang] && SHOP_TEXT[lang][key]) || SHOP_TEXT.en[key] || key;
+}
+
+// place_shop_order's refusal of an item that isn't offered the way the buyer chose (hint
+// item_method_unavailable, detail {product_id, name, offers}): the seller changed the listing while
+// the buyer was choosing. In the page's language, like outOfStockReason.
+export function itemWayReason(error, lang) {
+  let detail = null;
+  try { detail = typeof error?.details === 'string' ? JSON.parse(error.details) : error?.details || null; } catch { detail = null; }
+  const name = String(detail?.name || '').trim();
+  if (!name) return null;
+  const key = detail.offers === 'collection' ? 'onlyCollect' : detail.offers === 'delivery' ? 'onlyDeliver' : 'cantOrder';
+  return shopT(lang, key).replace('{item}', () => name);
 }
 
 // Status words the buyer sees.

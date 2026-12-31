@@ -46,6 +46,7 @@ Stripe, Google, WhatsApp, SKU, Logo and QR stay as they are.
 | dine in, takeaway | Makan di Sini, Bungkus |
 | collection (the buyer collects), self-collect | Ambil sendiri |
 | delivery, delivery charge, free delivery | penghantaran, caj penghantaran, penghantaran percuma |
+| collection only, delivery only (a listing) | ambil sendiri sahaja, penghantaran sahaja |
 | pre-order | pra-pesanan |
 | checkout, at checkout | Pembayaran, semasa pembayaran |
 | cart | troli |

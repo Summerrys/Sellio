@@ -777,7 +777,11 @@ const signup = {
   "Your Place": "您的位置",
   "Your place on the map": "您在地图上的位置",
   "Shoppers near you find you on Sellio’s map.": "附近的买家会在 Sellio 地图上找到您。",
-  "Soon, shoppers will find the shops near them on a map.": "买家很快就能在地图上找到附近的店铺。"
+  "Soon, shoppers will find the shops near them on a map.": "买家很快就能在地图上找到附近的店铺。",
+  "1 listing is collection only. Buyers can’t order it while self-collection is off.": "有 1 件商品只能自取。自取关闭时，买家无法订购它。",
+  "{count} listings are collection only. Buyers can’t order them while self-collection is off.": "有 {count} 件商品只能自取。自取关闭时，买家无法订购这些商品。",
+  "1 listing is delivery only. Buyers can’t order it while delivery is off.": "有 1 件商品只能送货。送货关闭时，买家无法订购它。",
+  "{count} listings are delivery only. Buyers can’t order them while delivery is off.": "有 {count} 件商品只能送货。送货关闭时，买家无法订购这些商品。"
 };
 const Dashboard = "概览";
 const Categories = "分类";
@@ -3298,7 +3302,31 @@ const shop = {
   "On the map by area only. Move it to your exact spot.": "目前在地图上只显示大致区域。请移到您的确切位置。",
   "Shoppers will soon see the shops near them on a map. Set your place now and yours is there from the first day.": "买家很快就能在地图上看到附近的店铺。现在就设置您的位置，地图开放第一天就有您的店铺。",
   "Your place is saved": "您的位置已保存",
-  "Your place is set: {area}": "您的位置已设置：{area}"
+  "Your place is set: {area}": "您的位置已设置：{area}",
+  "Collection & delivery": "自取和送货",
+  "How do buyers get it? *": "买家如何取得这件商品？ *",
+  "Starts from Settings › Selling. Changing it here is for this listing only.": "默认与 设置 › 销售 相同。在这里更改，只影响这件商品。",
+  "Buyers can only collect this one. Your other listings stay the same.": "买家只能自取这件商品。您的其他商品不变。",
+  "This one is delivery only. Your other listings stay the same.": "这件商品只能送货。您的其他商品不变。",
+  "Your shop only offers self-collection. To deliver too, turn on delivery in Settings › Selling.": "您的店铺只提供自取。如果也要送货，请在 设置 › 销售 中开启送货。",
+  "Your shop only offers delivery. For self-collection too, turn it on in Settings › Selling.": "您的店铺只提供送货。如果也要让买家自取，请在 设置 › 销售 中开启自取。",
+  "Buyers can’t order this one now: the way you chose for it is turned off in Settings › Selling.": "买家现在无法订购这件商品：您为它选择的方式已在 设置 › 销售 中关闭。",
+  "Couldn’t load your selling settings, so this part stays as it is.": "无法加载您的销售设置，所以这部分保持不变。",
+  "Delivery charge": "运费",
+  "My usual charge": "我平常的运费",
+  "{fee}, free from {amount}": "{fee}，满 {amount} 免运费",
+  "At {price}, buyers get free delivery on this one.": "价格为 {price}，买家购买这件商品可免运费。",
+  "A charge for this listing": "单独设定这件商品的运费",
+  "For big or heavy items. Charged for each one, and never free.": "适合大件或较重的商品。按件收取，不免运费。",
+  "Delivery charge for this listing": "这件商品的运费",
+  "Choose at least one way": "请至少选择一种方式",
+  "Enter the delivery charge": "请输入运费",
+  "The delivery charge can be at most {amount}": "运费最多为 {amount}",
+  "Self-collection and delivery here are for all your listings. To change them for just one, edit that listing.": "这里的自取和送货适用于您的所有商品。只想更改其中一件？请编辑那件商品。",
+  "1 listing is collection only. Buyers can’t order it while self-collection is off.": "有 1 件商品只能自取。自取关闭时，买家无法订购它。",
+  "{count} listings are collection only. Buyers can’t order them while self-collection is off.": "有 {count} 件商品只能自取。自取关闭时，买家无法订购这些商品。",
+  "1 listing is delivery only. Buyers can’t order it while delivery is off.": "有 1 件商品只能送货。送货关闭时，买家无法订购它。",
+  "{count} listings are delivery only. Buyers can’t order them while delivery is off.": "有 {count} 件商品只能送货。送货关闭时，买家无法订购这些商品。"
 };
 const All = "全部";
 const Goods = "商品";
@@ -4326,7 +4354,9 @@ const explore = {
   "Shown by area only. The seller tells you where to collect.": "仅显示大致区域。自取地点由卖家告知。",
   "Location is turned off on this phone. Turn it on, then try again.": "这部手机的定位已关闭。请先开启，然后重试。",
   "Your shop on Sellio’s map": "您的店铺在 Sellio 地图上的位置",
-  "About this map": "关于此地图"
+  "About this map": "关于此地图",
+  "Collection only": "仅限自取",
+  "Delivery only": "仅限送货"
 };
 const GROUPS = { signup, shop, explore };
 export {

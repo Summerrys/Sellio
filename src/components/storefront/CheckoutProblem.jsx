@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { TriangleAlert, WifiOff } from 'lucide-react';
 import { ownMessage } from '@/lib/plainError';
 import { isNetworkError } from '@/lib/network';
@@ -53,12 +53,16 @@ const BUTTON = { width: '100%', minHeight: 46, borderRadius: 12, fontSize: 15, f
 
 // The box at the top of the checkout. online: the phone's connection now (shown when the
 // problem happened offline: waiting, or back and ready to send).
+// A home seller's checkout is longer than a phone's screen, with Place order at its foot, so each
+// new problem is brought into view.
 export function CheckoutProblem({ problem, t, lang, shop, online }) {
+  const card = useRef(null);
+  useEffect(() => { if (problem) card.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }, [problem]);
   if (!problem) return null;
   const { title, text } = problemWords(problem, { t, lang, shop });
   const Icon = problem.kind === 'offline' ? WifiOff : TriangleAlert;
   return (
-    <div role="alert" data-testid="checkout-problem" data-kind={problem.kind}
+    <div ref={card} role="alert" data-testid="checkout-problem" data-kind={problem.kind}
       style={{ border: '1px solid #fecdd3', background: '#fff1f2', borderRadius: 14, padding: 12, display: 'flex', gap: 10, color: '#9f1239', marginBottom: 14 }}>
       <Icon size={20} strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
       <div style={{ minWidth: 0 }}>

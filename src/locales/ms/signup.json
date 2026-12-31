@@ -722,5 +722,9 @@
   "Your Place": "Lokasi Anda",
   "Your place on the map": "Lokasi anda pada peta",
   "Shoppers near you find you on Sellio’s map.": "Pembeli berdekatan menemui anda pada peta Sellio.",
-  "Soon, shoppers will find the shops near them on a map.": "Tidak lama lagi, pembeli dapat mencari kedai berdekatan pada peta."
+  "Soon, shoppers will find the shops near them on a map.": "Tidak lama lagi, pembeli dapat mencari kedai berdekatan pada peta.",
+  "1 listing is collection only. Buyers can’t order it while self-collection is off.": "1 produk hanya boleh diambil sendiri. Pembeli tidak boleh memesannya semasa ambil sendiri dimatikan.",
+  "{count} listings are collection only. Buyers can’t order them while self-collection is off.": "{count} produk hanya boleh diambil sendiri. Pembeli tidak boleh memesannya semasa ambil sendiri dimatikan.",
+  "1 listing is delivery only. Buyers can’t order it while delivery is off.": "1 produk hanya melalui penghantaran. Pembeli tidak boleh memesannya semasa penghantaran dimatikan.",
+  "{count} listings are delivery only. Buyers can’t order them while delivery is off.": "{count} produk hanya melalui penghantaran. Pembeli tidak boleh memesannya semasa penghantaran dimatikan."
 }

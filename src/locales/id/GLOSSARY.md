@@ -40,6 +40,7 @@ QRIS, PayNow, DuitNow, Stripe, Google and WhatsApp stay as they are. Rupiah is w
 | delivery | pengiriman (dikirim) |
 | delivery charge | ongkos kirim |
 | free delivery | gratis ongkir |
+| collection only, delivery only (a listing) | hanya ambil sendiri, hanya pengiriman |
 | pre-order | pre-order |
 | payment, pay, paid, unpaid | pembayaran, bayar, lunas, belum lunas |
 | cash, card | tunai, kartu |

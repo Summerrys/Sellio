@@ -86,10 +86,13 @@ function shopKind(shop) {
 function dealOptions(selling, currency, t) {
   if (!selling) return [];
   const out = [];
-  if (selling.collection?.enabled) {
-    out.push({ icon: MapPin, title: t('Collection'), detail: selling.collection.area || t('Arrange with the seller') });
+  // `selling` is this item's own (explore_item): how its shop sells, unless the item differs.
+  const collects = !!selling.collection?.enabled;
+  const delivers = !!selling.delivery?.enabled;
+  if (collects) {
+    out.push({ icon: MapPin, title: delivers ? t('Collection') : t('Collection only'), detail: selling.collection.area || t('Arrange with the seller') });
   }
-  if (selling.delivery?.enabled) {
+  if (delivers) {
     const fee = Number(selling.delivery.fee) || 0;
     const extra = selling.delivery.fee_mode === 'extra';
     const freeAbove = extra && Number(selling.delivery.free_above) > 0 ? formatPrice(selling.delivery.free_above, currency) : null;
@@ -100,7 +103,7 @@ function dealOptions(selling, currency, t) {
     } else {
       detail = freeAbove ? t('Delivery included · free above {amount}', { amount: freeAbove }) : t('Delivery included');
     }
-    out.push({ icon: Truck, title: t('Delivery'), detail });
+    out.push({ icon: Truck, title: collects ? t('Delivery') : t('Delivery only'), detail });
   }
   if (selling.preorder?.enabled) {
     const days = Number(selling.preorder.min_days) || 1;

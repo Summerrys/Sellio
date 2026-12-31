@@ -722,5 +722,9 @@
   "Your Place": "您的位置",
   "Your place on the map": "您在地图上的位置",
   "Shoppers near you find you on Sellio’s map.": "附近的买家会在 Sellio 地图上找到您。",
-  "Soon, shoppers will find the shops near them on a map.": "买家很快就能在地图上找到附近的店铺。"
+  "Soon, shoppers will find the shops near them on a map.": "买家很快就能在地图上找到附近的店铺。",
+  "1 listing is collection only. Buyers can’t order it while self-collection is off.": "有 1 件商品只能自取。自取关闭时，买家无法订购它。",
+  "{count} listings are collection only. Buyers can’t order them while self-collection is off.": "有 {count} 件商品只能自取。自取关闭时，买家无法订购这些商品。",
+  "1 listing is delivery only. Buyers can’t order it while delivery is off.": "有 1 件商品只能送货。送货关闭时，买家无法订购它。",
+  "{count} listings are delivery only. Buyers can’t order them while delivery is off.": "有 {count} 件商品只能送货。送货关闭时，买家无法订购这些商品。"
 }

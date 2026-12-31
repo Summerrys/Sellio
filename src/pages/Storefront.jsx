@@ -20,7 +20,7 @@ import { handOverBackStep, useBackToClose } from '@/lib/useBackToClose';
 import { likeErrorMessage, needsSignIn, setListingLike, toggleKnownLike, useLikesFor } from '@/lib/likes';
 import { toast } from 'sonner';
 import { ShopCheckout, ShopHandoverCard, ShopOrderDetails, ShopOrderHistory } from '@/components/shop/ShopStorefront';
-import { shopMethod, shopT } from '@/lib/shopSelling';
+import { itemWayReason, shopMethod, shopT } from '@/lib/shopSelling';
 import OrderTracker from '@/components/storefront/OrderTracker';
 import OrderPlacedCheck from '@/components/storefront/OrderPlacedCheck';
 import { isNativeApp } from '@/lib/nativeApp';
@@ -604,6 +604,11 @@ function StorefrontInner() {
   // whichever way it's added (the item's screen, a card's +, the cart's +, the assistant).
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const stockItem = (productId, fallback = null) => productById.get(productId) || fallback;
+  // A home seller's checkout: the cart's items as the shop lists them now, for each one's own ways
+  // and delivery charge (lib/shopSelling.js, orderWays and orderDelivery).
+  const checkoutLines = useMemo(() => cart.map((line) => ({
+    item: productById.get(line.product_id) || null, name: String(line.name || '').trim(), quantity: line.quantity, amount: line.price * line.quantity,
+  })), [cart, productById]);
   // The cart line's most, for the cart's + (the item's other lines count too).
   const lineMost = (line) => lineRoom(cart, stockItem(line.product_id), line.key);
 
@@ -913,6 +918,14 @@ function StorefrontInner() {
         // stock is fetched again, so the cart's + and the item's count follow).
         setCheckoutProblem({ kind: 'rejected', reason: outOfStockReason(error, t), offline: false });
         catalogRefresh.current?.();
+      } else if (error?.hint === 'item_method_unavailable' || error?.hint === 'method_unavailable') {
+        // The seller changed how an item (collection only now, say) or the whole shop is sold while
+        // the buyer chose: it says so, and both are fetched again, so the checkout offers what's left.
+        const reason = itemWayReason(error, lang);
+        setCheckoutProblem(reason ? { kind: 'rejected', reason, offline: false } : { ...checkoutProblemFor(error), offline: isOffline() });
+        catalogRefresh.current?.();
+        getSupabase().then((supabase) => supabase.rpc('get_shop_selling', { p_tenant_id: tenant.id }))
+          .then(({ data }) => { if (data) setShopSelling(data); }).catch(() => {});
       } else {
         // Anything else stays on the checkout: whether the order reached the shop, and
         // what to do (place_order's own reasons, e.g. "An item in your cart is no longer
@@ -1278,6 +1291,7 @@ function StorefrontInner() {
               <ShopCheckout
                 selling={shopSelling}
                 cartTotal={cartTotal}
+                lines={checkoutLines}
                 currency={currency}
                 primaryColor={primaryColor}
                 lang={lang}
@@ -1288,6 +1302,8 @@ function StorefrontInner() {
                   : ['offline', 'failed', 'storage', 'unconfirmed'].includes(checkoutProblem?.kind) ? t('tryAgain') : t('placeOrder')}
                 placingText={t('placingOrder')}
                 onSubmit={checkoutProblem?.kind === 'earlier' ? sendThisOrderInstead : handleSubmitOrder}
+                changeText={t('changeMyOrder')}
+                onChangeOrder={() => { setShowCheckout(false); setShowCart(true); }}
               />
             ) : (<>
             <div style={{ marginBottom: 16 }}>

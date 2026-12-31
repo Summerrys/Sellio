@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  availableMethods, deliveryChargeFor, formatShopDate, normaliseBuyerPhone, shopT, buyerStatusLabel,
+  formatShopDate, normaliseBuyerPhone, orderDelivery, orderWays, shopT, buyerStatusLabel,
   shopMethod, whatsappLink,
 } from '@/lib/shopSelling';
 import { mapLinkProps, outsideLinkProps } from '@/lib/nativeApp';
@@ -33,10 +33,60 @@ const money = (currency, n) => formatMoney(Number(n || 0), currency);
 // A mobile number as people write it locally in the shop's country.
 const PHONE_EXAMPLE = { SGD: '9123 4567', MYR: '012 345 6789', IDR: '0812 3456 7890' };
 
-export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang, isSubmitting, isStoreOpen, closedText, placeText, placingText, onSubmit }) {
-  const methods = useMemo(() => availableMethods(selling), [selling]);
+// The shop's words with the items' names in bold: "{item} is collection only, so …".
+const withNames = (text, names) => text.split(/(\{\w+\})/).map((part, i) => {
+  const key = /^\{(\w+)\}$/.exec(part)?.[1];
+  return key && names[key] != null ? <strong key={i}>{names[key]}</strong> : part;
+});
+
+// Why the order can go only one of the shop's ways, or none (lib/shopSelling.js, orderWays): an
+// item in it is collection only, say. Nothing when that's just how the one item in it is sold.
+function whyNote(why, lang) {
+  const T = (k) => shopT(lang, k);
+  if (!why) return null;
+  if (why.kind === 'off') return withNames(T('cantOrder'), { item: why.items[0].name });
+  if (why.kind === 'split') return withNames(T('noOneWay'), { item: why.collect.name, other: why.deliver.name });
+  if (!why.others) return null;
+  const key = why.kind === 'collection' ? 'allCollect' : 'allDeliver';
+  const names = [...new Set(why.items.map((line) => line.item.id))];
+  return names.length > 1 ? T(`${key}Some`) : withNames(T(key), { item: why.items[0].name });
+}
+
+// What delivery costs, line by line: the shop's usual charge as it always read, or, with items that
+// have their own (lib/shopSelling.js, orderDelivery), each of those and then the other items'.
+function DeliveryCharges({ delivery, usual, currency, lang }) {
+  const T = (k) => shopT(lang, k);
+  const extra = usual.fee_mode === 'extra' && Number(usual.fee) > 0;
+  const each = (o) => `${money(currency, o.charge)}${o.quantity > 1 ? ` × ${o.quantity}` : ''}`;
+  if (!delivery.own.length) {
+    return (
+      <>
+        <div>{extra ? `${T('deliveryFee')}: ${money(currency, usual.fee)}` : T('deliveryIncluded')}</div>
+        {usual.fee_mode === 'extra' && usual.free_above != null && <div>{T('freeAbove')} {money(currency, usual.free_above)}</div>}
+      </>
+    );
+  }
+  if (delivery.own.length === 1 && delivery.usual === null) return <div>{T('deliveryFee')}: {each(delivery.own[0])}</div>;
+  const others = !extra ? T('included') : !delivery.usual ? T('free')
+    : `${money(currency, delivery.usual)}${usual.free_above != null ? ` (${T('freeFrom').replace('{amount}', () => money(currency, usual.free_above))})` : ''}`;
+  return (
+    <>
+      <div><strong>{T('deliveryFee')}</strong></div>
+      {delivery.own.map((o) => <div key={o.id}>{o.name}: {each(o)}</div>)}
+      {delivery.usual !== null && <div>{T('otherItems')}: {others}</div>}
+    </>
+  );
+}
+
+// lines: the cart's items as the shop lists them now ({ item, name, quantity, amount }): each can
+// have its own ways and its own delivery charge (Alvin, 1 Jan 2027). One order goes one way, so the
+// choice is what all of them are offered; with nothing in common, changeText and onChangeOrder take
+// the buyer back to the cart.
+export function ShopCheckout({ selling, cartTotal, lines = null, currency, primaryColor, lang, isSubmitting, isStoreOpen, closedText, placeText, placingText, onSubmit, changeText, onChangeOrder }) {
+  const { ways: methods, why } = useMemo(() => orderWays(lines, selling), [lines, selling]);
   const saved = useMemo(readBuyer, []);
-  const [method, setMethod] = useState(methods.includes(saved.method) ? saved.method : methods[0]);
+  const [picked, setPicked] = useState(saved.method);
+  const method = methods.includes(picked) ? picked : methods[0];
   const [name, setName] = useState(saved.name || '');
   const [phone, setPhone] = useState(saved.phone || '');
   const [address, setAddress] = useState(saved.address || '');
@@ -49,9 +99,8 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
   const fix = (field) => setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
   const T = (k) => shopT(lang, k);
 
-  useEffect(() => { if (!methods.includes(method)) setMethod(methods[0]); }, [methods, method]);
-
-  const fee = method === 'delivery' ? deliveryChargeFor(selling, cartTotal) : 0;
+  const delivery = useMemo(() => orderDelivery(lines || [{ quantity: 1, amount: cartTotal }], selling), [lines, cartTotal, selling]);
+  const fee = method === 'delivery' ? delivery.fee : 0;
   const total = Number(cartTotal) + fee;
   const pre = selling?.preorder?.enabled ? selling.preorder : null;
   const d = selling?.delivery || {};
@@ -79,7 +128,7 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
     <button
       key={value}
       type="button"
-      onClick={() => setMethod(value)}
+      onClick={() => setPicked(value)}
       disabled={isSubmitting}
       data-testid={`shop-method-${value}`}
       style={{
@@ -93,7 +142,28 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
     </button>
   );
 
-  const deliveryDetail = d.fee_mode === 'extra' && Number(d.fee) > 0 ? money(currency, d.fee) : T('deliveryIncluded');
+  const deliveryDetail = delivery.own.length ? money(currency, delivery.fee)
+    : d.fee_mode === 'extra' && Number(d.fee) > 0 ? money(currency, d.fee) : T('deliveryIncluded');
+  const words = whyNote(why, lang);
+  const note = words && (
+    <div role="note" data-testid="shop-why" style={{ fontSize: 12.5, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 10px', marginBottom: methods.length ? 10 : 14, lineHeight: 1.5 }}>{words}</div>
+  );
+
+  if (!methods.length) {
+    return (
+      <div data-testid="shop-checkout">
+        {note}
+        <button
+          type="button"
+          onClick={onChangeOrder}
+          data-testid="shop-change-order"
+          style={{ width: '100%', padding: 14, background: primaryColor, color: 'white', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
+        >
+          {changeText}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="shop-checkout">
@@ -102,6 +172,7 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
         {methods.includes('collection') && choice('collection', T('collection'), c.area || null)}
         {methods.includes('delivery') && choice('delivery', T('delivery'), deliveryDetail)}
       </div>
+      {note}
       <div style={{ fontSize: 12, color: '#64748b', background: '#f8fafc', borderRadius: 8, padding: '8px 10px', marginBottom: 14, lineHeight: 1.5 }}>
         {method === 'collection' ? (
           <>
@@ -111,8 +182,7 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
           </>
         ) : (
           <>
-            <div>{d.fee_mode === 'extra' && Number(d.fee) > 0 ? `${T('deliveryFee')}: ${money(currency, d.fee)}` : T('deliveryIncluded')}</div>
-            {d.fee_mode === 'extra' && d.free_above != null && <div>{T('freeAbove')} {money(currency, d.free_above)}</div>}
+            <DeliveryCharges delivery={delivery} usual={d} currency={currency} lang={lang} />
             {d.areas && <div><strong>{T('deliversTo')}:</strong> {d.areas}</div>}
             {d.notes && <div>{d.notes}</div>}
           </>
@@ -161,7 +231,7 @@ export function ShopCheckout({ selling, cartTotal, currency, primaryColor, lang,
         {method === 'delivery' && (
           <div style={{ display: 'flex', justifyContent: 'space-between' }} data-testid="shop-fee-line">
             <span>{T('delivery')}</span>
-            <span>{d.fee_mode === 'extra' ? (fee > 0 ? money(currency, fee) : T('free')) : T('included')}</span>
+            <span>{d.fee_mode === 'extra' || delivery.own.length ? (fee > 0 ? money(currency, fee) : T('free')) : T('included')}</span>
           </div>
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 15, color: '#0f172a', marginTop: 4 }}>

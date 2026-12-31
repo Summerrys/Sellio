@@ -900,5 +900,7 @@
   "Shown by area only. The seller tells you where to collect.": "仅显示大致区域。自取地点由卖家告知。",
   "Location is turned off on this phone. Turn it on, then try again.": "这部手机的定位已关闭。请先开启，然后重试。",
   "Your shop on Sellio’s map": "您的店铺在 Sellio 地图上的位置",
-  "About this map": "关于此地图"
+  "About this map": "关于此地图",
+  "Collection only": "仅限自取",
+  "Delivery only": "仅限送货"
 }

@@ -46,7 +46,22 @@ function Field({ label, hint, children, htmlFor }) {
   );
 }
 
-export default function SellingSettingsForm({ tenantId, currencySymbol = '$', country = '', onSaved, saveLabel }) {
+// Listings offered only one way (products.deal_methods, set on the listing itself): with that way
+// off here, buyers can't order them. { collection: how many are collection only, delivery: … }
+async function listingsWithOneWay(supabase, tenantId) {
+  const { data, error } = await supabase.from('products').select('deal_methods')
+    .eq('tenant_id', tenantId).not('deal_methods', 'is', null).or('is_active.eq.true,is_active.is.null');
+  if (error) throw error;
+  const only = (way) => (data || []).filter((p) => p.deal_methods?.length === 1 && p.deal_methods[0] === way).length;
+  return { collection: only('collection'), delivery: only('delivery') };
+}
+
+const Warning = ({ children, testId }) => (
+  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2" data-testid={testId}>{children}</p>
+);
+
+// intro: a line above the settings (in Settings, not while a shop is being set up).
+export default function SellingSettingsForm({ tenantId, currencySymbol = '$', country = '', onSaved, saveLabel, intro = null }) {
   const { t } = useAppText();
   const [form, setForm] = useState(emptySellingForm);
   const [loading, setLoading] = useState(true);
@@ -54,9 +69,14 @@ export default function SellingSettingsForm({ tenantId, currencySymbol = '$', co
   const [loadError, setLoadError] = useState(null);
   // Why the last save didn't go through; stays above Save until the next try.
   const [saveNote, setSaveNote] = useState(null);
+  const [oneWay, setOneWay] = useState({ collection: 0, delivery: 0 });
 
   useEffect(() => {
     let cancelled = false;
+    getSupabase()
+      .then((supabase) => listingsWithOneWay(supabase, tenantId))
+      .then((found) => { if (!cancelled) setOneWay(found); })
+      .catch(() => { /* no warning then; the settings work as they are */ });
     (async () => {
       try {
         const supabase = await getSupabase();
@@ -100,6 +120,7 @@ export default function SellingSettingsForm({ tenantId, currencySymbol = '$', co
 
   return (
     <div className="space-y-3" data-testid="selling-settings">
+      {intro && <p className="text-xs text-slate-500">{intro}</p>}
       <Section
         icon={Store}
         title={t('Self-collection')}
@@ -126,6 +147,14 @@ export default function SellingSettingsForm({ tenantId, currencySymbol = '$', co
           <Input id="sell-cnotes" value={c.notes} maxLength={200} onChange={e => set('collection', 'notes', e.target.value)} placeholder={t('Weekdays after 6pm, at the main entrance')} />
         </Field>
       </Section>
+
+      {!c.enabled && oneWay.collection > 0 && (
+        <Warning testId="selling-collection-only">
+          {oneWay.collection === 1
+            ? t('1 listing is collection only. Buyers can’t order it while self-collection is off.')
+            : t('{count} listings are collection only. Buyers can’t order them while self-collection is off.', { count: oneWay.collection })}
+        </Warning>
+      )}
 
       <Section
         icon={Truck}
@@ -174,6 +203,14 @@ export default function SellingSettingsForm({ tenantId, currencySymbol = '$', co
           <Input id="sell-dnotes" value={d.notes} maxLength={300} onChange={e => set('delivery', 'notes', e.target.value)} placeholder={t('Courier, 3–5 working days')} />
         </Field>
       </Section>
+
+      {!d.enabled && oneWay.delivery > 0 && (
+        <Warning testId="selling-delivery-only">
+          {oneWay.delivery === 1
+            ? t('1 listing is delivery only. Buyers can’t order it while delivery is off.')
+            : t('{count} listings are delivery only. Buyers can’t order them while delivery is off.', { count: oneWay.delivery })}
+        </Warning>
+      )}
 
       <Section
         icon={CalendarDays}

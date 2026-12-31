@@ -20,6 +20,9 @@ export const STOREFRONT_PRODUCT_FIELDS = [
   'low_stock_threshold',
   'variants',
   'tags',
+  // How buyers get it, when it isn't as the shop (lib/shopSelling.js, itemWays).
+  'deal_methods',
+  'delivery_charge',
 ].join(', ');
 
 export const STOREFRONT_CATEGORY_FIELDS = 'id, name, slug, sort_order';

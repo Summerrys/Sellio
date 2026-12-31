@@ -722,5 +722,9 @@
   "Your Place": "Lokasi Anda",
   "Your place on the map": "Lokasi Anda di peta",
   "Shoppers near you find you on Sellio’s map.": "Pembeli di sekitar menemukan Anda di peta Sellio.",
-  "Soon, shoppers will find the shops near them on a map.": "Tak lama lagi, pembeli bisa menemukan toko di sekitar mereka di peta."
+  "Soon, shoppers will find the shops near them on a map.": "Tak lama lagi, pembeli bisa menemukan toko di sekitar mereka di peta.",
+  "1 listing is collection only. Buyers can’t order it while self-collection is off.": "1 produk hanya bisa diambil sendiri. Pembeli tidak bisa memesannya selama ambil sendiri dimatikan.",
+  "{count} listings are collection only. Buyers can’t order them while self-collection is off.": "{count} produk hanya bisa diambil sendiri. Pembeli tidak bisa memesannya selama ambil sendiri dimatikan.",
+  "1 listing is delivery only. Buyers can’t order it while delivery is off.": "1 produk hanya bisa dikirim. Pembeli tidak bisa memesannya selama pengiriman dimatikan.",
+  "{count} listings are delivery only. Buyers can’t order them while delivery is off.": "{count} produk hanya bisa dikirim. Pembeli tidak bisa memesannya selama pengiriman dimatikan."
 }

@@ -777,7 +777,11 @@ const signup = {
   "Your Place": "Lokasi Anda",
   "Your place on the map": "Lokasi Anda di peta",
   "Shoppers near you find you on Sellio’s map.": "Pembeli di sekitar menemukan Anda di peta Sellio.",
-  "Soon, shoppers will find the shops near them on a map.": "Tak lama lagi, pembeli bisa menemukan toko di sekitar mereka di peta."
+  "Soon, shoppers will find the shops near them on a map.": "Tak lama lagi, pembeli bisa menemukan toko di sekitar mereka di peta.",
+  "1 listing is collection only. Buyers can’t order it while self-collection is off.": "1 produk hanya bisa diambil sendiri. Pembeli tidak bisa memesannya selama ambil sendiri dimatikan.",
+  "{count} listings are collection only. Buyers can’t order them while self-collection is off.": "{count} produk hanya bisa diambil sendiri. Pembeli tidak bisa memesannya selama ambil sendiri dimatikan.",
+  "1 listing is delivery only. Buyers can’t order it while delivery is off.": "1 produk hanya bisa dikirim. Pembeli tidak bisa memesannya selama pengiriman dimatikan.",
+  "{count} listings are delivery only. Buyers can’t order them while delivery is off.": "{count} produk hanya bisa dikirim. Pembeli tidak bisa memesannya selama pengiriman dimatikan."
 };
 const Dashboard = "Dasbor";
 const Categories = "Kategori";
@@ -3298,7 +3302,31 @@ const shop = {
   "On the map by area only. Move it to your exact spot.": "Di peta hanya menurut area. Pindahkan ke lokasi persis Anda.",
   "Shoppers will soon see the shops near them on a map. Set your place now and yours is there from the first day.": "Pembeli akan segera bisa melihat toko di sekitar mereka di peta. Atur lokasi Anda sekarang agar toko Anda sudah ada sejak hari pertama.",
   "Your place is saved": "Lokasi Anda sudah disimpan",
-  "Your place is set: {area}": "Lokasi Anda sudah diatur: {area}"
+  "Your place is set: {area}": "Lokasi Anda sudah diatur: {area}",
+  "Collection & delivery": "Ambil sendiri & pengiriman",
+  "How do buyers get it? *": "Bagaimana pembeli mendapatkannya? *",
+  "Starts from Settings › Selling. Changing it here is for this listing only.": "Awalnya mengikuti Pengaturan › Penjualan. Perubahan di sini hanya untuk produk ini.",
+  "Buyers can only collect this one. Your other listings stay the same.": "Pembeli hanya bisa mengambil sendiri produk ini. Produk Anda yang lain tidak berubah.",
+  "This one is delivery only. Your other listings stay the same.": "Produk ini hanya bisa dikirim. Produk Anda yang lain tidak berubah.",
+  "Your shop only offers self-collection. To deliver too, turn on delivery in Settings › Selling.": "Toko Anda hanya menawarkan ambil sendiri. Jika ingin mengirim juga, aktifkan pengiriman di Pengaturan › Penjualan.",
+  "Your shop only offers delivery. For self-collection too, turn it on in Settings › Selling.": "Toko Anda hanya menawarkan pengiriman. Jika ingin ambil sendiri juga, aktifkan di Pengaturan › Penjualan.",
+  "Buyers can’t order this one now: the way you chose for it is turned off in Settings › Selling.": "Pembeli tidak bisa memesan produk ini sekarang: cara yang Anda pilih dimatikan di Pengaturan › Penjualan.",
+  "Couldn’t load your selling settings, so this part stays as it is.": "Pengaturan penjualan tidak bisa dimuat, jadi bagian ini tetap seperti semula.",
+  "Delivery charge": "Ongkos kirim",
+  "My usual charge": "Ongkos kirim biasa",
+  "{fee}, free from {amount}": "{fee}, gratis mulai {amount}",
+  "At {price}, buyers get free delivery on this one.": "Dengan harga {price}, pembeli mendapat gratis ongkir untuk produk ini.",
+  "A charge for this listing": "Ongkos kirim khusus produk ini",
+  "For big or heavy items. Charged for each one, and never free.": "Untuk barang besar atau berat. Dikenakan untuk setiap barang, dan tidak pernah gratis.",
+  "Delivery charge for this listing": "Ongkos kirim untuk produk ini",
+  "Choose at least one way": "Pilih minimal satu cara",
+  "Enter the delivery charge": "Masukkan ongkos kirim",
+  "The delivery charge can be at most {amount}": "Ongkos kirim paling banyak {amount}",
+  "Self-collection and delivery here are for all your listings. To change them for just one, edit that listing.": "Ambil sendiri dan pengiriman di sini berlaku untuk semua produk Anda. Untuk mengubah satu saja, ubah produk itu.",
+  "1 listing is collection only. Buyers can’t order it while self-collection is off.": "1 produk hanya bisa diambil sendiri. Pembeli tidak bisa memesannya selama ambil sendiri dimatikan.",
+  "{count} listings are collection only. Buyers can’t order them while self-collection is off.": "{count} produk hanya bisa diambil sendiri. Pembeli tidak bisa memesannya selama ambil sendiri dimatikan.",
+  "1 listing is delivery only. Buyers can’t order it while delivery is off.": "1 produk hanya bisa dikirim. Pembeli tidak bisa memesannya selama pengiriman dimatikan.",
+  "{count} listings are delivery only. Buyers can’t order them while delivery is off.": "{count} produk hanya bisa dikirim. Pembeli tidak bisa memesannya selama pengiriman dimatikan."
 };
 const All = "Semua";
 const Goods = "Barang";
@@ -4326,7 +4354,9 @@ const explore = {
   "Shown by area only. The seller tells you where to collect.": "Hanya area yang ditampilkan. Penjual akan memberi tahu tempat pengambilan.",
   "Location is turned off on this phone. Turn it on, then try again.": "Lokasi di ponsel ini dimatikan. Nyalakan, lalu coba lagi.",
   "Your shop on Sellio’s map": "Toko Anda di peta Sellio",
-  "About this map": "Tentang peta ini"
+  "About this map": "Tentang peta ini",
+  "Collection only": "Hanya ambil sendiri",
+  "Delivery only": "Hanya pengiriman"
 };
 const GROUPS = { signup, shop, explore };
 export {

@@ -92,12 +92,15 @@ const saveNewCategory = async (supabase, tenantId, typedName) => {
 };
 import PriceDisplay from './PriceDisplay';
 import ProductFormPricing from './ProductFormPricing';
+import ProductFormDeal from './ProductFormDeal';
 import ProductFormVariants from './ProductFormVariants';
 import AIProductAssistant, { cleanupDeletedImages } from './AIProductAssistant';
 import { keepCredits } from '@/lib/samplePhotos';
 import StockAdjustmentPanel from '../inventory/StockAdjustmentPanel';
 import { useAppText, appT } from '@/lib/appText';
 import { uploadSession } from '@/lib/uploadSession';
+import { itemWays, maxDeliveryCharge } from '@/lib/shopSelling';
+import { formatMoney, roundMoney } from '@/lib/money';
 
 const VARIANT_TYPE_MAP = {
   size: 'size', sizes: 'size',
@@ -213,10 +216,16 @@ const EMPTY_FORM = {
   is_featured: false,
   image_url: '',
   explore_kind: null, // a home seller's listing: food or goods (Explore's categories)
+  // A home seller's listing: how buyers get this one, and its own delivery charge (ProductFormDeal).
+  // Null: as the shop (Settings → Selling).
+  deal_methods: null,
+  delivery_charge: null,
 };
 
-function Section({ title, children, defaultOpen = true }) {
+// problem: something in it needs fixing before the form can be saved, so it opens to show it.
+function Section({ title, children, defaultOpen = true, problem = false }) {
   const [open, setOpen] = useState(defaultOpen);
+  useEffect(() => { if (problem) setOpen(true); }, [problem]);
   return (
     <div className="border border-slate-200 rounded-xl overflow-hidden">
       <button
@@ -276,6 +285,21 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     const describesFood = tenant?.seller_type === 'individual'
       ? !!cleanFoodInfo(product?.food_info)
       : normalizeIndustry(tenant?.industry) === 'f&b';
+
+  // How the shop sells, which its listings start from (a home seller's: ProductFormDeal).
+  const homeSeller = tenant?.seller_type === 'individual';
+  const [selling, setSelling] = useState(undefined); // undefined: loading; null: couldn't be read
+  const dealRef = useRef(null);
+  useEffect(() => {
+    if (!open || !homeSeller || !tenantId) return undefined;
+    let cancelled = false;
+    setSelling(undefined);
+    getSupabase()
+      .then((supabase) => supabase.rpc('get_shop_selling', { p_tenant_id: tenantId }))
+      .then(({ data, error }) => { if (!cancelled) setSelling(error ? null : (data || null)); })
+      .catch(() => { if (!cancelled) setSelling(null); });
+    return () => { cancelled = true; };
+  }, [open, homeSeller, tenantId]);
 
   // A new opening starts without the last one's message.
   useEffect(() => { if (!open) setSaveNote(null); }, [open]);
@@ -418,8 +442,33 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     if (tenant?.seller_type !== 'individual' && !product?.id && !formData.category_id && !newCategory) {
       errs.category = t('Choose or type a category');
     }
+    // How buyers get it (a home seller's; checked once the shop's settings are in): at least one
+    // way, and an amount when it has a delivery charge of its own.
+    if (homeSeller && selling) {
+      if (Array.isArray(formData.deal_methods) && !formData.deal_methods.length) errs.deal = t('Choose at least one way');
+      if (formData.delivery_charge != null && itemWays(formData, selling).includes('delivery')) {
+        const currency = tenant?.currency || 'SGD';
+        const charge = roundMoney(formData.delivery_charge, currency);
+        if (!(charge > 0)) errs.charge = t('Enter the delivery charge');
+        else if (charge > maxDeliveryCharge(currency)) {
+          errs.charge = t('The delivery charge can be at most {amount}', { amount: formatMoney(maxDeliveryCharge(currency), currency) });
+        }
+      }
+      // With nothing above it to fix first, bring it into view: Save is always on screen, this may not be.
+      if ((errs.deal || errs.charge) && !errs.name && !errs.kind && !errs.price) {
+        dealRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      }
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
+  };
+
+  // What's saved of it. A charge is kept only while this listing can be delivered.
+  const dealFields = () => {
+    if (!homeSeller) return {};
+    const ways = formData.deal_methods?.length ? formData.deal_methods : null;
+    const charge = roundMoney(formData.delivery_charge, tenant?.currency || 'SGD');
+    return { deal_methods: ways, delivery_charge: charge > 0 && (!ways || ways.includes('delivery')) ? charge : null };
   };
 
   const handleSave = async () => {
@@ -467,6 +516,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
           track_inventory: formData.track_inventory === true,
           // A business's items follow its industry on Explore: only a home seller's is set here.
           ...(tenant?.seller_type === 'individual' ? { explore_kind: formData.explore_kind || null } : {}),
+          ...dealFields(),
         };
         const { error } = await supabase.from('products').update(payload).eq('id', product.id);
         if (error) throw error;
@@ -501,6 +551,9 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
           // always has one, see validate).
           category_id: categoryId || null,
           explore_kind: tenant?.seller_type === 'individual' ? (formData.explore_kind || null) : null,
+          deal_methods: null,
+          delivery_charge: null,
+          ...dealFields(),
           // Do NOT include sku — let DB trigger generate it
         };
         const { data: inserted, error } = await supabase.from('products').insert(payload).select('id, sku, tenant_id, stock_quantity, low_stock_threshold').single();
@@ -754,6 +807,24 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
               currency={tenant?.currency || 'SGD'}
             />
           </Section>
+
+          {/* How buyers get it: a home seller's listing */}
+          {homeSeller && (
+            <div ref={dealRef}>
+              <Section title={t('Collection & delivery')} defaultOpen={true} problem={!!(errors.deal || errors.charge)}>
+                <ProductFormDeal
+                  formData={formData}
+                  onChange={(patch) => {
+                    update(patch);
+                    setErrors((prev) => ({ ...prev, deal: undefined, charge: undefined }));
+                  }}
+                  selling={selling}
+                  currency={tenant?.currency || 'SGD'}
+                  errors={errors}
+                />
+              </Section>
+            </div>
+          )}
 
           {/* Variants */}
           <Section title={t('Variants & Add-ons')} defaultOpen={!!formData.variants?.length}>

@@ -355,7 +355,7 @@ function TenantSettingsContent() {
         {settingsTab === 'selling' && showSellingTab && (
           <div className="max-w-2xl mx-auto">
             <MapPlaceSetting tenant={tenant} asked={placeAsked} onAsked={() => setPlaceAsked(false)} />
-            <SellingSettingsForm tenantId={tenantId} currencySymbol={currencyPrefix(tenant?.currency)} country={tenant?.country || ''} />
+            <SellingSettingsForm tenantId={tenantId} currencySymbol={currencyPrefix(tenant?.currency)} country={tenant?.country || ''} intro={t('Self-collection and delivery here are for all your listings. To change them for just one, edit that listing.')} />
           </div>
         )}
         {settingsTab === 'payment_qr' && (

@@ -44,6 +44,7 @@ SKU, Logo and QR as a payment method name stay as they are.
 | dine in, takeaway | 堂食, 外带 |
 | collection (the buyer collects), self-collect | 自取 |
 | delivery, delivery charge, free delivery | 送货, 运费, 免运费 |
+| collection only, delivery only (a listing) | 仅限自取 / 只能自取, 仅限送货 / 只能送货 |
 | pre-order | 预购 |
 | payment, pay, paid, unpaid | 付款, 付款, 已付款, 未付款 |
 | take payment, payment QR | 收款, 收款二维码 |
