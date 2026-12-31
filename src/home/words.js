@@ -5,7 +5,7 @@ import { N_ } from '@/lib/appText';
 /** "240 m", "1.2 km"; a home seller's place is only their area, so "about 300 m". */
 export function farWords(metres, about, t) {
   const step = about ? 100 : 10;
-  const distance = metres < 950 ? `${Math.max(step, Math.round(metres / step) * step)} m` : `${metres < 9950 ? (metres / 1000).toFixed(1) : Math.round(metres / 1000)} km`;
+  const distance = metres < 950 ? `${Math.max(step, Math.round(metres / step) * step)} m` : `${metres < 9950 ? (metres / 1000).toFixed(1) : Math.round(metres / 1000).toLocaleString('en')} km`;
   return about ? t('about {distance}', { distance }) : distance;
 }
 

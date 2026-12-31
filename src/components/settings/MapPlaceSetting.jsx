@@ -4,7 +4,7 @@ import { Loader2, Map as MapIcon, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import ShopPlacePicker from '@/components/home/ShopPlacePicker';
 import { useAppUser } from '@/lib/AppUserContext';
-import { useAppText } from '@/lib/appText';
+import { N_, useAppText } from '@/lib/appText';
 import { showError } from '@/lib/plainError';
 import { shopOnMap, useShopPlace } from '@/lib/shopPlace';
 import { useShopPlacesOpen, useWorldHome } from '@/lib/worldAccess';
@@ -12,34 +12,34 @@ import { useShopNotice } from '@/lib/shopNotice';
 import '@/home/place.css';
 
 // A shop's place on the map of Sellio's Home, in its settings: a business's under its address (Location & Contact),
-// a home seller's at the top of Selling. Saved by itself, as soon as it is chosen. For Sellio's admins and Alvin's own
-// shop until he opens it to every seller (lib/worldAccess.js).
+// a home seller's at the top of Selling. Saved by itself, as soon as it is chosen. Sellers have it before shoppers have the
+// map (lib/worldAccess.js), so until then it says that the map is on its way.
 export default function MapPlaceSetting({ tenant, canEdit = true }) {
   const { t } = useAppText();
   const { appUser } = useAppUser() || {};
-  const open = useShopPlacesOpen(tenant), mapIsHome = useWorldHome();
+  const open = useShopPlacesOpen(), mapIsHome = useWorldHome();
   const { place, save, hide, show } = useShopPlace(tenant?.id, open && !!appUser);
   const paused = !!useShopNotice(tenant?.id)?.paused;
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!open || !tenant || place === null) return null; // (not there yet, or not theirs to change)
-  const shop = shopOnMap(tenant, place), home = shop.type === 'home';
+  const shop = shopOnMap(tenant, place), home = shop.type === 'home', soon = !mapIsHome;
   const change = async (how, done) => { setBusy(true); try { await how(); toast.success(done); } catch (e) { showError(e, t('Couldn’t change your place on the map'), { t }); } finally { setBusy(false); } };
-  const isOn = t('{shop} is on the map', { shop: shop.name });
+  const isOn = soon ? t('Your place is saved') : t('{shop} is on the map', { shop: shop.name });
   return (
     <div className="ps" data-testid="map-place">
       <div className="ps-top">
         <i aria-hidden="true"><MapPin size={17} /></i>
         <div>
           <b>{t('Your place on Sellio’s map')}</b>
-          <small>{home ? t('Shoppers near you see your shop when they open Sellio, at the exact spot you choose.') : t('Shoppers near you see your shop when they open Sellio, with the way to your door.')}</small>
+          <small>{soon ? t('Shoppers will soon see the shops near them on a map. Set your place now and yours is there from the first day.') : home ? t('Shoppers near you see your shop when they open Sellio, at the exact spot you choose.') : t('Shoppers near you see your shop when they open Sellio, with the way to your door.')}</small>
         </div>
       </div>
       {paused && (place?.set || place?.off) && <p className="ps-on off" data-testid="map-place-paused"><span>{t('Off the map while Sellio has your shop paused. Your place is kept.')}</span></p>}
       {!paused && place?.set && (
         <p className={`ps-on${place.on_sale && place.exact ? '' : ' wait'}`} data-testid="map-place-on">
           <span>
-            {place.exact ? t('On the map: {area}', { area: place.area || (home ? t('your spot') : t('your door')) }) : home ? t('On the map by area only. Move it to your exact spot.') : t('On the map by area. Set your door for directions.')}
+            {place.exact ? t(soon ? N_('Your place is set: {area}') : N_('On the map: {area}'), { area: place.area || (home ? t('your spot') : t('your door')) }) : home ? t('On the map by area only. Move it to your exact spot.') : t('On the map by area. Set your door for directions.')}
             {!place.on_sale && ` ${t('It shows once you have an item for sale.')}`}
           </span>
         </p>

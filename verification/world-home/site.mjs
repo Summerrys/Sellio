@@ -1,6 +1,6 @@
 // The built website (dist/, from npm run build) as https://sellio.sg in a real browser: its files,
 // its pages through public/_worker.js as on Cloudflare, and a stand-in database behind both.
-// For verification/map-home.browser.mjs and report-and-block.browser.mjs.
+// For verification/map-home.browser.mjs, map-pins.browser.mjs and report-and-block.browser.mjs.
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -50,8 +50,10 @@ export async function setUp(app, deps) {
   // shop on the map, by the database's rules (my_shop_place, save_shop_place, hide_ and show_shop_place): { at: [lng, lat]
   // or nothing, area, off, byArea (saved before the exact spot was kept), onSale, refuse: a hint it refuses with }; left out, the
   // database has no such functions. finds: whether the address search answers. live: sellio.sg
-  // itself and the real tiles, with only the database a stand-in (verification/map-live.browser.mjs).
-  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false }) {
+  // itself and the real tiles, with only the database a stand-in (verification/map-live.browser.mjs). places: the shops on
+  // the map, as explore_places gives them, in place of the made-up ones; photos(address): their pictures, { body,
+  // contentType } (it may take its time), or nothing when one can't be had; logo: the person's own shop's. real: this build, with the real tiles and pictures.
+  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false, places = null, photos = null, logo = null, real = false }) {
     const signedIn = !!who;
     const game = createStandIn({ signedIn, latency: 40, ...world });
     const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'someone@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
@@ -60,7 +62,7 @@ export async function setUp(app, deps) {
     const tables = !signedIn ? {} : {
       app_users: [row],
       tenant_users: [{ id: 'tu1', tenant_id: 'demo-mine', user_email: user.email, is_owner: true, status: 'active', role_id: null }],
-      tenants: [{ id: 'demo-mine', name: 'Sunny Side Bakes', slug, seller_type: who === 'merchant' || who === 'business' ? 'merchant' : 'individual', industry: 'f&b', status: 'active', currency: 'SGD', country: 'Singapore', address: who === 'merchant' || who === 'business' ? 'Blk 102 Woodlands Street 13 #01-12, Singapore 730102' : null, is_public: true, logo_url: null, has_used_trial: true, owner_email: user.email }],
+      tenants: [{ id: 'demo-mine', name: 'Sunny Side Bakes', slug, seller_type: who === 'merchant' || who === 'business' ? 'merchant' : 'individual', industry: 'f&b', status: 'active', currency: 'SGD', country: 'Singapore', address: who === 'merchant' || who === 'business' ? 'Blk 102 Woodlands Street 13 #01-12, Singapore 730102' : null, is_public: true, logo_url: logo, has_used_trial: true, owner_email: user.email }],
       subscriptions: [{ id: 's1', tenant_id: 'demo-mine', status: 'active', tier: who === 'merchant' || who === 'business' ? 'pro' : 'personal', current_period_end: new Date(Date.now() + 3e9).toISOString() }],
     };
     const items = [...game.items].map((i, n) => ({ product_id: i.id, product_name: i.name, price: i.price, compare_at_price: null, image_url: `https://cdn.example.com/${n}.svg`, listed_at: new Date(Date.now() - n * 36e5).toISOString(), shop_id: i.shop_id, shop_name: i.shop_name, shop_slug: i.shop_id, shop_logo_url: null, shop_type: i.type === 'home' ? 'individual' : 'merchant', currency: i.currency || 'SGD', kind: i.category }));
@@ -73,7 +75,7 @@ export async function setUp(app, deps) {
     };
     const shops = (type) => [...new Map(sold().filter((r) => !type || r.shop_type === type).map((r) => [r.shop_id, r])).values()];
     // the shops that are on the map: a ring of them round Marsiling, and one across the Causeway
-    const marked = !onMap ? null : await (async () => {
+    const marked = !onMap ? null : places || await (async () => {
       const [street, fnb] = [await game.getStreet(), await game.getDistrict('fnb')], stalls = new Set(street.shops.map((s) => s.tenant_id));
       return [...street.shops, ...fnb.shops].slice(0, 26).map((s, i) => {
         const home = stalls.has(s.tenant_id), mine = items.filter((r) => r.shop_id === s.tenant_id), a = i * 2.4, r = i === 25 ? 0.05 : 0.0012 + i * 0.00042;
@@ -111,7 +113,7 @@ export async function setUp(app, deps) {
       ...(spot && { my_shop_place: ownPlace, save_shop_place: setPlace, hide_shop_place: () => { ownPlace(); if (own) own.off = true; return ownPlace(); }, show_shop_place: () => { ownPlace(); if (own) own.off = false; return ownPlace(); } }),
     };
     const unborn = [...(marked ? [] : ['explore_places', 'explore_near']), ...(spot ? [] : ['my_shop_place', 'save_shop_place', 'hide_shop_place', 'show_shop_place'])];
-    const state = { calls, asked: {}, offline: false, streets, finds, looked: [], game, items, marked };
+    const state = { calls, asked: {}, offline: false, streets, finds, looked: [], photos: [], game, items, marked };
     async function database(url, body) {
       const name = url.pathname.split('/').pop();
       if (url.pathname.startsWith('/auth/v1/user')) return [200, user];
@@ -125,6 +127,11 @@ export async function setUp(app, deps) {
     const context = await browser.newContext({ ...view, serviceWorkers: 'block', ...(at && { geolocation: { longitude: at[0], latitude: at[1], accuracy: 20 }, permissions: leave === 'granted' ? ['geolocation'] : [] }) });
     await context.route('**/*', async (route) => {
       const request = route.request(), url = new URL(request.url());
+      if (real && (url.hostname === 'tiles.openfreemap.org' || (url.origin === SUPABASE && url.pathname.startsWith('/storage/')) || /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))) return route.continue();
+      if (url.origin === SUPABASE && url.pathname.startsWith('/storage/')) {
+        state.photos.push(url.pathname.split('/').pop()); const photo = state.offline ? null : await photos?.(url.href);
+        return photo ? route.fulfill({ status: 200, ...photo, headers: { 'access-control-allow-origin': '*' } }).catch(() => { /* the page has gone */ }) : route.abort('internetdisconnected');
+      }
       if (url.origin === SUPABASE) {
         if (state.offline) return route.abort('internetdisconnected');
         const [status, data] = await database(url, request.postData());

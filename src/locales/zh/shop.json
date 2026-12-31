@@ -2243,5 +2243,8 @@
   "Sellio took this item off sale. Write to hello@sellio.sg if that's a mistake.": "Sellio 已将这件商品下架。如果有误，请写信到 hello@sellio.sg。",
   "Shoppers near you see your shop when they open Sellio, at the exact spot you choose.": "附近的买家打开 Sellio 时会看到您的店铺，就在您选择的确切位置。",
   "your spot": "您的位置",
-  "On the map by area only. Move it to your exact spot.": "目前在地图上只显示大致区域。请移到您的确切位置。"
+  "On the map by area only. Move it to your exact spot.": "目前在地图上只显示大致区域。请移到您的确切位置。",
+  "Shoppers will soon see the shops near them on a map. Set your place now and yours is there from the first day.": "买家很快就能在地图上看到附近的店铺。现在就设置您的位置，地图开放第一天就有您的店铺。",
+  "Your place is saved": "您的位置已保存",
+  "Your place is set: {area}": "您的位置已设置：{area}"
 }

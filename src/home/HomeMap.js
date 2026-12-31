@@ -3,8 +3,8 @@
 // and a place, and says what was tapped.
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { mapPicture } from './pins';
-import { EMPTY, homeStyle, TINT } from './mapStyle';
+import { drawPictures, pinName } from './pins';
+import { EMPTY, FAR_OUT, homeStyle, PIN, TINT } from './mapStyle';
 import { plant } from './trees';
 import { metres } from './geo';
 import { areaName } from './names';
@@ -45,13 +45,10 @@ export function createHomeMap(host, { you = null, heading = null, country = null
   // (the point follows the streets as the map turns and tilts)
   const turn = () => { if (!here || way == null) return; const a = map.project(here), b = map.project([here[0] + Math.sin(way * rad) * 2e-4, here[1] + Math.cos(way * rad) * 2e-4]); mark.point.style.transform = `rotate(${Math.round(Math.atan2(b.x - a.x, a.y - b.y) / rad)}deg)`; };
   map.on('move', turn);
+  const rise = () => mark.el.classList.toggle('over', map.getZoom() < FAR_OUT); map.on('zoom', rise); rise();
   function stand() { mark.aim(way != null); if (here) { marker.setLngLat(here).addTo(map); turn(); } else marker.remove(); map.getSource('here')?.setData(here ? { type: 'Point', coordinates: here } : EMPTY); }
 
-  /* the pictures: each is drawn when the map first needs it */
-  map.setMissingStyleImageResolver((id) => {
-    const made = mapPicture(id, TINT);
-    if (made && !map.hasImage(id)) map.addImage(id, made.image, { pixelRatio: made.ratio });
-  });
+  drawPictures(map, TINT);
 
   /* the shops */
   // Where a place is on the screen; once a move has begun, where it will be at its end (aim): the names take their
@@ -76,11 +73,12 @@ export function createHomeMap(host, { you = null, heading = null, country = null
   const cut = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   function sidesFor(rows) {
     const W = box.clientWidth, H = box.clientHeight, left = pad.left + 6, right = W - pad.right - 6, points = rows.map((r) => spot(r.at)), names = [];
-    const pins_ = points.map((p) => [p.x - 17, p.y - 17, p.x + 17, p.y + 17]), me = here && spot(here), mine = me && [me.x - 25, me.y - 25, me.x + 25, me.y + 25];
+    const half = PIN + 1.5, pins_ = points.map((p) => [p.x - half, p.y - half, p.x + half, p.y + half]), me = here && spot(here), up = (aim?.zoom ?? map.getZoom()) < FAR_OUT ? 44 : 0, mine = me && [me.x - 25, me.y - up - 25, me.x + 25, me.y - up + 25];
     return rows.map((r, i) => {
       const { x, y } = points[i], first = x > (left + right) / 2 ? 'right' : 'left';
       if (x < left - 40 || x > right + 40 || y < -40 || y > H + 40) return first;
-      const { w, h } = size(r), at = { left: [x + 21, y - h / 2, x + 21 + w, y + h / 2], right: [x - 21 - w, y - h / 2, x - 21, y + h / 2], top: [x - w / 2, y + 22, x + w / 2, y + 22 + h], bottom: [x - w / 2, y - 22 - h, x + w / 2, y - 22] };
+      const { w, h } = size(r), beside = PIN + 5.5, over = PIN + 6.5; // (from the pin's middle to its name, as in mapStyle.js)
+      const at = { left: [x + beside, y - h / 2, x + beside + w, y + h / 2], right: [x - beside - w, y - h / 2, x - beside, y + h / 2], top: [x - w / 2, y + over, x + w / 2, y + over + h], bottom: [x - w / 2, y - over - h, x + w / 2, y - over] };
       const cost = (b) => (mine && cut(b, mine) ? 200 : 0) + off(Math.max(left - b[0], b[2] - right)) + pins_.reduce((n, p, j) => n + (j !== i && cut(b, p) ? 40 : 0), 0) + names.reduce((n, p) => n + (cut(b, p) ? 50 : 0), 0);
       const best = [first, first === 'left' ? 'right' : 'left', 'top', 'bottom'].map((side, n) => ({ side, cost: cost(at[side]) + n })).sort((a, b) => a.cost - b.cost)[0];
       if (best.cost < 40) names.push(at[best.side]);
@@ -96,15 +94,15 @@ export function createHomeMap(host, { you = null, heading = null, country = null
   }
   const spotOf = (s) => spots.get(s.id) || s.at;
   const features = () => {
-    const rows = list.filter((s) => s.at && s.id !== chosen?.id).map((s) => ({ id: s.id, name: s.name, line: s.line, type: s.type, icon: s.icon, at: spotOf(s) })), side = sidesFor(rows);
-    return { type: 'FeatureCollection', features: rows.map((r, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: r.at }, properties: { id: r.id, name: r.name, line: r.line, type: r.type, pin: `pin-${r.type}-${r.icon}`, rank: i, side: side[i] } })) };
+    const rows = list.filter((s) => s.at && s.id !== chosen?.id).map((s) => ({ id: s.id, name: s.name, line: s.line, type: s.type, pin: pinName(s), at: spotOf(s) })), side = sidesFor(rows);
+    return { type: 'FeatureCollection', features: rows.map((r, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: r.at }, properties: { id: r.id, name: r.name, line: r.line, type: r.type, pin: r.pin, rank: i, side: side[i] } })) };
   };
   let sides = '';
   function draw() {
     if (gone || !map.getSource('shops')) return;
     const now = features(); sides = now.features.map((f) => f.properties.side[0]).join('');
     map.getSource('shops').setData(now);
-    map.getSource('chosen').setData(chosen?.at ? { type: 'Feature', geometry: { type: 'Point', coordinates: spotOf(chosen) }, properties: { name: chosen.name, type: chosen.type, pin: `pin-${chosen.type}-${chosen.icon}` } } : EMPTY);
+    map.getSource('chosen').setData(chosen?.at ? { type: 'Feature', geometry: { type: 'Point', coordinates: spotOf(chosen) }, properties: { name: chosen.name, type: chosen.type, pin: pinName(chosen) } } : EMPTY);
   }
   // the closest zoom that still shows the second nearest shop, within reason
   function near() {
@@ -156,17 +154,25 @@ export function createHomeMap(host, { you = null, heading = null, country = null
   map.on('click', (e) => {
     const area = [[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]];
     const hit = map.queryRenderedFeatures(area, { layers: ['chosen', 'shops', 'groups', 'shop-names'].filter((id) => map.getLayer(id)) })[0];
-    if (hit?.layer.id === 'groups') { map.getSource('shops').getClusterExpansionZoom(hit.properties.cluster_id).then((z) => map.easeTo({ center: hit.geometry.coordinates, zoom: Math.min(z + 0.4, 17), duration: 600 })); return; }
+    if (hit?.layer.id === 'groups') { framed = null; map.getSource('shops').getClusterExpansionZoom(hit.properties.cluster_id).then((z) => map.easeTo({ center: hit.geometry.coordinates, zoom: Math.min(z + 0.4, 17), duration: 600 })); return; }
     if (hit?.layer.id === 'chosen') return;
     on.onShop?.(hit ? list.find((s) => s.id === hit.properties.id) || null : null);
   });
   map.on('dragstart', (e) => { if (e.originalEvent) on.onHand?.(); });
+  let framed = null; // the places the view was fitted to, until something else moves it: { places, closest, alone }
+  map.on('movestart', (e) => { if (e.originalEvent) framed = null; });
   map.on('moveend', () => { aim = null; if (!gone && features().features.map((f) => f.properties.side[0]).join('') !== sides) draw(); });
   map.on('moveend', () => on.onMoved?.({ bearing: map.getBearing(), pitch: map.getPitch(), zoom: map.getZoom(), center: map.getCenter().toArray() }));
 
   const ease = (o) => (reduceMotion ? map.jumpTo(o) : map.easeTo({ essential: true, ...o }));
-  // (a move still going is over first: what it leaves at its end is not for the one that begins)
-  const go = (to, o) => { map.stop(); aim = to; draw(); ease({ ...to, ...o }); };
+  // (a move still going is over first: what it leaves at its end is not for the one that begins. To another land it is
+  // there at once and only comes down to it: nobody sees anything of the way)
+  const LAND = 400000;
+  const go = (to, o, fitted = null) => {
+    map.stop(); framed = fitted;
+    if (!reduceMotion && metres(map.getCenter().toArray(), to.center) > LAND) map.jumpTo({ ...to, zoom: to.zoom - 0.85, padding: { ...pad } });
+    aim = to; draw(); ease({ ...to, ...o });
+  };
   const handle = {
     map, language,
     get ready() { return ready; },
@@ -175,7 +181,11 @@ export function createHomeMap(host, { you = null, heading = null, country = null
     choose(shop, { move = true } = {}) { chosen = shop; const at = shop?.at && spotOf(shop); if (at && move) go({ center: at, zoom: Math.max(map.getZoom(), 16.6), pitch: PITCH, bearing: map.getBearing() }, { padding: { ...pad }, duration: 750 }); else draw(); },
     /** What the page covers from now on; the next move takes it into account. */
     cover(next) { Object.assign(pad, next); },
-    setPadding(next, duration = 320) { Object.assign(pad, next); if (duration) ease({ padding: { ...pad }, duration }); else map.setPadding({ ...pad }); },
+    setPadding(next, duration = 320) {
+      Object.assign(pad, next);
+      if (framed) handle[framed.alone ? 'show' : 'fit'](framed.places, duration, framed.closest); // (all of them stay in view)
+      else if (duration) ease({ padding: { ...pad }, duration }); else map.setPadding({ ...pad });
+    },
     /** Where the person is now ([lng, lat], or null when that isn't known), and which way they face, if known. */
     setYou(at, dir = null) { here = at; way = dir; stand(); },
     setFace(src) { mark.set(src); },
@@ -187,14 +197,13 @@ export function createHomeMap(host, { you = null, heading = null, country = null
     flat(flat) { ease({ pitch: flat ? 0 : PITCH, duration: 600 }); },
     /** These places alone, wherever the person is. */
     show(places, duration, closest = 13.2) { const was = here; here = null; this.fit(places, duration, closest); here = was; },
-    /** The person and these places, all in view. */
+    /** The person and these places, all in view: inside what is free now, with room for their pins and names. */
     fit(places, duration = 1100, closest = 16.2) {
-      const from = here || places[0]; if (!from) return;
-      const b = new maplibregl.LngLatBounds(from, from); places.forEach((p) => b.extend(p));
-      map.setPadding({ ...pad }); // (the camera for these bounds is worked out inside what is free now)
-      const cam = map.cameraForBounds(b, { padding: { top: 44, bottom: 40, left: 56, right: 70 }, maxZoom: closest, bearing: 0 });
-      if (!cam) return;
-      go({ center: maplibregl.LngLat.convert(cam.center).toArray(), zoom: cam.zoom, pitch: cam.zoom < 11.5 ? 18 : cam.zoom < 13.5 ? 34 : 48, bearing: 0 }, { padding: { ...pad }, duration });
+      const from = here || places[0], free = { w: box.clientWidth - pad.left - pad.right - 126, h: box.clientHeight - pad.top - pad.bottom - 84 }; if (!from || free.w <= 0 || free.h <= 0) return;
+      const at = [from, ...places].map((p) => maplibregl.MercatorCoordinate.fromLngLat(p)), side = (k) => [Math.min(...at.map((p) => p[k])), Math.max(...at.map((p) => p[k]))], [west, east] = side('x'), [north, south] = side('y');
+      const zoom = Math.max(map.getMinZoom(), Math.min(closest, Math.log2(Math.min(free.w / (east - west), free.h / (south - north)) / 512))), size = 512 * 2 ** zoom;
+      const center = new maplibregl.MercatorCoordinate((west + east) / 2 + 7 / size, (north + south) / 2 - 2 / size).toLngLat().toArray(); // (56 px free at the left, 70 at the right for the buttons, 44 at the top, 40 at the bottom)
+      go({ center, zoom, pitch: zoom < 11.5 ? 18 : zoom < 13.5 ? 34 : 48, bearing: 0 }, { padding: { ...pad }, duration }, { places, closest, alone: !here });
     },
     /** Down to the person, on the way into the game. */
     dive(duration = 650) { ease({ center: here || map.getCenter(), zoom: 18.7, pitch: 70, duration, easing: (t) => t * t * (3 - 2 * t) }); },

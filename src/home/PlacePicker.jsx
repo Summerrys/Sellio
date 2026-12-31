@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, LocateFixed, MapPin, Search, X } from 'lucide-react';
 import { ShopAvatar } from '@/components/explore/shared';
 import { useAppText } from '@/lib/appText';
-import { TINT } from './mapStyle';
 import { createPickMap } from './pickMap';
-import { pinPicture } from './pins';
+import { usePinPicture } from './usePinPicture';
 import './home.css';
 import './place.css';
 
@@ -160,7 +159,7 @@ export default function PlacePicker({ shop, start, placed = false, address = '',
     try { await onSave({ at: spot.at, area: home ? spot.area || spot.road : spot.road || spot.area }); } catch (e) { setNote(e.message); setBusy(null); }
   };
 
-  const pin = useMemo(() => pinPicture(shop.icon, TINT[shop.type]), [shop.icon, shop.type]);
+  const pin = usePinPicture(shop);
   const where = near && spotWords(spot, t);
   const line = busy === 'look' ? t('Looking up your address…') : busy === 'locate' ? t('Finding where you are…')
     : near ? (home ? t('Everyone on Sellio sees this exact spot. If you’d rather not show your home, put the pin nearby.') : t('Move the map until the pin is on your door.'))

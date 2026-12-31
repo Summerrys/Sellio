@@ -25,6 +25,7 @@ import './home.css';
 // left (keep.js), the map included.
 const STRIP = RING + 20; // what the search bar takes at the bottom of the game, px
 const FAR = 3000; // metres: further than this and no shop counts as near
+const TRAVELLING = 150000; // and further than this the map is for the shops, not for the streets round the person
 const sideways = () => window.innerWidth >= 640 && window.innerHeight <= 460;
 const beside = () => sideways() || (window.innerWidth >= 900 && !window.matchMedia('(pointer: coarse)').matches);
 // (where they last looked, unless that is in another country than the one on show)
@@ -66,7 +67,8 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
   const nearest = useMemo(() => places.filter((s) => s.metres != null && (!shown.country || s.country === shown.country)).sort((a, b) => a.metres - b.metres), [places, shown.country]);
   // another country picked with the location pin: the map goes there too
   const abroad = !!you && !!you.country && !!shown.country && shown.country !== you.country;
-  const far = !!you && !abroad && !!nearest.length && nearest[0].metres > FAR;
+  const distant = !!you && !abroad && !!nearest.length && nearest[0].metres > TRAVELLING, elsewhere = abroad || distant;
+  const far = !!you && !elsewhere && !!nearest.length && nearest[0].metres > FAR;
   useEffect(() => { if (shown.country !== undefined) onShown?.(shown); }, [shown, onShown]);
 
   /* the sheet */
@@ -88,7 +90,7 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
 
   /* the map */
   now.current = { places, shown, at, aside, shop, shopId, you, view, later, flat, abroad, lift: !you ? 66 : far ? 56 : 0 };
-  const pins = useMemo(() => places.filter((s) => s.at && (!shown.country || s.country === shown.country) && (shown.found ? shown.found.includes(s.id) : shown.kind === 'all' || s.kinds.includes(shown.kind))).map((s) => ({ id: s.id, name: s.name, type: s.type, icon: s.icon, at: s.at, line: [s.what, s.away].filter(Boolean).join(' · ') })), [places, shown]);
+  const pins = useMemo(() => places.filter((s) => s.at && (!shown.country || s.country === shown.country) && (shown.found ? shown.found.includes(s.id) : shown.kind === 'all' || s.kinds.includes(shown.kind))).map((s) => ({ id: s.id, name: s.name, type: s.type, icon: s.icon, logo: s.logo, at: s.at, line: [s.what, s.away].filter(Boolean).join(' · ') })), [places, shown]);
   const room = useCallback(() => {
     const { at: a, aside: side } = now.current, H = window.innerHeight, wide = window.innerWidth >= 768 ? 48 : 0;
     if (side) return { top: wide + 10, bottom: cardHeight.current ? 20 : 10, left: (panelBox.current?.offsetWidth || 0) + 24, right: 10 };
@@ -129,18 +131,18 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
   useEffect(() => { map.current?.setShops(pins); }, [pins]);
   useEffect(() => { map.current?.setFace(face); }, [face]);
   // where to look: over the person and their streets; when no shop is near, the person and the closest ones; and
-  // before we know where they are, where they last looked, else every shop there is
+  // before we know where they are, where they last looked, else every shop there is; as for someone far from all of them
   const look = useCallback((duration = 1200) => {
     const m = map.current, { you: me, shown: s } = now.current; if (!m) return;
     m.cover(room()); lookingUntil.current = performance.now() + duration + 60; byHand.current = false;
     const mine = me ? null : lastLook(s.country || land); if (mine) { m.view(mine, duration); return; }
-    if (!me || abroad) {
+    if (!me || elsewhere) {
       const all = now.current.places.filter((p) => p.at && (!s.country || p.country === s.country)).map((p) => p.at);
-      if (all.length) m.show(all, duration, abroad ? 10.6 : 13.2); else if (me && !abroad) m.home(duration); else m.town(s.country || land, duration);
+      if (all.length) m.show(all, duration, elsewhere ? 10.6 : 13.2); else if (me && !abroad) m.home(duration); else m.town(s.country || land, duration);
       return;
     }
     if (far) m.fit(nearest.slice(0, 2).map((p) => p.at), duration); else m.home(duration);
-  }, [far, nearest, room, abroad, land]);
+  }, [far, nearest, room, abroad, elsewhere, land]);
   const country = useRef(was?.shown.country);
   useEffect(() => { const before = country.current; country.current = shown.country; if (mapUp && before !== undefined && before !== shown.country) look(1800); }, [shown.country, mapUp, look]);
   // (the place itself only: a step or two doesn't move the view, which is theirs)
@@ -241,14 +243,14 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
       <KindRow kind={kind} kinds={kinds} onKind={(k) => { onKind(k === kind ? 'all' : k); setShopId(null); }} />
       <ToolRow onScan={canScan ? onScan : null} />
       {prompt || (!later && <WorldCard picture={world.picture} line={world.line} onPlay={() => play()} onLater={() => setLater(true)} />)}
-      <NearRow title={abroad ? t('In {country}', { country: t(shown.country) }) : !you || !known ? t('Popular') : far ? t('Closest to you') : t('Near you')} items={nearItems} away={away} onAll={tall ? null : seeAll} tall={tall} />
+      <NearRow title={elsewhere && shown.country ? t('In {country}', { country: t(shown.country) }) : !you || !known || elsewhere ? t('Popular') : far ? t('Closest to you') : t('Near you')} items={nearItems} away={away} onAll={tall ? null : seeAll} tall={tall} />
     </>
-  ), [later, world, you, known, far, abroad, shown.country, nearItems, away, play, seeAll, canScan, onScan, prompt, t]);
+  ), [later, world, you, known, far, elsewhere, shown.country, nearItems, away, play, seeAll, canScan, onScan, prompt, t]);
   const front = useCallback(({ kind, onKind, kinds }) => <div className="hf">{near(kind, kinds, onKind)}</div>, [near]);
   const [side, setSide] = useState(null); // (the panel at the left has Explore's categories too)
   const frontAside = useCallback(({ kind, onKind, kinds }) => <Lift value={{ kind, onKind, kinds }} onValue={setSide} />, []);
   const home = {
-    top, api: explore, kept: was?.explore || null, place: abroad ? null : you?.place || null, cover, beside: playing && cover && !aside ? toGame : cover ? null : undefined,
+    top, api: explore, kept: was?.explore || null, place: elsewhere ? null : you?.place || null, cover, beside: playing && cover && !aside ? toGame : cover ? null : undefined,
     front: aside ? frontAside : front, away, onOpenSearch: openSearch, onSearchEnd: endSearch, onView: setShown, onMap: toMap,
     placeholder: playing && cover ? t('Search Sellio') : null,
     onCountry: (key) => { if (key === 'auto' && canLocate) onLocate?.(); if (cover) setShopId(null); },
@@ -259,7 +261,7 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
     <>
       {!you && canLocate && <button type="button" className="hm-ask" onClick={onLocate} data-testid="home-ask"><LocateFixed size={18} aria-hidden="true" />{t('Show shops near me')}</button>}
       {far && <span className="hm-far">{t('Nearest shop: {away}', { away: nearest[0].away })}</span>}
-      <MapButtons flat={flat} onFlat={() => { setFlat(!flat); map.current?.flat(!flat); }} onLocate={you || canLocate ? () => { if (!you) onLocate?.(); else look(900); } : null} />
+      <MapButtons flat={flat} onFlat={() => { setFlat(!flat); map.current?.flat(!flat); }} onLocate={you || canLocate ? () => { if (!you) onLocate?.(); else if (elsewhere) { map.current?.cover(room()); map.current?.home(1200); } else look(900); } : null} />
     </>
   );
 

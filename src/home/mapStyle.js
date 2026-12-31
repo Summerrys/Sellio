@@ -9,6 +9,9 @@ export const TILES = 'https://tiles.openfreemap.org/planet';
 
 // the colours of the game's awnings: orange for merchants, purple for people who sell from home
 export const TINT = { merchant: ['#fb923c', '#ea580c'], home: ['#a855f7', '#7e22ce'] };
+export const PIN = 19, PIN_ON = 26; // px, from a shop's pin's middle to its edge: as it stands, and when it is chosen
+// From so far out, the shops near the person would lie under their face: it stands over them, and a dot marks the spot.
+export const FAR_OUT = 13.4;
 const INK = { merchant: '#b4430a', home: '#6b21a8' };
 const LAND = '#f1f0f5', SEA = '#9bd8f5', GREEN = '#b9e7a2';
 const FONT = { text: ['Inter Medium', 'Inter'], bold: ['Inter SemiBold', 'Inter'], heavy: ['Inter Bold', 'Inter'] };
@@ -60,7 +63,7 @@ export function homeStyle({ tiles = TILES, language = 'en' } = {}) {
     sources: {
       streets: { type: 'vector', ...(typeof tiles === 'string' ? { url: tiles } : tiles) },
       trees: { type: 'geojson', data: EMPTY, tolerance: 0, maxzoom: 15 },
-      shops: { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: 34, clusterMaxZoom: 15 },
+      shops: { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: 42, clusterMaxZoom: 15 },
       chosen: { type: 'geojson', data: EMPTY },
       here: { type: 'geojson', data: EMPTY },
     },
@@ -109,15 +112,16 @@ export function homeStyle({ tiles = TILES, language = 'en' } = {}) {
       { id: 'shop-names', type: 'symbol', source: 'shops', filter: ['!', ['has', 'point_count']], layout: {
         'symbol-sort-key': ['get', 'rank'], 'text-field': ['format', ['get', 'name'], { 'text-font': ['literal', FONT.bold] }, '\n', {}, ['get', 'line'], { 'font-scale': 0.84, 'text-font': ['literal', FONT.text] }],
         'text-font': FONT.bold, 'text-size': 13, 'text-line-height': 1.22, 'text-max-width': 14, 'text-padding': 1,
-        // (side: where HomeMap.js found room for it)
+        // (side: where HomeMap.js found room for it, as far from the pin as it says there)
         'text-anchor': ['get', 'side'], 'text-justify': ['match', ['get', 'side'], ['left', 'right'], ['get', 'side'], 'center'],
-        'text-offset': ['match', ['get', 'side'], 'right', ['literal', [-1.62, 0]], 'top', ['literal', [0, 1.7]], 'bottom', ['literal', [0, -1.7]], ['literal', [1.62, 0]]] },
+        'text-offset': ['match', ['get', 'side'], 'right', ['literal', [-(PIN + 5.5) / 13, 0]], 'top', ['literal', [0, (PIN + 6.5) / 13]], 'bottom', ['literal', [0, -(PIN + 6.5) / 13]], ['literal', [(PIN + 5.5) / 13, 0]]] },
         paint: { 'text-color': ['match', ['get', 'type'], 'merchant', INK.merchant, INK.home], ...HALO, 'text-halo-width': 1.9 } },
+      { id: 'here-dot', type: 'circle', source: 'here', maxzoom: FAR_OUT, paint: { 'circle-radius': 6, 'circle-color': '#7c3aed', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff', 'circle-pitch-alignment': 'viewport' } },
       { id: 'groups', type: 'symbol', source: 'shops', filter: ['has', 'point_count'], layout: { 'icon-image': 'group', 'icon-allow-overlap': true, 'text-field': ['get', 'point_count_abbreviated'], 'text-font': FONT.heavy, 'text-size': 15, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } },
       { id: 'shops', type: 'symbol', source: 'shops', filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['get', 'pin'], 'icon-allow-overlap': true, 'icon-anchor': 'center', 'icon-padding': 0, 'symbol-sort-key': ['get', 'rank'] } },
       { id: 'chosen', type: 'symbol', source: 'chosen', layout: { 'icon-image': ['concat', ['get', 'pin'], '-on'], 'icon-allow-overlap': true, 'icon-anchor': 'bottom', 'icon-offset': [0, 4], 'text-field': ['get', 'name'], 'text-font': FONT.heavy, 'text-size': 14, 'text-anchor': 'top', 'text-offset': [0, 0.5], 'text-allow-overlap': true }, paint: { 'text-color': ['match', ['get', 'type'], 'merchant', INK.merchant, INK.home], ...HALO, 'text-halo-width': 2 } },
       // (the person's marker is not the map's own: an empty picture its size keeps names from running under it)
-      { id: 'here-room', type: 'symbol', source: 'here', layout: { 'icon-image': 'room', 'icon-allow-overlap': true, 'icon-padding': 0 } },
+      { id: 'here-room', type: 'symbol', source: 'here', layout: { 'icon-image': 'room', 'icon-allow-overlap': true, 'icon-padding': 0, 'icon-offset': ['step', ['zoom'], ['literal', [0, -44]], FAR_OUT, ['literal', [0, 0]]] } },
     ],
   };
 }

@@ -3,7 +3,7 @@
 // A tap goes there, and closer; so do an address that was found and the phone's own place.
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { mapPicture } from './pins';
+import { drawPictures } from './pins';
 import { homeStyle, TINT } from './mapStyle';
 import { areaName, spotName } from './names';
 
@@ -28,10 +28,7 @@ export function createPickMap(host, { start, padding = {}, language = 'en', tile
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
   map.getCanvas().setAttribute('aria-label', words.map || 'Map');
   const pad = { top: 0, right: 0, bottom: 0, left: 0, ...padding }; map.setPadding(pad);
-  map.setMissingStyleImageResolver((id) => {
-    const made = mapPicture(id, TINT);
-    if (made && !map.hasImage(id)) map.addImage(id, made.image, { pixelRatio: made.ratio });
-  });
+  drawPictures(map, TINT);
 
   let gone = false, streets = false, going = false;
   const centre = () => map.getCenter().toArray();

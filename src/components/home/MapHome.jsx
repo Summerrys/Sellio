@@ -19,8 +19,7 @@ import { openHomeMap, setMapWorker } from '@/home/HomeMap';
 import { countryAt } from '@/home/geo';
 import { toPlace, useNearItems, usePlaceRows } from '@/home/places';
 import { PlacePrompt } from '@/home/HomeFront';
-import { TINT } from '@/home/mapStyle';
-import { pinPicture } from '@/home/pins';
+import { usePinPicture } from '@/home/usePinPicture';
 import kai from '@/home/pictures/hero-kai.webp';
 import mei from '@/home/pictures/hero-mei.webp';
 import leo from '@/home/pictures/hero-leo.webp';
@@ -121,7 +120,8 @@ export default function MapHome({ Page, game: gameOnly = false }) {
   const [picking, setPicking] = useState(false), [notNow, setNotNow] = useState(null); // (notNow: the shop put off just now)
   const mine = useMemo(() => (tenant && place ? shopOnMap(tenant, place) : null), [tenant?.id, tenant?.name, tenant?.logo_url, tenant?.seller_type, tenant?.industry, place]); // eslint-disable-line react-hooks/exhaustive-deps
   const asks = !!mine && !place.set && !place.off && place.on_sale && notNow !== mine.id && !placePutOff(mine.id);
-  const prompt = useMemo(() => (asks ? <PlacePrompt pin={pinPicture(mine.icon, TINT[mine.type]).src} onAdd={() => setPicking(true)} onLater={() => { putOffPlace(mine.id); setNotNow(mine.id); }} /> : null), [asks, mine]);
+  const pin = usePinPicture(asks ? mine : null)?.src;
+  const prompt = useMemo(() => (asks ? <PlacePrompt pin={pin} onAdd={() => setPicking(true)} onLater={() => { putOffPlace(mine.id); setNotNow(mine.id); }} /> : null), [asks, mine, pin]);
   const { state: from } = useLocation(), showing = useRef(null);
   useEffect(() => { if (from?.shop) { showing.current = from.shop; navigate('/explore', { replace: true }); } }, [from, navigate]);
   useEffect(() => {

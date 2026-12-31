@@ -3283,7 +3283,10 @@ const shop = {
   "Sellio took this item off sale. Write to hello@sellio.sg if that's a mistake.": "Sellio menghentikan penjualan barang ini. Kirim email ke hello@sellio.sg jika ini keliru.",
   "Shoppers near you see your shop when they open Sellio, at the exact spot you choose.": "Pembeli di dekat Anda melihat toko Anda saat membuka Sellio, di lokasi persis yang Anda pilih.",
   "your spot": "lokasi Anda",
-  "On the map by area only. Move it to your exact spot.": "Di peta hanya menurut area. Pindahkan ke lokasi persis Anda."
+  "On the map by area only. Move it to your exact spot.": "Di peta hanya menurut area. Pindahkan ke lokasi persis Anda.",
+  "Shoppers will soon see the shops near them on a map. Set your place now and yours is there from the first day.": "Pembeli akan segera bisa melihat toko di sekitar mereka di peta. Atur lokasi Anda sekarang agar toko Anda sudah ada sejak hari pertama.",
+  "Your place is saved": "Lokasi Anda sudah disimpan",
+  "Your place is set: {area}": "Lokasi Anda sudah diatur: {area}"
 };
 const All = "Semua";
 const Goods = "Barang";

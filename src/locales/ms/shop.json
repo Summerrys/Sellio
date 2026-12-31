@@ -2243,5 +2243,8 @@
   "Sellio took this item off sale. Write to hello@sellio.sg if that's a mistake.": "Sellio telah menghentikan jualan item ini. E-mel hello@sellio.sg jika ini satu kesilapan.",
   "Shoppers near you see your shop when they open Sellio, at the exact spot you choose.": "Pembeli berdekatan nampak kedai anda apabila membuka Sellio, di lokasi tepat yang anda pilih.",
   "your spot": "lokasi anda",
-  "On the map by area only. Move it to your exact spot.": "Di peta mengikut kawasan sahaja. Alihkan ke lokasi tepat anda."
+  "On the map by area only. Move it to your exact spot.": "Di peta mengikut kawasan sahaja. Alihkan ke lokasi tepat anda.",
+  "Shoppers will soon see the shops near them on a map. Set your place now and yours is there from the first day.": "Pembeli akan dapat melihat kedai berdekatan pada peta tidak lama lagi. Tetapkan lokasi anda sekarang supaya kedai anda ada di situ sejak hari pertama.",
+  "Your place is saved": "Lokasi anda telah disimpan",
+  "Your place is set: {area}": "Lokasi anda telah ditetapkan: {area}"
 }

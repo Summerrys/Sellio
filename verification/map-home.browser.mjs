@@ -15,7 +15,7 @@
 //   - a shop's card: its items, the way there, walking there in the game;
 //   - a seller puts their shop on the map, on Home and in Settings: it opens on the shop's own address, or where the
 //     phone is; they type another, move the map, or tap "I'm here now". The exact spot is kept, a home seller's too,
-//     who is told so before saving; what can't be saved, and who isn't offered it;
+//     who is told so before saving; what can't be saved. Sellers have it in Settings before shoppers have the map;
 //   - no 3D, no connection, a database that doesn't know places yet: Sellio still works;
 //   - Sell opens its form over the map and over the game, which stands still under it;
 //   - a computer, an unfolded phone, a tablet, a phone held sideways, and the other languages;
@@ -378,15 +378,15 @@ await section('The shop in Settings', async () => {
   // a home seller: at the top of Selling
   const h = await phone({ spot: { at: [103.7775, 1.4375], area: 'Marsiling' } }); await h.go('/TenantSettings?tab=selling'); await h.until(() => !!document.querySelector('[data-testid="selling-settings"]') || /Selling/.test(document.body.innerText), null, 30000); if (!(await h.there('[data-testid="selling-settings"]'))) await h.page.locator('button:has-text("Selling")').first().tap(); await h.until((s) => !!document.querySelector(s), place, 9000); await sleep(600);
   check(/at the exact spot you choose/.test(await h.text(place)) && /On the map: Marsiling/.test(await h.text(place)), 'a home seller: the same, and that it is the exact spot', await h.text(place)); await h.shot('spot-settings-5');
-  // not yet for a seller who isn't one of Sellio's admins
-  const s = await phone({ who: 'seller', storage: {}, spot: {} }); await s.go('/TenantSettings?tab=selling'); await s.until(() => /Selling/.test(document.body.innerText), null, 30000); if (!(await s.there('[data-testid="selling-settings"]'))) await s.page.locator('button:has-text("Selling")').first().tap().catch(() => {}); await s.until(() => !!document.querySelector('[data-testid="selling-settings"]'), null, 9000); await sleep(1200);
-  check(await s.there('[data-testid="selling-settings"]') === 1 && await s.there(place) === 0 && !s.state.calls.includes('my_shop_place'), 'another seller sees nothing of it, and nothing is asked', s.state.calls.filter((c) => /place/.test(c)));
-  // but Alvin's own business for trying things has it, though its login isn't an admin's: with no way to a map it doesn't have
-  for (const [slug, has] of [['kopi-s-yard', 1], ['kopi-shop', 0]]) {
-    const k = await phone({ who: 'business', storage: {}, spot: { at: HERE, area: 'Woodlands Street 13' }, slug }); await k.go('/TenantSettings'); await k.until(() => /Location & Contact/.test(document.body.innerText), null, 30000); await sleep(2500);
-    if (!(await k.there('[data-testid="business-address-map"]'))) { await k.page.locator('button:has-text("Location & Contact")').first().tap(); await sleep(1500); }
-    check(await k.there(place) === has && await k.there('[data-testid="map-place-see"]') === 0 && await k.there('[data-testid="business-address-map"]') === 1, has ? "Kopi's Yard has it in its Settings" : "and another business hasn't", [slug, await k.there(place)]);
-  }
+  // every other seller has it too, before shoppers have the map: it says so, and has no way to a map that isn't there
+  const later = /Shoppers will soon see the shops near them on a map/;
+  const s = await phone({ who: 'seller', storage: {}, spot: {} }), r = picker(s); await s.go('/TenantSettings?tab=selling'); await s.until(() => /Selling/.test(document.body.innerText), null, 30000); if (!(await s.there('[data-testid="selling-settings"]'))) await s.page.locator('button:has-text("Selling")').first().tap().catch(() => {}); await s.until((sel) => !!document.querySelector(sel), `${place} button:not([aria-busy])`, 9000); await sleep(600);
+  check(later.test(await s.text(place)) && !s.files.some((f) => /maplibre/.test(f)), 'another home seller: told that the map is on its way, and to set their place now', await s.text(place)); await s.shot('spot-settings-7');
+  await s.tap('[data-testid="map-place-set"]'); await r.open(); await r.there(HERE); await r.still(); check(/^Everyone on Sellio sees this exact spot/.test(await s.text('[data-testid="place-line"]')), 'told before saving that everyone will see the exact spot', await s.text('[data-testid="place-line"]')); await s.tap('[data-testid="place-save"]'); await r.gone();
+  check(await s.until(() => /Your place is set: /.test(document.querySelector('[data-testid="map-place-on"]')?.innerText || ''), null, 6000) && await s.there('[data-testid="map-place-see"]') === 0 && /Your place is saved/.test(await s.page.evaluate(() => document.body.innerText)), 'saved: it says so, with no way to a map they don’t have', await s.text(place)); await s.shot('spot-settings-8'); check(!s.errors.length, 'nothing went wrong on the way', s.errors);
+  const k = await phone({ who: 'business', storage: {}, spot: { at: HERE, area: 'Woodlands Street 13' } }); await k.go('/TenantSettings'); await k.until(() => /Location & Contact/.test(document.body.innerText), null, 30000); await sleep(2500);
+  if (!(await k.there('[data-testid="business-address-map"]'))) { await k.page.locator('button:has-text("Location & Contact")').first().tap(); await sleep(1500); }
+  check(later.test(await k.text(place)) && /Your place is set: Woodlands Street 13/.test(await k.text(place)) && await k.there('[data-testid="map-place-see"]') === 0 && await k.there('[data-testid="business-address-map"]') === 1, 'and another business, under its address', await k.text(place));
 });
 
 await section('When something is missing', async () => {

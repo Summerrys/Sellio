@@ -5,9 +5,9 @@ import { iconOf, tradeOf } from '@/home/words';
 import { N_ } from '@/lib/appText';
 
 // The place a shop has on the map of Sellio's Home, for its own people (my_shop_place, save_shop_place,
-// hide_shop_place, show_shop_place): the owner, and in a business whoever may change its settings. A home seller's is
-// an area: what is sent is the middle of its square, and the database rounds once more before it keeps anything.
-// Taken off the map, a pin goes at once and its place is kept, so that it can be put back (Alvin, 30 Dec 2026).
+// hide_shop_place, show_shop_place): the owner, and in a business whoever may change its settings. It is the exact spot
+// they choose, a home seller's too (Alvin, 30 Dec 2026). Taken off the map, a pin goes at once and its place is kept, so
+// that it can be put back (the same day).
 // (What the database answers when it won't, shown by lib/plainError.js in the person's language.)
 export const PLACE_ERRORS = [N_('You can\'t change this shop\'s settings.'), N_('Only the shop owner can change these settings.'), N_('Choose where your shop is on the map.')];
 async function call(name, args) {

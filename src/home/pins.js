@@ -1,5 +1,7 @@
-// The little pictures on Home's map, drawn on a canvas once and handed to the map: a shop's pin, a group
-// of shops, an MRT station. The icons are lucide's, as everywhere in Sellio.
+// The little pictures on Home's map, drawn on a canvas and handed to the map: a shop's pin, a group of shops, an MRT
+// station. A shop's has its own picture (shopPhotos.js), or an icon of what it sells: lucide's, as everywhere in Sellio.
+import { PIN, PIN_ON } from './mapStyle';
+import { loadPhoto, photoNow, photoNumber } from './shopPhotos';
 import { __iconNode as coffee } from 'lucide-react/icons/coffee';
 import { __iconNode as store } from 'lucide-react/icons/store';
 import { __iconNode as bag } from 'lucide-react/icons/shopping-bag';
@@ -38,21 +40,29 @@ function strokeIcon(c, name, x, y, size, width = 2) {
 function canvas(w, h) { const el = document.createElement('canvas'); el.width = w * RATIO; el.height = h * RATIO; const c = el.getContext('2d'); c.scale(RATIO, RATIO); return [el, c]; }
 const picture = (el) => ({ image: el.getContext('2d').getImageData(0, 0, el.width, el.height), ratio: RATIO });
 
-// A shop: its colour, a white ring and what it sells. The chosen one is bigger, on a point.
-export function shopPin(icon, [from, to], chosen = false) {
-  const r = chosen ? 23 : 15.5, pad = 4, w = (r + pad) * 2, h = w + (chosen ? 9 : 0), x = w / 2, y = r + pad;
-  const [el, c] = canvas(w, h);
-  c.shadowColor = 'rgba(30,18,56,.34)'; c.shadowBlur = 5 * RATIO; c.shadowOffsetY = 1.6 * RATIO;
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, 7); if (chosen) { c.moveTo(x - 8, y + r - 3); c.lineTo(x, y + r + 8.5); c.lineTo(x + 8, y + r - 3); } c.fill();
-  c.shadowColor = 'transparent';
+// A shop: its own picture (photo) in a ring of its colour, as round and cut as its logo is elsewhere in Sellio; without
+// one, what it sells on its colour, in a white ring. The chosen one is bigger, on a point.
+export function shopPin(icon, [from, to], chosen = false, photo = null) {
+  const r = chosen ? PIN_ON : PIN, pad = 4, w = (r + pad) * 2, h = w + (chosen ? 9 : 0), x = w / 2, y = r + pad;
+  const [el, c] = canvas(w, h), disc = (radius, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, radius, 0, 7); c.fill(); };
   const g = c.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, from); g.addColorStop(1, to);
-  c.fillStyle = g; c.beginPath(); c.arc(x, y, r - 2.4, 0, 7); c.fill();
-  c.strokeStyle = '#fff'; strokeIcon(c, icon, x, y, chosen ? 24 : 16.5, 2.1);
+  c.shadowColor = 'rgba(30,18,56,.34)'; c.shadowBlur = 5 * RATIO; c.shadowOffsetY = 1.6 * RATIO;
+  c.fillStyle = photo ? g : '#fff'; c.beginPath(); c.arc(x, y, r, 0, 7); if (chosen) { c.moveTo(x + 8, y + r - 3); c.lineTo(x, y + r + 8.5); c.lineTo(x - 8, y + r - 3); } c.fill();
+  c.shadowColor = 'transparent';
+  if (photo) {
+    disc(r - 2, '#fff');
+    const q = r - 3.2, side = Math.min(photo.naturalWidth, photo.naturalHeight);
+    c.save(); c.beginPath(); c.arc(x, y, q, 0, 7); c.clip(); c.imageSmoothingQuality = 'high';
+    c.drawImage(photo, (photo.naturalWidth - side) / 2, (photo.naturalHeight - side) / 2, side, side, x - q, y - q, q * 2, q * 2); c.restore();
+  } else {
+    disc(r - 2.4, g);
+    c.strokeStyle = '#fff'; strokeIcon(c, icon, x, y, chosen ? 27 : 20, 2.1);
+  }
   return picture(el);
 }
 /** The chosen pin as a picture for the page: { src, width, height }. */
-export function pinPicture(icon, colours) {
-  const { image } = shopPin(icon, colours, true), el = document.createElement('canvas');
+export function pinPicture(icon, colours, photo = null) {
+  const { image } = shopPin(icon, colours, true, photo), el = document.createElement('canvas');
   el.width = image.width; el.height = image.height; el.getContext('2d').putImageData(image, 0, 0);
   return { src: el.toDataURL(), width: el.width / RATIO, height: el.height / RATIO };
 }
@@ -81,11 +91,33 @@ export function trainPin() {
   return picture(el);
 }
 
-/** The picture the map asks for by this name (mapStyle.js), or null when it has none. tint: TINT there. */
-export function mapPicture(id, tint) {
-  const [, type, icon, up] = id.match(/^pin-(merchant|home)-([a-z]+)(-on)?$/) || [];
-  if (type) return shopPin(icon, tint[type], !!up);
+/** What the map calls a shop's pin; the chosen one's name ends in "-on" (mapStyle.js). */
+export function pinName({ type, icon, logo }) { const number = photoNumber(logo); return `pin-${type}-${icon}${number === null ? '' : `-${number}`}`; }
+
+// The picture the map asks for by this name (mapStyle.js), or null when it has none.
+function mapPicture(id, tint) {
+  const [, type, icon, number, up] = id.match(/^pin-(merchant|home)-([a-z]+)(?:-(\d+))?(-on)?$/) || [];
+  if (type) return shopPin(icon, tint[type], !!up, photoNow(number));
   if (id.startsWith('mrt-')) return stationPin(id.slice(4).split('-'));
   if (id === 'room') return { image: { width: 48, height: 48, data: new Uint8Array(48 * 48 * 4) }, ratio: 1 };
   return { park: parkPin, train: trainPin, group: () => groupPin(['#3b82f6', '#9333ea']) }[id]?.() || null;
+}
+
+/**
+ * Draws a map's pictures, each when the map first needs it. A shop's pin has its icon at once, and its own picture as
+ * soon as that is here; one that didn't come is asked for again as the map moves.
+ */
+export function drawPictures(map, tint) {
+  const bare = new Map(); let gone = false; // the pins still without their picture: name -> its number
+  const dress = (number, id) => loadPhoto(number).then((photo) => {
+    if (photo && !gone && bare.delete(id)) { map.updateImage(id, mapPicture(id, tint).image); map.triggerRepaint(); } // (a map at rest doesn't draw by itself)
+  }).catch((e) => console.warn('A shop’s picture can’t be drawn on its pin:', e?.message || e));
+  map.setMissingStyleImageResolver((id) => {
+    const made = map.hasImage(id) ? null : mapPicture(id, tint); if (!made) return;
+    map.addImage(id, made.image, { pixelRatio: made.ratio });
+    const number = /^pin-[a-z]+-[a-z]+-(\d+)/.exec(id)?.[1];
+    if (number && !photoNow(number)) { bare.set(id, number); dress(number, id); }
+  });
+  map.on('moveend', () => { bare.forEach(dress); });
+  map.on('remove', () => { gone = true; });
 }
