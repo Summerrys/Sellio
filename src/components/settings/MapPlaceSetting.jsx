@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Map as MapIcon, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,7 +14,9 @@ import '@/home/place.css';
 // A shop's place on the map of Sellio's Home, in its settings: a business's under its address (Location & Contact),
 // a home seller's at the top of Selling. Saved by itself, as soon as it is chosen. Sellers have it before shoppers have the
 // map (lib/worldAccess.js), so until then it says that the map is on its way.
-export default function MapPlaceSetting({ tenant, canEdit = true }) {
+// asked: they came to set it (a notification's link, pages/TenantSettings.jsx), so it opens by itself, unless the shop
+// has a place; onAsked() when that is done.
+export default function MapPlaceSetting({ tenant, canEdit = true, asked = false, onAsked }) {
   const { t } = useAppText();
   const { appUser } = useAppUser() || {};
   const open = useShopPlacesOpen(), mapIsHome = useWorldHome();
@@ -22,6 +24,7 @@ export default function MapPlaceSetting({ tenant, canEdit = true }) {
   const paused = !!useShopNotice(tenant?.id)?.paused;
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => { if (asked && place !== undefined) { if (place && !place.set && !place.off && canEdit && !paused) setPicking(true); onAsked?.(); } }, [asked, place]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open || !tenant || place === null) return null; // (not there yet, or not theirs to change)
   const shop = shopOnMap(tenant, place), home = shop.type === 'home', soon = !mapIsHome;
   const change = async (how, done) => { setBusy(true); try { await how(); toast.success(done); } catch (e) { showError(e, t('Couldn’t change your place on the map'), { t }); } finally { setBusy(false); } };

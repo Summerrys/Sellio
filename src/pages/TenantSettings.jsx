@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabaseClient';
 import { dropUpload } from '@/lib/uploadSession';
@@ -264,6 +265,11 @@ function TenantSettingsContent() {
   // Free shops (step 15): how they sell, for the owner.
   const { isOwner } = useTenant();
   const showSellingTab = tenant?.seller_type === 'individual' && isOwner;
+  // (/TenantSettings?set=place, from a notification: straight to "Where do you sell from?", once)
+  const { search } = useLocation(), navigate = useNavigate();
+  const [placeAsked, setPlaceAsked] = useState(false);
+  useEffect(() => { if (new URLSearchParams(search).get('set') === 'place') { setPlaceAsked(true); navigate('/TenantSettings', { replace: true }); } }, [search, navigate]);
+  useEffect(() => { if (placeAsked && showSellingTab) setSettingsTab('selling'); }, [placeAsked, showSellingTab]);
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   useAppRefreshHandler(() => setRefreshVersion(version => version + 1));
@@ -348,7 +354,7 @@ function TenantSettingsContent() {
         )}
         {settingsTab === 'selling' && showSellingTab && (
           <div className="max-w-2xl mx-auto">
-            <MapPlaceSetting tenant={tenant} />
+            <MapPlaceSetting tenant={tenant} asked={placeAsked} onAsked={() => setPlaceAsked(false)} />
             <SellingSettingsForm tenantId={tenantId} currencySymbol={currencyPrefix(tenant?.currency)} country={tenant?.country || ''} />
           </div>
         )}
