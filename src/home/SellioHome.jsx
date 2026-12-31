@@ -6,6 +6,7 @@ import { useBackToClose } from '@/lib/useBackToClose';
 import { setOrdersSpace } from '@/lib/ordersTabSpace';
 import { KindRow, NearRow, ToolRow, WorldCard } from './HomeFront';
 import ShopCard from './ShopCard';
+import MapCredit from './MapCredit';
 import { keepHome, keepView, keptHome, keptView } from './keep';
 import { RING, useSheet } from './useSheet';
 import { countryAt } from './geo';
@@ -260,6 +261,7 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
     onCountry: (key) => { if (key === 'auto' && canLocate) onLocate?.(); if (cover) setShopId(null); },
     pill: cover ? null : playing ? { game: true, label: t('Back to the game') } : noMap ? null : { game: false, label: t('Map') },
   };
+  const credit = <MapCredit className="hm-credit" once="home" on={mapUp && cover && !playing} />;
   const word = shown.search || (playing ? t('Search Sellio') : t('Search for an item or shop'));
   const riding = (
     <>
@@ -284,7 +286,7 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
         <div className="hm-back" aria-hidden="true" />
         {!aside && (
           <>
-            <div className="hm-ride" inert={cover && !playing ? undefined : ''}><Credit />{riding}</div>
+            <div className="hm-ride" inert={cover && !playing ? undefined : ''}>{credit}{riding}</div>
             <button type="button" className="hm-grab" onClick={() => setAt(at === 'half' ? 'mini' : 'half')} aria-expanded={at !== 'mini'} aria-label={at === 'half' ? t('Show more of the map') : t('Show the shortcuts')} inert={cover && !playing ? undefined : ''}><i aria-hidden="true" /></button>
           </>
         )}
@@ -300,7 +302,7 @@ export default function SellioHome({ adminLink, Page, createMap, game, places, y
           {!playing && side && <div className="hm-panel-list hf">{near(side.kind, side.kinds, side.onKind, true)}</div>}
         </aside>
       )}
-      {aside && cover && !playing && <div className="hm-ride">{riding}<Credit /></div>}
+      {aside && cover && !playing && <div className="hm-ride">{riding}{credit}</div>}
       {shop && cover && !playing && (
         <ShopCard shop={shop} adminLink={adminLink?.(shop.id) || null} items={shopItems(shop.id)} onClose={() => setShopId(null)} onDirections={() => onDirections?.(shop)} onWalk={shop.lot ? () => play({ shop_id: shop.id, shop_name: shop.name }) : null}
           onHeight={(h) => { cardHeight.current = h; if (!mapUp || now.current.at === 'full') return; if (lookingUntil.current > performance.now()) refit(); else map.current?.setPadding(room()); }} />
@@ -319,9 +321,4 @@ function MapButtons({ flat, onFlat, onLocate }) {
       {onLocate && <button type="button" onClick={onLocate} aria-label={t('Where I am')}><LocateFixed size={21} strokeWidth={2.1} aria-hidden="true" /></button>}
     </div>
   );
-}
-// (both names are asked for by the licences of the streets: src/home/mapStyle.js)
-function Credit() {
-  const out = { target: '_blank', rel: 'noreferrer' };
-  return <span className="hm-credit"><a href="https://www.openmaptiles.org/" {...out}>© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" {...out}>© OpenStreetMap</a></span>;
 }

@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Check, Lock } from 'lucide-react';
 import { Sheet, CloseButton, Coin, Bar } from './Sheet';
 import { Swatch } from './Swatch';
 import { RARITY, SLOT_LABELS, STYLE_SLOTS as SLOTS } from '../engine/catalog';
 
-// Spend coins on the owner's stall. Tapping an item you don't own puts it on
-// the stall to try; unlocking asks the server, which charges and equips it.
+// Spend coins on the owner's stall. Tapping an item you own puts it on the
+// stall and saves it; one you don't own is only tried on, and unlocking asks
+// the server, which charges and equips it. The bar at the foot always says
+// which of the two it is.
 export function StylePanel({ open, stall, shopName, balance, busy, onClose, onPreview, onBuy, onEquip }) {
   const [slot, setSlot] = useState(SLOTS[0]);
   const [preview, setPreview] = useState(null);
@@ -83,8 +85,17 @@ export function StylePanel({ open, stall, shopName, balance, busy, onClose, onPr
           </div>
         )}
       </div>
+      {!pv && stall && (
+        <div className="pw-buybar" data-testid="stall-saved">
+          <div className="pw-min0">
+            <strong className="pw-saved"><Check size={17} strokeWidth={3} aria-hidden="true" />{busy ? 'Saving…' : 'Saved'}</strong>
+            <span>This is how your stall looks to everyone.</span>
+          </div>
+          <button type="button" className="pw-primary sm" onClick={onClose}>Done</button>
+        </div>
+      )}
       {pv && (
-        <div className="pw-buybar">
+        <div className="pw-buybar" data-testid="stall-trying">
           <div className="pw-min0">
             <strong>{pv.name}</strong>
             <span>

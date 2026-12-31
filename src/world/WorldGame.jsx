@@ -249,7 +249,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
         character: heroRef.current || DEFAULT_CHARACTER,
       });
       world.screens = screens;
-      worldRef.current = world;
+      worldRef.current = world; if (navigator.webdriver) window.__world = world; // (for verification/world-panels.browser.mjs)
       world.setFollow(followRef.current);
       world.attachMiniMap(miniRef.current);
       begin(world); // before the first picture is drawn: the first thing on screen is the game
@@ -329,15 +329,20 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
       const left = !browse || !playing || !docked || sideways() ? 0 : browsing ? EXPLORE_PANEL : EXPLORE_CARD;
       if (sheet && sidePanel(sheet)) w.setViewInset(SIDE_PANEL - left, 0, !upRef.current, window.innerWidth - 2 * (SIDE_PANEL + left));
       else if (sheet) {
-        const el = rootRef.current?.querySelector('.pw-sheet.open'), bar = sheet === 'hero' ? h - (el?.offsetTop || 0) - (el?.offsetHeight || 0) : 0;
-        w.setViewInset(0, ((el?.offsetHeight || 0) + bar) * (sheet === 'help' || sheet === 'hop' || sheet === 'daily' ? 0.3 : 0.5), !upRef.current);
+        // (what the panel and the app's bar under it cover, and the coins at the top)
+        const el = rootRef.current?.querySelector('.pw-sheet.open'), covers = el ? h - el.offsetTop : 0, chip = sheet === 'style' ? null : rootRef.current?.querySelector('.pw-chip'), top = chip ? chip.getBoundingClientRect().bottom + 4 : 0;
+        if (sheet === 'help' || sheet === 'hop' || sheet === 'daily') w.setViewInset(0, covers * 0.3, !upRef.current);
+        else w.setViewInset(0, (covers - (sheet === 'hero' ? 0 : top)) * 0.5, !upRef.current, 0, h - covers - top);
       } else if (browsing && docked) w.setViewInset(-EXPLORE_PANEL, 0);
       else if (browsing) w.setViewInset(0, Math.min(352, h * 0.54) * 0.55);
       else w.setViewInset(0, docked ? 0 : strip * 0.5, !upRef.current);
     };
     const raf = requestAnimationFrame(update);
     window.addEventListener('resize', update);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', update); };
+    // (a panel grows when what it shows comes in)
+    const open = sheet && rootRef.current?.querySelector('.pw-sheet.open'), grows = open && typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    if (grows) grows.observe(open);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', update); grows?.disconnect(); };
   }, [sheet, browsing, docked, playing, worldOn, engine, stage]);
   // Nothing of the game shows behind the whole list or a window over it, so it stops drawing.
   const hidden = covered || (explore === 'full' && !docked);
@@ -547,7 +552,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
     onHopEnd: () => { const id = afterHop.current; afterHop.current = null; if (id) walkTo({ tenant_id: id }); },
     onPrompt: (p) => setPrompt(p),
     onLook: (turned) => { looked.current += turned; if (looked.current > 0.9) coached('look'); },
-    onStallTap: (s) => { coached('visit'); setShopId(s.tenant_id); setSheet('stall'); worldRef.current?.focusStall(s.tenant_id, true); },
+    onStallTap: (s) => { coached('visit'); setShopId(s.tenant_id); setSheet('stall'); worldRef.current?.focusStall(s.tenant_id); },
     onPlotTap: (p) => { setPlot(p); setSheet('plot'); worldRef.current?.focusPlot(p.slot); },
     onPadTap: () => setSheet('hop'),
     onCoinCollect: (c) => {
@@ -608,7 +613,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
   const openStyle = useCallback(() => {
     if (!game.myShopId) return;
     setSheet('style');
-    worldRef.current?.focusStall(game.myShopId, false);
+    worldRef.current?.focusStall(game.myShopId, { alone: true });
     game.loadStall().catch((e) => push(e.message));
   }, [game, push]);
   const onPreview = useCallback((style) => {
@@ -628,7 +633,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
   }
   async function equip(item) {
     setBusy(true);
-    try { await game.equip(item.id); worldRef.current?.sfx.tap(); }
+    try { await game.equip(item.id); worldRef.current?.sfx.tap(); push(`Saved. ${item.name} is on your stall.`); }
     catch (e) { push(e.message); }
     finally { setBusy(false); }
   }
@@ -706,7 +711,7 @@ export default function WorldGame({ backend, navigate, player = '', debug = fals
         : { title: 'Cafés and restaurants', items: fnbShops };
 
   const ui = (
-    <div className={`pw${shell ? ' in-app' : ''}${playing ? '' : ' quiet'}${docked ? ' aside' : ''}`} ref={rootRef} style={{ '--strip': `${strip}px` }} data-pull-refresh-block>
+    <div className={`pw${shell ? ' in-app' : ''}${playing ? '' : ' quiet'}${docked ? ' aside' : ''}${sheet === 'style' ? ' styling' : ''}`} ref={rootRef} style={{ '--strip': `${strip}px` }} data-pull-refresh-block>
       <div className="pw-stage" ref={stageRef} data-no-edge-swipe />
       <div className="pw-fx" ref={fxRef} aria-hidden="true" />
       {playing && (

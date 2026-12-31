@@ -5,6 +5,7 @@ import { ShopAvatar } from '@/components/explore/shared';
 import { useAppText } from '@/lib/appText';
 import { createPickMap } from './pickMap';
 import { usePinPicture } from './usePinPicture';
+import MapCredit from './MapCredit';
 import './home.css';
 import './place.css';
 
@@ -164,7 +165,6 @@ export default function PlacePicker({ shop, start, placed = false, address = '',
   const line = busy === 'look' ? t('Looking up your address…') : busy === 'locate' ? t('Finding where you are…')
     : near ? (home ? t('Everyone on Sellio sees this exact spot. If you’d rather not show your home, put the pin nearby.') : t('Move the map until the pin is on your door.'))
     : find ? (home ? t('Type your address, or tap your neighbourhood on the map.') : t('Type your shop’s address, or tap where it is on the map.')) : home ? t('Tap your neighbourhood on the map to get closer.') : t('Tap where your shop is to get closer.');
-  const out = { target: '_blank', rel: 'noreferrer' };
   return createPortal(
     <div ref={root} className={`hm pp${moving ? ' moving' : ''}${near ? '' : ' far'}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} data-testid="place-picker">
       <div className="hm-map" ref={host} data-no-edge-swipe />
@@ -199,7 +199,7 @@ export default function PlacePicker({ shop, start, placed = false, address = '',
           <i /><img src={pin.src} width={pin.width} height={pin.height} alt="" draggable="false" />
         </div>
       )}
-      <span className="hm-credit pp-credit" style={{ bottom: tall + 6 }}><a href="https://www.openmaptiles.org/" {...out}>© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" {...out}>© OpenStreetMap</a></span>
+      <MapCredit className="hm-credit pp-credit" style={{ bottom: tall + 6 }} />
       <section className="hm-shop pp-card" ref={card}>
         <div className="hm-shop-top">
           <ShopAvatar name={shop.name} logo={shop.logo} size={50} />

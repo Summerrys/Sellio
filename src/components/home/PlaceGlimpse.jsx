@@ -3,6 +3,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { setWorkerUrl } from 'maplibre-gl';
 import { MapPin } from 'lucide-react';
 import { createGlimpse } from '@/home/glimpse';
+import MapCredit from '@/home/MapCredit';
 import { useAppText } from '@/lib/appText';
 import '@/home/place.css';
 
@@ -22,11 +23,10 @@ export default function PlaceGlimpse({ shop, at, area = null }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { made.current?.show(shop, at); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (bare) return area ? <p className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700" data-testid="place-glimpse"><MapPin className="w-4 h-4 text-slate-400 flex-shrink-0" aria-hidden="true" />{area}</p> : null;
-  const out = { target: '_blank', rel: 'noreferrer' };
   return (
     <div className="gl relative h-44 w-full overflow-hidden rounded-xl border border-slate-200" data-testid="place-glimpse">
       <div ref={host} className="absolute inset-0" />
-      <span className="gl-credit"><a href="https://www.openmaptiles.org/" {...out}>© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" {...out}>© OpenStreetMap</a></span>
+      <MapCredit className="gl-credit" />
     </div>
   );
 }

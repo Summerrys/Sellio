@@ -104,6 +104,7 @@ await section('An admin opens Sellio', async () => {
   check(await o.text('.hf-near h2') === 'Near you' && await o.there('.hf-card:not(.hf-ghost)') >= 8 && /\bm$/.test(await o.text('.hf-card small:last-child')), 'what is for sale near them, with how far it is', await o.text('.hf-card'));
   check(/\d+ coins waiting/.test(await o.text('.hf-world')), "today's coins on the game's card", await o.text('.hf-world'));
   check(await o.there('nav[data-tour="bottom-nav"] a') === 5, "Sellio's own bar is under it");
+  await o.page.evaluate(() => document.querySelector('.hm-credit button')?.click()); await sleep(200);
   check(/OpenMapTiles.*OpenStreetMap/s.test(await o.text('.hm-credit')), 'the makers of the streets are named');
   const sent = o.state.asked.explore_near;
   check(sent && sent.p_lat === 1.436 && sent.p_lng === 103.779, 'only a rounded place leaves the phone', sent);

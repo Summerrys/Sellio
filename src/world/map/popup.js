@@ -162,7 +162,8 @@ export function createPopupStreet(kit, scene, surfaces, { motion = 1, coarse = f
     g.add(new THREE.Mesh(keep(mergeParts(postParts)), kit.vcMat));
     const strings = new THREE.Group(); g.add(strings);
     strings.add(new THREE.LineSegments(keep(new THREE.BufferGeometry().setFromPoints(wire)), keep(new THREE.LineBasicMaterial({ color: '#2b1d33' }))));
-    const bulbs = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.075, 8, 6)), keep(new THREE.MeshBasicMaterial()), bulbPts.length);
+    const bulbMat = keep(new THREE.MeshBasicMaterial()); bulbMat.userData.small = true;
+    const bulbs = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.075, 8, 6)), bulbMat, bulbPts.length);
     const m4 = new THREE.Matrix4(), cc = new THREE.Color();
     bulbPts.forEach((v, i) => { m4.makeTranslation(v.x, v.y, v.z); bulbs.setMatrixAt(i, m4); bulbs.setColorAt(i, cc.set(bulbCols[i])); });
     strings.add(bulbs);
@@ -266,8 +267,21 @@ export function createPopupStreet(kit, scene, surfaces, { motion = 1, coarse = f
     s.root.traverse((o) => { if (o.isLine || o.isPoints || o.isSprite) { if (on) o.layers.disable(0); else o.layers.enable(0); } });
   }
 
+  // What stands on a pitch, as boxes in map metres, for what hides the hero (GameWorld.js).
+  const boxesAt = [];
+  function standing(slot) {
+    const s = bySlot[slot]; if (!s) return null;
+    if (boxesAt[slot]?.of !== s) {
+      const at = toMap(s.center.x, s.center.z), front = s.side;
+      const list = s.parts.map(([across, back, fore, h0, h1]) => ({ x0: at.x + Math.min(front * back, front * fore), x1: at.x + Math.max(front * back, front * fore), y0: at.y - across, y1: at.y + across, h0, h1 }));
+      boxesAt[slot] = Object.assign(list, { of: s });
+    }
+    return boxesAt[slot];
+  }
+
   /* level of detail, labels and animations */
   const camLocal = new THREE.Vector3();
+  let quiet = false; // no name tags: a picture of one stall
   function update(dt, t, camera, playerLocal) {
     camLocal.copy(camera.position); root.worldToLocal(camLocal);
     const k = 1 - Math.exp(-dt * 8);
@@ -281,7 +295,7 @@ export function createPopupStreet(kit, scene, surfaces, { motion = 1, coarse = f
       let op = camLocal.y > 60 ? 0 : clamp(1.15 - (camD - 20) / 20, 0, 1);
       if (s.shop.mine) op = Math.max(op, clamp(1.4 - camD / 90, 0, 0.95));
       if (near) op = 1;
-      if (camD < heroD - 0.6) op = 0; // (not between you and the hero)
+      if (quiet || camD < heroD - 0.6) op = 0; // (not between you and the hero)
       s.label.material.opacity += (op - s.label.material.opacity) * k;
       s.label.visible = s.label.material.opacity > 0.02 && !camFar;
       s.ls += ((near ? 1.12 : 1) - s.ls) * k;
@@ -295,7 +309,7 @@ export function createPopupStreet(kit, scene, surfaces, { motion = 1, coarse = f
 
   return {
     root, coins, stalls, get plots() { return plots; }, get pickables() { return pickables; }, get geo() { return geo; },
-    toLocal, toMap, setStreet, setFaded, update,
+    toLocal, toMap, setStreet, setFaded, standing, update, setQuiet(on) { quiet = !!on; },
     setTheme(name) { themeName = name; env?.setTheme(); },
     dispose() {
       for (const s of stalls.values()) s.dispose();

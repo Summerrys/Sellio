@@ -7,6 +7,11 @@ import { loadImage, drawCover } from './images';
 const TAU = Math.PI * 2;
 const GRAD = ['#fb923c', '#e0449a', '#8b2fc9'];
 
+// What stands in the way of a view, as boxes: [half as wide as, from (back is minus), to, bottom, top], in metres
+// from the middle of the pitch. The shelf, the counter, the awning and its edge, the signboard; and the free lot's sign.
+const STALL_PARTS = [[1.35, -0.81, -0.43, 0, 1.72], [1.45, 0.02, 0.8, 0, 1.06], [1.6, -0.95, 1.25, 2.58, 2.95], [1.6, 1.2, 1.3, 2.3, 2.6], [1.1, 0.95, 1.05, 3.03, 3.61]];
+const PLOT_PARTS = { soon: [[1.4, -0.7, 0.92, 0, 2.4]], sign: [[1, 0.28, 0.32, 1.46, 2.24]] };
+
 // Marks what a slot created for itself, so a style change frees exactly that.
 function own(o, { geo = false, mat = false, map = false } = {}) {
   o.userData.ownGeo = geo; o.userData.ownMat = mat; o.userData.ownMap = map;
@@ -324,7 +329,7 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
     const stall = {
       kind: 'stall', shop: { ...shop, tint }, slot, side, z, root,
       center: new THREE.Vector3(side * STALL_X, 0, z), front: new THREE.Vector3(side * 2.9, 0, z),
-      slots: {}, ticks: [], ls: 1, near: false, style: null, boardState: 'idle', disposed: false,
+      slots: {}, ticks: [], ls: 1, near: false, style: null, boardState: 'idle', disposed: false, parts: STALL_PARTS,
     };
 
     const base = [
@@ -417,7 +422,7 @@ export function createStallFactory(kit, { motion = 1 } = {}) {
   function buildPlot(slot, geo, kind, name = '') {
     const root = new THREE.Group(); root.name = `plot:${slot}`;
     const { side, z } = placeOnStreet(root, slot, geo);
-    const plot = { kind: 'plot', plotKind: kind, reserved: name, slot, side, z, root, ticks: [], near: true,
+    const plot = { kind: 'plot', plotKind: kind, reserved: name, slot, side, z, root, ticks: [], near: true, parts: PLOT_PARTS[kind] || PLOT_PARTS.sign,
       center: new THREE.Vector3(side * STALL_X, 0, z), front: new THREE.Vector3(side * 2.9, 0, z) };
     if (kind === 'soon') {
       const body = mesh(coveredGeo, tarpMat); body.position.set(0, 1.2, 0.1); root.add(body);

@@ -1,0 +1,6 @@
+/* who made the streets (MapCredit.jsx): their names, or the "i" they fold into */
+.map-credit a{animation:map-credit-in .25s ease-out}
+.map-credit button{position:relative;display:grid;place-items:center;width:20px;height:20px;margin:0 0 -2px -3px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.72);color:#77718a;cursor:pointer;animation:map-credit-in .25s ease-out}
+.map-credit button::after{content:"";position:absolute;inset:-11px} /* (room for a thumb) */
+@keyframes map-credit-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.map-credit a,.map-credit button{animation:none}}

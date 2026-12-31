@@ -55,7 +55,9 @@ export function createGameWorld(host, {
   let level = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (coarse && window.devicePixelRatio > 3) ? 1 : 0;
   let qualityMode = quality;
   const grade = () => QUALITY[qualityMode === 'saver' ? 2 : level];
-  const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' });
+  // (a picture with nothing behind it, so that what is half see-through in it never shows the page)
+  const picture = document.createElement('canvas'), context = picture.getContext('webgl2', { alpha: false, depth: true, stencil: true, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas: picture, ...(context && { context }), antialias: true, stencil: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -85,7 +87,7 @@ export function createGameWorld(host, {
 
   const kit = createKit(renderer);
   kit.glowPoints = glowPointsForMap(kit);
-  const see = createSeeThrough();
+  const see = createSeeThrough({ smooth: (context?.getParameter(context.SAMPLES) || 0) >= 2 });
   kit.onBuilt = see.patchTree;
   const surfaces = createSurfaces(kit);
   const sky = createSky(kit, scene);
@@ -300,7 +302,7 @@ export function createGameWorld(host, {
     for (const h of raycaster.intersectObjects(pickables(), false)) {
       const d = h.object.userData;
       const shop = d.storefront ? { kind: 'storefront', ref: storefronts.get(d.storefront.tenant_id) } : d.lease ? { kind: 'lease', ref: findUnit(d.lease.district, d.lease.index) } : d.stall ? { kind: 'stall', ref: d.stall } : d.plot ? { kind: 'plot', ref: d.plot } : null;
-      if (shop?.ref && seeThroughAt(shop)) continue;
+      if (shop?.ref && (seeThroughAt(shop) || see.openAt(h.point, camera.position))) continue;
       if (shop) return shop;
       if (d.pad) return { kind: 'pad', ref: d.pad };
       if (d.coin) { const inStreet = popup.coins.coins.has(d.coin.id), m = inStreet ? popup.toMap(d.coin.x, d.coin.z) : { x: d.coin.x, y: -d.coin.z }; return { kind: 'coin', x: m.x, y: m.y }; }
@@ -391,26 +393,39 @@ export function createGameWorld(host, {
     fill.intensity += (LIGHTS[themeName].fill[1] * (lineup && !started ? 2.1 : 1) - fill.intensity) * 0.1; // a brighter light for choosing a hero
   }
 
-  // Fade whatever stands between the camera and the hero.
+  // What stands between the camera and the hero. The stall the hero is beside stays, whichever way you look: only the
+  // window over the hero opens in it (seeThrough.js). What stands by the camera, and would fill the picture, goes.
   const fading = [], boxes = [];
   const windows = layout.rows.map((s) => ({ s, x: s.x, z: -s.y, hx: 3.1, hz: 3, soft: 1.5, k: 0 }));
   const wholes = layout.blocks.map(({ box: s }) => ({ s, x: s.x, z: -s.y, hx: (s.x1 - s.x0) / 2 + 0.2, hz: (s.y1 - s.y0) / 2 + 0.2, soft: 0.01, k: 0 }));
+  const BODY = [[0, 2], [0, 1.3], [0, 0.5], [-0.36, 1.2], [0.36, 1.2]]; // points of the hero: sideways, up
+  const BESIDE = 5.2; // metres from the middle of a stall: the hero is at it
+  // How much of the hero a stall (or what stands on a free lot) really hides, 0 to 1.
+  function hides(s, x, y, c) {
+    const made = popup.standing(s.slot); if (!made) return 0;
+    const cx = c.x, cy = -c.z, l = Math.hypot(cx - x, cy - y) || 1, ax = -(cy - y) / l, ay = (cx - x) / l;
+    let n = 0;
+    for (const [side, up] of BODY) { const px = x + ax * side, py = y + ay * side; if (made.some((b) => crosses(b, px, py, up, cx, cy, c.y))) n++; }
+    return n / BODY.length;
+  }
   function fadeBetween(dt) {
     fading.length = 0;
-    const c = camera.position, playing = started && rig.mode !== 'island' && rig.climb < 0.25;
+    const c = camera.position, playing = started && rig.mode !== 'island' && rig.climb < 0.25, x = hero.x, y = -hero.z;
     for (const s of layout.solids) {
-      const hit = playing && Math.abs(s.x - hero.x) < 34 && Math.abs(s.y + hero.z) < 34 && crosses(s, hero.x, -hero.z, 1.3, c.x, -c.z, c.y, 0.45);
-      const goal = hit && hit[1] - hit[0] > 0.02 ? 1 : 0;
+      const hit = playing && Math.abs(s.x - x) < 34 && Math.abs(s.y - y) < 34 && crosses(s, x, y, 1.3, c.x, -c.z, c.y, 0.45);
+      const beside = s.slot !== null && Math.hypot(s.x - x, s.y - y) < BESIDE;
+      // (out of it again within a step, the line only brushes a wall the hero stands at)
+      const goal = hit && !beside && hit[1] - hit[0] > 0.02 && hit[1] * Math.hypot(c.x - x, -c.z - y) > 1 ? 1 : 0;
       s.k += (goal - s.k) * Math.min(1, dt * (goal ? 9 : 5)); if (s.k < 0.01) s.k = 0;
-      if (s.slot !== null) popup.setFaded(s.slot, s.k > 0.3);
+      if (s.slot !== null) popup.setFaded(s.slot, s.k > 0.3 || (beside && !!hit && hides(s, x, y, c) > 0.3));
       if (s.k) fading.push({ x: s.x, z: -s.y, half: s.half, k: s.k });
     }
     fading.sort((a, b) => b.k - a.k);
     see.setCuts(fading);
-    // a row of houses opens like a window, as wide as the picture is there; a block fades whole
+    // a row of houses opens like a window, as wide as the picture is there; a block goes whole
     boxes.length = 0;
     for (const w of [...windows, ...wholes]) {
-      const hit = playing && crosses(w.s, hero.x, -hero.z, 1.3, c.x, -c.z, c.y, 0.3), open = hit && hit[1] - hit[0] > 0.015;
+      const hit = playing && crosses(w.s, x, y, 1.3, c.x, -c.z, c.y, 0.3), open = hit && hit[1] - hit[0] > 0.015;
       if (open && w.soft > 0.1) {
         const run = c.z - hero.z, far = Math.hypot(c.x - hero.x, run) * (1 - (hit[0] + hit[1]) / 2);
         w.z = hero.z + run * (hit[0] + hit[1]) / 2; w.hz = Math.min(9, Math.abs(run) * (hit[1] - hit[0]) / 2 + 1.6 + far * 0.75);
@@ -501,16 +516,17 @@ export function createGameWorld(host, {
   canvas.addEventListener('webglcontextlost', onLost);
 
   /* --------------------------------------------------------- close-ups */
-  let focused = false;
+  let focused = false, stoodAside = false; // (the hero, and the name tags, are out of a picture of their stall)
   const closeUp = (shot) => { focused = true; rig.toShot(shot); };
+  const standAside = (on) => { if (on !== stoodAside) { stoodAside = on; popup.setQuiet(on); avatar.setHidden(on); } };
   const nearer = (base, by) => { const now = rig.pose.yaw; return Math.abs(wrap(base + by - now)) < Math.abs(wrap(base - by - now)) ? base + by : base - by; };
   function shotOfPlot(plot) { // a shop's front, seen from across the boulevard
     const base = plot.side > 0 ? 0 : Math.PI; // the camera stands south of a shop on the north side
-    return { x: plot.x, y: 3.9, z: -(plot.front), yaw: nearer(base, 0.42), pitch: 0.12, dist: tall() ? 21 : 15.5, half: 4.2 };
+    return { x: plot.x, y: 3.9, z: -(plot.front), yaw: nearer(base, 0.42), pitch: 0.12, dist: tall() ? 21 : 15.5, half: 4.2, tall: 4.7 };
   }
   function shotOfPitch(st) { // a stall, seen from the middle of the street and above
     const m = popup.toMap(st.center.x, st.center.z), east = m.x > STREET_X;
-    return { x: m.x + (east ? -0.7 : 0.7), y: 1.95, z: -m.y, yaw: nearer(east ? -Math.PI / 2 : Math.PI / 2, 0.52), pitch: 0.27, dist: tall() ? 9.4 : 8, half: 2.1 };
+    return { x: m.x + (east ? -0.7 : 0.7), y: 1.95, z: -m.y, yaw: nearer(east ? -Math.PI / 2 : Math.PI / 2, 0.52), pitch: 0.27, dist: tall() ? 9.4 : 8, half: 2.1, tall: 2 };
   }
 
   /* ------------------------------------------------- arriving and hopping */
@@ -610,11 +626,12 @@ export function createGameWorld(host, {
     setCollectEnabled(on) { collectEnabled = !!on; },
     coinCount: () => popup.coins.count() + islandCoins.count(),
     setStallStyle(tenantId, style) { popup.stalls.get(tenantId)?.setStyle(style); },
-    focusStall(tenantId) { const s = popup.stalls.get(tenantId); if (s) closeUp(shotOfPitch(s)); },
+    /** alone: only the stall is in the picture, without the hero in front of it. */
+    focusStall(tenantId, { alone = false } = {}) { const s = popup.stalls.get(tenantId); if (!s) return; closeUp(shotOfPitch(s)); standAside(alone && started); },
     focusPlot(slot) { const p = popup.plots.find((x) => x.slot === slot); if (p) closeUp(shotOfPitch(p)); },
     focusStorefront(tenantId) { const s = storefronts.get(tenantId); if (s) closeUp(shotOfPlot(s.plot)); },
     focusLease(district, index) { const o = findUnit(district, index); if (o) closeUp(shotOfPlot(o.plot)); },
-    clearFocus() { if (focused && rig.mode === 'shot') rig.toChase(0.75); focused = false; },
+    clearFocus() { if (focused && rig.mode === 'shot') rig.toChase(0.75); focused = false; standAside(false); },
     walkToStall(tenantId) { const s = popup.stalls.get(tenantId); if (s && started) goTo({ kind: 'stall', ref: s }); },
     walkToStorefront(tenantId) { const s = storefronts.get(tenantId); if (s && started) goTo({ kind: 'storefront', ref: s }); },
     walkToLease(district, index) { const o = findUnit(district, index); if (o && started) goTo({ kind: 'lease', ref: o }); },
@@ -623,8 +640,10 @@ export function createGameWorld(host, {
     usePrompt() { if (prompt && started && !blocked) open(prompt); },
     burstAtStall(tenantId) { const s = popup.stalls.get(tenantId); if (!s) return; const m = popup.toMap(s.side * 4.8, s.z); fx.burst(new THREE.Vector3(m.x, 2.6, -m.y)); sfx.unlock(); },
     celebrate() { fx.burst(new THREE.Vector3(avatar.position.x, 2, -avatar.position.y), 16); sfx.reward(); },
-    /** A panel covers part of the picture: px to shift the subject left and up. */
-    setViewInset(x, y, snap, room) { rig.setInset(x, y, snap, room); },
+    /** A panel covers part of the picture: px to shift the subject left and up, and the width and the height left free. */
+    setViewInset(x, y, snap, room, high) { rig.setInset(x, y, snap, room, high); },
+    /** The stalls (their pitch) and shops ('shop') left out of the picture just now (for the checks). */
+    gone: () => layout.solids.filter((s) => s.k > 0.5).map((s) => s.slot ?? 'shop'),
     setInputBlocked(on) { blocked = !!on; if (blocked) { keys.clear(); stick.x = stick.y = 0; avatar.stop(); } steer(); },
     setStick(x, y) { stirred(); stick.x = x; stick.y = y; steer(); },
     tapAt(x, y) { onTap(x, y); },
@@ -675,13 +694,13 @@ export function createGameWorld(host, {
   };
   if (debug) {
     api.debug = {
-      scene, camera, nav, layout, rig, avatar, popup, neighbours, storefronts, islandCoins, tufts, props, renderer, get units() { return units(); },
+      scene, camera, nav, layout, rig, avatar, popup, see, neighbours, storefronts, islandCoins, tufts, props, renderer, get units() { return units(); },
       setFast(on) { fastTest = !!on; }, pause(on) { paused = !!on; },
       /** Runs the game `n` steps of `ms` without drawing (tests). */
       run(ms, n = 1, each) { const out = []; for (let i = 0; i < n; i++) { clock.elapsedTime += ms / 1000; advance(ms / 1000, clock.elapsedTime); const d = started ? districtAt(avatar.position.x, avatar.position.y, layout) : null; if (d !== district) { district = d; events.onDistrictChange?.(d); } promptAt = -1e9; updatePrompt(performance.now()); if (each) out.push(each()); } return out; },
       /** How much of the hero can be seen, 0 to 1: draws the hero in one flat colour and counts, alone and with everything else. */
       seen() {
-        const w = 300, h = Math.max(1, Math.round(w / camera.aspect)), out = new THREE.WebGLRenderTarget(w, h), flat = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false }), px = new Uint8Array(w * h * 4);
+        const w = 300, h = Math.max(1, Math.round(w / camera.aspect)), out = new THREE.WebGLRenderTarget(w, h, { samples: 4 }), flat = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false }), px = new Uint8Array(w * h * 4);
         const body = avatar.root.children[0], was = [], hidden = [], auto = renderer.shadowMap.autoUpdate;
         body.traverse((o) => { if (o.isMesh) { was.push([o, o.material]); o.material = flat; } });
         const count = () => { renderer.setRenderTarget(out); renderer.render(scene, camera); renderer.readRenderTargetPixels(out, 0, 0, w, h, px); let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > 190 && px[i + 1] < 70 && px[i + 2] > 190) n++; return n; };
