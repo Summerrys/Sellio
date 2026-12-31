@@ -55,7 +55,10 @@ async function playing(at, { view = PHONE, ...options } = {}) {
   d.show = (name) => show(page, name);
   // the open panel, measured once what it shows has come in
   d.panel = async (name) => {
-    await page.waitForFunction(() => !!document.querySelector('.pw-sheet.open'), null, { timeout: 20000 }).catch(() => { /* said below */ }); await sleep(500);
+    // (open, and done sliding up)
+    await page.waitForFunction(() => {
+      const top = document.querySelector('.pw-sheet.open')?.getBoundingClientRect().top, was = window.__panelTop; window.__panelTop = top; return top !== undefined && top === was;
+    }, null, { timeout: 20000, polling: 700 }).catch(() => { /* said below */ });
     const m = await page.evaluate(() => {
       const el = document.querySelector('.pw-sheet.open'); if (!el) return null;
       const bar = document.querySelector('nav[data-tour="bottom-nav"]').getBoundingClientRect(), box = el.getBoundingClientRect(), list = el.querySelector('.pw-scroll');
