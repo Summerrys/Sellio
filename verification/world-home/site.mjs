@@ -52,8 +52,8 @@ export async function setUp(app, deps) {
   // database has no such functions. finds: whether the address search answers. live: sellio.sg
   // itself and the real tiles, with only the database a stand-in (verification/map-live.browser.mjs). places: the shops on
   // the map, as explore_places gives them, in place of the made-up ones; photos(address): their pictures, { body,
-  // contentType } (it may take its time), or nothing when one can't be had; logo: the person's own shop's. real: this build, with the real tiles and pictures.
-  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false, places = null, photos = null, logo = null, real = false }) {
+  // contentType } (it may take its time), or nothing when one can't be had; logo: the person's own shop's. answers: the database's, by name, in place of the made-up ones. real: this build, with the real tiles and pictures.
+  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false, places = null, photos = null, logo = null, real = false, answers = null }) {
     const signedIn = !!who;
     const game = createStandIn({ signedIn, latency: 40, ...world });
     const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'someone@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
@@ -111,6 +111,7 @@ export async function setUp(app, deps) {
       explore_similar: (a) => sold().filter((r) => r.product_id !== a.p_product_id).slice(a.p_offset || 0, (a.p_offset || 0) + (a.p_limit || 8)), shop_rating_summary: () => [], chat_unread: () => ({ buying: 0, selling: 0, by_tenant: {} }), chat_list: () => [],
       ...(marked && { explore_places: () => (spot ? [...marked.filter((r) => r.id !== 'demo-mine'), ...mineShown()] : marked), explore_near: (a) => find({ ...a, p_limit: a.p_limit }) }),
       ...(spot && { my_shop_place: ownPlace, save_shop_place: setPlace, hide_shop_place: () => { ownPlace(); if (own) own.off = true; return ownPlace(); }, show_shop_place: () => { ownPlace(); if (own) own.off = false; return ownPlace(); } }),
+      ...answers,
     };
     const unborn = [...(marked ? [] : ['explore_places', 'explore_near']), ...(spot ? [] : ['my_shop_place', 'save_shop_place', 'hide_shop_place', 'show_shop_place'])];
     const state = { calls, asked: {}, offline: false, streets, finds, looked: [], photos: [], game, items, marked };

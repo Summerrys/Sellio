@@ -23,7 +23,10 @@ on:
         description: "With pictures: places to look up, as in: Ghim Moh Market | MY: Austin Crest"
         default: ''
       shops:
-        description: "With pins: slug:lng,lat for an exact spot, slug:lng,lat:Area by area only, with | between them"
+        description: "With pins: now, or as if shops stood somewhere: slug:lng,lat for an exact spot, slug:lng,lat:Area by area only, with | between them"
+        default: now
+      at:
+        description: "With pins: where the person is, lng,lat (Marsiling without it)"
         default: ''
       change:
         description: "With pins: a change to look at before it goes live (git diff | gzip | base64)"
@@ -67,6 +70,7 @@ jobs:
         if: ${{ inputs.what == 'pins' }}
         env:
           SHOPS: ${{ inputs.shops }}
+          AT: ${{ inputs.at }}
       - run: node verification/map-tiles.browser.mjs /tmp/sellio-verification
         if: ${{ inputs.what == 'everything' }}
       # The address search of a seller's "Where is your shop?", for real (src/lib/addressSearch.js): what it finds for a few

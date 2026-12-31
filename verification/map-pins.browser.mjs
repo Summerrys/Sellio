@@ -11,9 +11,12 @@
 //     view when the sheet moves.
 // Run: node verification/map-pins.browser.mjs /tmp/sellio-verification [folder for pictures]
 //
-// SHOPS='slug:lng,lat[:area] | …' looks instead of checking: this build with the real streets and the real shops' own
-// pictures, as if those shops stood there (an exact spot, or by area only with the area's name). Any visitor of sellio.sg can read what
-// it reads, and it changes nothing. For GitHub's machine, as this workspace can't reach them: Actions → Map check → pins.
+// SHOPS looks instead of checking, for GitHub's machine, as this workspace can't reach the real streets: Actions → Map
+// check → pins. This build with the real streets, and the shops, items and pictures any visitor of sellio.sg can read;
+// it changes nothing.
+//   SHOPS=now                             as things are;
+//   SHOPS='slug:lng,lat[:area] | …'       and as if these shops stood there (an exact spot, or by area only with its name);
+//   AT=lng,lat                            where the person is.
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PHONE, setUp, SUPABASE, WHO_KEPT } from './world-home/site.mjs';
@@ -42,22 +45,20 @@ if (process.env.SHOPS) {
   const worker = await readFile('public/_worker.js', 'utf8'), KEY = /SUPABASE_ANON_KEY = '([^']+)'/.exec(worker)[1];
   const ask = (name, args = {}) => real(`${SUPABASE}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }).then((r) => r.json());
   const [all, now, items] = [await ask('explore_shops'), await ask('explore_places'), await ask('explore_search', { p_sort: 'best', p_limit: 60 })];
-  const places = process.env.SHOPS.split('|').map((words) => {
+  const asked = process.env.SHOPS.trim() === 'now' ? [] : process.env.SHOPS.split('|').map((words) => {
     const [slug, at, area] = words.split(':').map((x) => x.trim()), s = all.find((x) => x.shop_slug === slug), [lng, lat] = (at || '').split(',').map(Number), own = items.filter((x) => x.shop_slug === slug);
     if (!s) throw new Error(`no shop ${slug}`);
     return shop(slug, { id: s.shop_id, slug, name: s.shop_name, logo_url: s.shop_logo_url, type: s.shop_type, industry: s.shop_type === 'merchant' ? 'f&b' : null, country: lat > 1.475 ? 'Malaysia' : 'Singapore', currency: own[0]?.currency || 'SGD', lng, lat, exact: !area, area: area || null,
       picks: own.slice(0, 3).map((x) => ({ id: x.product_id, name: x.product_name, price: x.price, image_url: x.image_url })) });
   });
-  console.log(`  On the map now: ${now.map((p) => p.slug).join(', ')}. As if there: ${places.map((p) => p.slug).join(', ')}`);
-  const near = process.env.AT?.split(',').map(Number) || HERE;
-  const d = await open({ places: [...now.filter((p) => !places.some((q) => q.id === p.id)), ...places], real: true, view: { ...PHONE, deviceScaleFactor: 2 }, at: near });
+  const places = [...now.filter((p) => !asked.some((q) => q.id === p.id)), ...asked]; console.log(`  On the map now: ${now.map((p) => p.slug).join(', ')}${asked.length ? `. As if there: ${asked.map((p) => p.slug).join(', ')}` : ''}`);
+  const answers = Object.fromEntries(['explore_feed', 'explore_search', 'explore_near', 'explore_kinds', 'explore_merchants', 'explore_shops', 'explore_similar'].map((name) => [name, (args) => ask(name, args)]));
+  const d = await open({ places, answers, real: true, view: { ...PHONE, viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 }, at: process.env.AT ? process.env.AT.split(',').map(Number) : HERE });
   check(d.up, 'the map is up'); await d.page.addStyleTag({ content: '[data-install-banner]{display:none!important}' });
-  await d.still(); await sleep(5000); await d.shot('pins-near');
-  // (as when they have moved the map by hand: the sheet makes way)
-  await d.page.evaluate(() => window.__sellioHome.current.setAt('mini')); await sleep(900);
-  await d.page.evaluate((spots) => window.__sellioHome.current.map.fit(spots, 0), places.filter((p) => p.country === 'Singapore').map((p) => [p.lng, p.lat])); await sleep(1500); await d.still(); await sleep(3000); await d.shot('pins-all');
-  await d.page.evaluate(() => window.__sellioHome.current.setAt('half')); await sleep(900);
-  for (const p of places.filter((x) => x.country === 'Singapore')) { await d.page.evaluate((id) => window.__sellioHome.current.showShop(id), p.id); await sleep(1500); await d.still(); await sleep(3500); await d.shot(`pins-${p.slug}`); }
+  await d.still(); await sleep(5000); await d.shot('pins-half');
+  const sheet = async (at) => { await d.page.evaluate((x) => window.__sellioHome.current.setAt(x), at); await sleep(1500); await d.still(); await sleep(2500); };
+  await sheet('mini'); await d.shot('pins-mini'); await sheet('full'); await d.shot('pins-full'); await sheet('half');
+  for (const p of places.filter((x) => x.country === 'Singapore').slice(0, 5)) { await d.page.evaluate((id) => window.__sellioHome.current.showShop(id), p.id); await sleep(1500); await d.still(); await sleep(3000); await d.shot(`pins-${p.slug}`); }
   check(d.errors.length === 0, 'without an error', d.errors.slice(0, 4)); await d.close(); await browser.close(); process.exit(failed ? 1 : 0);
 }
 
