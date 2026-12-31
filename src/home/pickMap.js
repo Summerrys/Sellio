@@ -24,6 +24,7 @@ export function createPickMap(host, { start, padding = {}, language = 'en', tile
   const map = new maplibregl.Map({
     container: box, style: homeStyle({ tiles, language }), center: start.at, zoom: start.zoom, pitch: 0, bearing: 0, minZoom: 4, maxZoom: 19.4, dragRotate: false, touchPitch: false, pitchWithRotate: false, doubleClickZoom: false, renderWorldCopies: false, attributionControl: false,
     pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 160, canvasContextAttributes: { antialias: true },
+    zoomLevelsToOverscale: undefined, // (close in, the streets come in whole tiles, so the neighbourhood's name in them is still there to read: names.js)
   });
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
   map.getCanvas().setAttribute('aria-label', words.map || 'Map');
