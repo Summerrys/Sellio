@@ -15,9 +15,9 @@ on:
         type: boolean
         default: false
       what:
-        description: "Everything, or one look: the shops' own pictures (can each be drawn on the map?), the map with shops as if they stood somewhere (pins), or a shop's place in its set-up (signup)"
+        description: "Everything, or one look: the shops' own pictures (can each be drawn on the map?), the map with shops as if they stood somewhere (pins), a shop's place in its set-up (signup), or the game's panels on the live site (panels)"
         type: choice
-        options: [everything, pictures, pins, signup]
+        options: [everything, pictures, pins, signup, panels]
         default: everything
       look_up:
         description: "With pictures: places to look up, as in: Ghim Moh Market | MY: Austin Crest"
@@ -83,6 +83,11 @@ jobs:
         if: ${{ always() && inputs.what == 'everything' }}
         env:
           SECTORS: ${{ inputs.sectors && '1' || '0' }}
+      # The game's panels, the stall beside the hero and the map's credit, on the live pages.
+      - run: node verification/world-panels.browser.mjs /tmp/sellio-verification
+        if: ${{ always() && (inputs.what == 'everything' || inputs.what == 'panels') }}
+        env:
+          LIVE: '1'
       # Reporting an item and blocking its seller, on the live pages.
       - run: node verification/report-and-block.browser.mjs /tmp/sellio-verification
         if: ${{ always() && inputs.what == 'everything' }}

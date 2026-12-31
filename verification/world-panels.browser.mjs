@@ -9,11 +9,12 @@
 //   - the stall the hero stands at stays in the picture whichever way they look, and so do the hero;
 //   - who made the streets: their names on the map at first, then an "i" that brings them back.
 // Run: node verification/world-panels.browser.mjs /tmp/sellio-verification [folder for pictures] [part, e.g. panels]
+// LIVE=1: on sellio.sg itself, with only the database a stand-in (Actions → Map check does), and a few pictures in the log.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { PHONE, setUp, WHO_KEPT } from './world-home/site.mjs';
 
-const shots = process.argv[3] || null;
+const LIVE = process.env.LIVE === '1', shots = process.argv[3] || null;
 if (shots) await mkdir(shots, { recursive: true });
 const { browser, device } = await setUp(process.cwd(), process.argv[2] || '/tmp/sellio-verification');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,10 +30,15 @@ const section = async (name, run) => {
   try { await run(); } catch (e) { check(false, `${name}: ran to its end`, e.message.split('\n')[0]); }
   for (const d of all.splice(0)) { check(d.errors.length === 0, 'nothing went wrong on the page', d.errors.slice(0, 3)); await d.close(); }
 };
+async function show(page, name) { // (in the log, as map-live.browser.mjs does)
+  if (!LIVE) return;
+  const data = (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
+  console.log(`BEGIN PICTURE ${name}`); for (let i = 0; i < data.length; i += 2000) console.log(data.slice(i, i + 2000)); console.log('END PICTURE');
+}
 const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 // In the game, at a spot of the island (metres; the hero looks along `heading`).
 async function playing(at, { view = PHONE, ...options } = {}) {
-  const d = await device({ view, world: { hero: 'kai' }, storage: { ...WHO_KEPT, 'sellio-world-coached': '1', 'sellio-world-time': 'dusk', 'sellio-world-last': JSON.stringify({ day: today, x: at[0], y: at[1], heading: at[2] }) }, ...options });
+  const d = await device({ live: LIVE, view, world: { hero: 'kai' }, storage: { ...WHO_KEPT, 'sellio-world-coached': '1', 'sellio-world-time': 'dusk', 'sellio-world-last': JSON.stringify({ day: today, x: at[0], y: at[1], heading: at[2] }) }, ...options });
   const { page } = d; all.push(d);
   await page.goto('https://sellio.sg/World');
   await page.waitForFunction(() => !!document.querySelector('.pw-hud, .pw-sheet.hero.open') && !document.querySelector('.pw-loading'), null, { timeout: 90000 });
@@ -41,6 +47,7 @@ async function playing(at, { view = PHONE, ...options } = {}) {
   d.shut = () => d.tap('.pw-sheet.open [data-close]');
   d.text = (selector) => page.locator(selector).first().innerText().catch(() => '');
   d.shot = (name) => (shots ? page.screenshot({ path: path.join(shots, `${name}.png`) }) : null);
+  d.show = (name) => show(page, name);
   // the open panel, measured once what it shows has come in
   d.panel = async (name) => {
     await sleep(500);
@@ -83,7 +90,7 @@ await section('Styling a stall', async () => {
   await o.tap('.pw-main'); await o.tap('.pw-sheet.open .pw-actions .pw-ghost'); await sleep(1500);
   check(/Saved/.test(await o.text('[data-testid="stall-saved"]')), 'it opens on "Saved"', await o.text('.pw-sheet.open .pw-buybar'));
   const seen = await o.page.evaluate(() => { const w = window.__world, s = w.layout.solids.find((q) => q.slot === 0), top = document.querySelector('.pw-sheet.open').getBoundingClientRect().top, y = [0, 3.6].map((up) => w.screenPoint(s.x, s.y, up).y); return { top, y }; });
-  check(seen.y[1] > 0 && seen.y[0] < seen.top + 12, 'the whole stall is above the panel', seen);
+  check(seen.y[1] > 0 && seen.y[0] < seen.top + 12, 'the whole stall is above the panel', seen); await o.show('panel-style');
   await o.tap('.pw-sheet.open .pw-item', 1);
   check(/Chalkboard/.test(await o.text('[data-testid="stall-trying"]')) && /Unlock for 10/.test(await o.text('[data-testid="stall-trying"] button')), 'one you don\'t own is tried on, with its price on the button', await o.text('.pw-sheet.open .pw-buybar'));
   await o.tap('[data-testid="stall-trying"] button'); await sleep(600);
@@ -101,15 +108,15 @@ await section('Beside a stall', async () => {
     for (let i = 0; i < 8; i++) { await o.page.evaluate(() => window.__world.lookBy(Math.PI / 4, 0)); await sleep(1300); if ((await o.page.evaluate(() => window.__world.gone())).includes(0)) gone.push(i); }
     return gone;
   };
-  for (const [name, x, y] of [['at its corner', 80.5, -55.2], ['in front of it', 80.9, -57], ['behind it', 76.2, -57]]) { const gone = await look(x, y); check(gone.length === 0, `${name}, the stall stays whichever way they look`, gone); await o.shot(`beside-${name.split(' ')[0]}`); }
+  for (const [name, x, y] of [['at its corner', 80.5, -55.2], ['in front of it', 80.9, -57], ['behind it', 76.2, -57]]) { const gone = await look(x, y); check(gone.length === 0, `${name}, the stall stays whichever way they look`, gone); await o.shot(`beside-${name.split(' ')[0]}`); await o.show(`beside-${name.split(' ')[0]}`); }
 });
 
 await section('Who made the streets', async () => {
-  const d = await device({ view: PHONE, storage: { ...WHO_KEPT }, world: { hero: 'kai' }, at: [103.7791, 1.43552] }), { page } = d; all.push(d);
+  const d = await device({ live: LIVE, view: PHONE, storage: { ...WHO_KEPT }, world: { hero: 'kai' }, at: [103.7791, 1.43552] }), { page } = d; all.push(d);
   await page.goto('https://sellio.sg/explore'); await page.waitForFunction(() => !!document.querySelector('.hm.map-up'), null, { timeout: 60000 });
   const says = () => page.locator('.hm-credit').first().innerText(), names = /OpenMapTiles.*OpenStreetMap/s;
   check(names.test(await says()), 'their names are on the map as it opens', await says());
-  await sleep(6500); check(!names.test(await says()) && await page.locator('.hm-credit button[aria-label="About this map"]').count() === 1, 'after a few seconds there is only the "i"', await says());
+  await sleep(6500); check(!names.test(await says()) && await page.locator('.hm-credit button[aria-label="About this map"]').count() === 1, 'after a few seconds there is only the "i"', await says()); await show(page, 'map-credit');
   await page.tap('.hm-credit button'); await sleep(300); check(names.test(await says()) && await page.locator('.hm-credit a[href="https://www.openstreetmap.org/copyright"]').count() === 1, 'which brings them back, with the way to the licence');
   await page.mouse.move(200, 260); await page.touchscreen.tap(150, 260); await sleep(400); check(!names.test(await says()), 'a touch on the map puts them away');
   await page.evaluate(() => document.querySelector('nav[data-tour="bottom-nav"] a[href="/explore/me"]').click()); await page.waitForFunction(() => location.pathname === '/explore/me'); await sleep(500); await page.goBack(); await sleep(1200);
