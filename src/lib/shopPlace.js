@@ -46,6 +46,14 @@ export function useShopPlace(tenantId, on = true) {
   return { place, save, hide, show };
 }
 
+/** The place of a shop that has just been set up, saved with nobody waiting for it: whether it could be. (Without it the
+ *  shop is simply not on the map yet, and Settings has the step.) */
+export async function savePlaceOf(tenantId, { at, area }) {
+  try { await call('save_shop_place', { p_tenant_id: tenantId, p_lat: at[1], p_lng: at[0], p_area: short(area) }); placesChanged(); return true; } catch (e) {
+    console.warn('The new shop’s place wasn’t saved:', e?.message || e); return false;
+  }
+}
+
 /** A shop as the map shows it: { id, name, logo, type, icon }. tenant: its row; place: useShopPlace's. */
 export function shopOnMap(tenant, place) {
   const type = tenant.seller_type === 'merchant' ? 'merchant' : 'home', name = String(tenant.name || '').trim();

@@ -12,6 +12,7 @@ import { getSupabase } from '@/lib/supabaseClient';
 import { INDUSTRY_OPTIONS, isFnBIndustry, normalizeIndustry } from '@/lib/industry';
 import { countryNamed, shopCountry } from '@/lib/countries';
 import { COLOR_SETS } from '@/components/theme/themeUtils';
+import { addressKey } from '@/lib/branchPlace';
 
 // tenants.settings key: when the owner finished the setup (ISO time).
 export const SETUP_DONE_KEY = 'business_setup_done_at';
@@ -61,16 +62,25 @@ function themeForm(theme) {
   return { theme: '' };
 }
 
+// The shop's pin on Sellio's map as the Branch step keeps it (lib/branchPlace.js): where it is now;
+// or nothing yet, when its address is looked up; or not asked at all, when it was taken off the map
+// or isn't theirs to set. place: what my_shop_place answers, or null.
+function placeForm(place, address, country) {
+  if (!place || place.off) return { noPlace: true };
+  return place.set ? { place: { at: [place.lng, place.lat], area: place.area, by: 'shop' }, placeFor: addressKey(address, country) } : {};
+}
+
 // The onboarding's form, filled in from the shop. existingItems / existingTables: how many it
 // has (its menu step is done when it has items; its tables step when it has tables).
-export function setupFormFrom({ tenant, theme = null, hours = [], existingItems = 0, existingTables = 0 }) {
+export function setupFormFrom({ tenant, theme = null, hours = [], existingItems = 0, existingTables = 0, place = null }) {
   const settings = tenant?.settings || {};
   const industry = normalizeIndustry(tenant?.industry);
   const colours = themeForm(theme);
+  const country = countryNamed(tenant?.country)?.name || shopCountry(tenant).name;
   return {
     businessName: tenant?.name || '',
     businessType: INDUSTRY_OPTIONS.some((option) => option.value === industry) ? industry : '',
-    country: countryNamed(tenant?.country)?.name || shopCountry(tenant).name,
+    country,
     logoUrl: tenant?.logo_url || '',
     ...colours,
     savedTheme: colours, // to tell whether the owner changed the colours
@@ -79,6 +89,7 @@ export function setupFormFrom({ tenant, theme = null, hours = [], existingItems 
     taxInclusive: !!settings.tax_inclusive,
     branchName: settings.branch_name || '',
     address: tenant?.address || '',
+    ...placeForm(place, tenant?.address, country),
     ...(hours.length ? { operatingHours: hoursForm(hours) } : {}),
     tables: [],
     shopSlug: tenant?.slug || '',
@@ -87,15 +98,16 @@ export function setupFormFrom({ tenant, theme = null, hours = [], existingItems 
   };
 }
 
-// What the setup reads before it opens: the shop's colours, opening hours, and how many items
-// and tables it has.
+// What the setup reads before it opens: the shop's colours, opening hours, how many items and
+// tables it has, and its place on Sellio's map (which it can do without).
 export async function loadSetupForm(tenant) {
   const supabase = await getSupabase();
-  const [theme, hours, items, tables] = await Promise.all([
+  const [theme, hours, items, tables, place] = await Promise.all([
     supabase.from('theme_configs').select('color_set_name, primary_color, accent_color').eq('tenant_id', tenant.id).maybeSingle(),
     supabase.from('business_hours').select('day_of_week, open_time, close_time, is_closed').eq('tenant_id', tenant.id),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('tenant_id', tenant.id),
     supabase.from('tables').select('id', { count: 'exact', head: true }).eq('tenant_id', tenant.id),
+    supabase.rpc('my_shop_place', { p_tenant_id: tenant.id }),
   ]);
   for (const result of [theme, hours, items, tables]) if (result.error) throw result.error;
   return setupFormFrom({
@@ -104,6 +116,7 @@ export async function loadSetupForm(tenant) {
     hours: hours.data || [],
     existingItems: items.count || 0,
     existingTables: tables.count || 0,
+    place: place.error ? null : place.data,
   });
 }
 

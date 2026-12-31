@@ -7,6 +7,7 @@ import { shrinkImage, LOGO_MAX_SIDE, LONG_CACHE } from '@/lib/imageShrink';
 import { useTenant } from '@/components/tenant/TenantContext';
 import ThemeSelector from '@/components/theme/ThemeSelector';
 import SellingSettingsForm from '@/components/shop/SellingSettingsForm';
+import ShopPlaceStep from '@/components/shop/ShopPlaceStep';
 import ShareShop from '@/components/shop/ShareShop';
 import ProductFormDialog from '@/components/products/ProductFormDialog';
 import OnboardingProgress from '@/components/onboarding/OnboardingProgress';
@@ -14,11 +15,13 @@ import { PaymentQRTab } from './TenantSettings';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, ImagePlus, Plus, Check, ArrowLeft, ArrowRight, Palette, Truck, QrCode, ShoppingBag, Share2 } from 'lucide-react';
+import { Loader2, ImagePlus, Plus, Check, ArrowLeft, ArrowRight, MapPin, Palette, Truck, QrCode, ShoppingBag, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { showError } from '@/lib/plainError';
 import { createPageUrl } from '@/utils';
 import { isShopTenant } from '@/lib/shopSelling';
+import { useShopPlace } from '@/lib/shopPlace';
+import { useShopPlacesOpen, useWorldHome } from '@/lib/worldAccess';
 import { useBackToClose, handOverBackStep, removeBackStep } from '@/lib/useBackToClose';
 import { currencyPrefix, formatMoney } from '@/lib/money';
 import { celebrateLaunch } from '@/lib/celebrate';
@@ -30,9 +33,10 @@ import { useAppText, N_ } from '@/lib/appText';
 // be skipped and changed later in Settings; the Dashboard shows "Finish setting up"
 // until the owner finishes here.
 // progress: the step's name under its number in the progress header.
-const STEPS = [
+const ALL_STEPS = [
   { key: 'look', progress: N_('Shop Look'), icon: Palette, title: N_('Your shop’s look'), subtitle: N_('Add a logo and pick your colours.') },
   { key: 'selling', progress: N_('How You Sell'), icon: Truck, title: N_('How you sell'), subtitle: N_('Self-collection, delivery, or both.') },
+  { key: 'place', progress: N_('Your Place'), icon: MapPin, title: N_('Your place on the map'), subtitle: N_('Shoppers near you find you on Sellio’s map.'), soon: N_('Soon, shoppers will find the shops near them on a map.') },
   { key: 'payment', progress: N_('Get Paid'), icon: QrCode, title: N_('Get paid'), subtitle: N_('Upload your payment QR. Buyers see it after they order.') },
   { key: 'listings', progress: N_('Listings'), icon: ShoppingBag, title: N_('Your first listings'), subtitle: N_('Add what you sell. You can add up to 10 on the free plan.') },
   { key: 'share', progress: N_('Share Shop'), icon: Share2, title: N_('Share your shop'), subtitle: N_('Send your store page to your buyers.') },
@@ -156,6 +160,17 @@ export default function ShopSetup() {
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState([]); // step numbers (1-based) moved past
   const [finishing, setFinishing] = useState(false);
+  // Their place on the map (Alvin, 31 Dec 2026). The step is left out for whoever can't set one, and for a shop taken off
+  // the map (Settings has the way back); once they have come to it, the steps stay as they are. (A moment's wait: it is
+  // null, too, until the shop is known and asked about.)
+  const { place, save: savePlace } = useShopPlace(tenantId, useShopPlacesOpen() && isOwner), mapIsHome = useWorldHome();
+  const [noPlace, setNoPlace] = useState(false);
+  useEffect(() => {
+    if (step >= 2) return undefined;
+    const soon = setTimeout(() => setNoPlace(place === null || !!place?.off), 60);
+    return () => clearTimeout(soon);
+  }, [place, step]);
+  const STEPS = noPlace ? ALL_STEPS.filter((s) => s.key !== 'place') : ALL_STEPS;
   // Phone / browser Back goes to the previous step, like the Back button (and waits
   // while the shop is being finished).
   useBackToClose(step > 0, () => {
@@ -214,7 +229,8 @@ export default function ShopSetup() {
 
       <div className="flex-1 py-4 sm:py-6 overflow-x-hidden">
         <div style={{ maxWidth: 680, margin: '0 auto', padding: '0 1rem' }} className="w-full min-w-0">
-          <AnimatePresence mode="wait">
+          {/* (each step opens at its top, wherever the last one was scrolled to) */}
+          <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
             <motion.div
               key={current.key}
               initial={{ opacity: 0, x: 20 }}
@@ -230,13 +246,14 @@ export default function ShopSetup() {
                   </div>
                   <p className="text-xs font-medium text-slate-400 mb-1">{t('Step {step} of {total}', { step: step + 1, total: STEPS.length })}</p>
                   <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2" data-testid="setup-title">{t(current.title)}</h1>
-                  <p className="text-slate-600">{t(current.subtitle)}</p>
+                  <p className="text-slate-600" style={{ textWrap: 'balance' }}>{t((!mapIsHome && current.soon) || current.subtitle)}</p>
                 </div>
 
                 {current.key === 'look' && <LogoStep tenant={tenant} tenantId={tenantId} />}
                 {current.key === 'selling' && (
                   <SellingSettingsForm tenantId={tenantId} currencySymbol={sym} country={tenant.country || ''} saveLabel={t('Save and continue')} onSaved={next} />
                 )}
+                {current.key === 'place' && <ShopPlaceStep tenant={tenant} place={place} save={savePlace} buttonStyle={GRADIENT_BUTTON} />}
                 {current.key === 'payment' && <PaymentQRTab tenant={tenant} tenantId={tenantId} />}
                 {current.key === 'listings' && <ListingsStep tenantId={tenantId} />}
                 {current.key === 'share' && <ShareShop slug={tenant.slug} shopName={tenant.name?.trim()} tenantId={tenantId} />}
@@ -251,8 +268,8 @@ export default function ShopSetup() {
                     <Button className="flex-1 h-11 text-white gap-1.5" style={GRADIENT_BUTTON} onClick={finish} disabled={finishing} data-testid="setup-finish">
                       {finishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4" />{' '}{t('Finish')}</>}
                     </Button>
-                  ) : current.key === 'selling' ? (
-                    <Button variant="outline" className="flex-1 h-11" onClick={next} data-testid="setup-next">
+                  ) : current.key === 'selling' || (current.key === 'place' && !place?.set) ? (
+                    <Button variant="outline" className="flex-1 min-w-0 h-11 px-2" onClick={next} data-testid="setup-next">
                       {t('Skip for now')}
                     </Button>
                   ) : (

@@ -765,7 +765,19 @@ const signup = {
   "Touch ID sign-in has ended on this phone. Log in as usual, then turn it on again.": "这部手机上的触控 ID 登录已失效。请像平时一样登录，然后重新开启。",
   "Face ID is off for Sellio. Turn it on in your iPhone’s Settings, under Sellio.": "Sellio 的面容 ID 权限已关闭。请在 iPhone 的“设置”里找到 Sellio 并开启。",
   "Log in to Sellio": "登录 Sellio",
-  "Log in to Sellio as {name}": "以 {name} 的身份登录 Sellio"
+  "Log in to Sellio as {name}": "以 {name} 的身份登录 Sellio",
+  "We couldn’t find this address on the map.": "在地图上找不到这个地址。",
+  "Set the pin": "放置图钉",
+  "Shoppers near you will find you here. Is the pin on your door?": "附近的买家会在这里找到您。图钉对准您的店门了吗？",
+  "Move the pin": "移动图钉",
+  "Everyone can see this spot.": "所有人都能看到这个位置。",
+  "If you’d rather not show your home, put the pin nearby.": "如果不想显示您的住处，请把图钉放在附近。",
+  "Your collection address stays private.": "您的自取地址不会公开。",
+  "Buyers see it only after you accept their order.": "买家只有在您接受订单后才会看到。",
+  "Your Place": "您的位置",
+  "Your place on the map": "您在地图上的位置",
+  "Shoppers near you find you on Sellio’s map.": "附近的买家会在 Sellio 地图上找到您。",
+  "Soon, shoppers will find the shops near them on a map.": "买家很快就能在地图上找到附近的店铺。"
 };
 const Dashboard = "概览";
 const Categories = "分类";
@@ -4312,7 +4324,8 @@ const explore = {
   "Everyone on Sellio sees this exact spot. If you’d rather not show your home, put the pin nearby.": "Sellio 上的所有人都会看到这个确切位置。如果不想显示您的住处，请把图钉放在附近。",
   "Sells from home. Chat with them before you go.": "居家卖家。前往之前请先聊天联系。",
   "Shown by area only. The seller tells you where to collect.": "仅显示大致区域。自取地点由卖家告知。",
-  "Location is turned off on this phone. Turn it on, then try again.": "这部手机的定位已关闭。请先开启，然后重试。"
+  "Location is turned off on this phone. Turn it on, then try again.": "这部手机的定位已关闭。请先开启，然后重试。",
+  "Your shop on Sellio’s map": "您的店铺在 Sellio 地图上的位置"
 };
 const GROUPS = { signup, shop, explore };
 export {

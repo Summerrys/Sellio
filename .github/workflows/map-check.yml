@@ -15,9 +15,9 @@ on:
         type: boolean
         default: false
       what:
-        description: "Everything, or one look: the shops' own pictures (can each be drawn on the map?), or the map with shops as if they stood somewhere (pins)"
+        description: "Everything, or one look: the shops' own pictures (can each be drawn on the map?), the map with shops as if they stood somewhere (pins), or a shop's place in its set-up (signup)"
         type: choice
-        options: [everything, pictures, pins]
+        options: [everything, pictures, pins, signup]
         default: everything
       look_up:
         description: "With pictures: places to look up, as in: Ghim Moh Market | MY: Austin Crest"
@@ -29,7 +29,7 @@ on:
         description: "With pins: where the person is, lng,lat (Marsiling without it)"
         default: ''
       change:
-        description: "With pins: a change to look at before it goes live (git diff | gzip | base64)"
+        description: "With pins or signup: a change to look at before it goes live (git diff | gzip | base64)"
         default: ''
 
 permissions:
@@ -53,24 +53,26 @@ jobs:
         env:
           LOOK_UP: ${{ inputs.look_up }}
       - name: The change to look at
-        if: ${{ inputs.what == 'pins' && inputs.change }}
+        if: ${{ contains(fromJSON('["pins", "signup"]'), inputs.what) && inputs.change }}
         env:
           CHANGE: ${{ inputs.change }}
         run: base64 -d <<< "$CHANGE" | gunzip | git apply --whitespace=nowarn && git status --short
       # (an Android phone's letters, and Chinese ones, for its pictures)
       - name: Letters
-        if: ${{ inputs.what == 'pins' }}
+        if: ${{ contains(fromJSON('["pins", "signup"]'), inputs.what) }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-roboto fonts-noto-cjk > /dev/null
           mkdir -p ~/.config/fontconfig && printf '%s' '<?xml version="1.0"?><fontconfig><alias binding="same"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias><alias binding="same"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
           fc-match system-ui
       - run: npm run build
-        if: ${{ inputs.what == 'pins' }}
+        if: ${{ contains(fromJSON('["pins", "signup"]'), inputs.what) }}
       - run: node verification/map-pins.browser.mjs /tmp/sellio-verification
         if: ${{ inputs.what == 'pins' }}
         env:
           SHOPS: ${{ inputs.shops }}
           AT: ${{ inputs.at }}
+      - run: node verification/signup-place.browser.mjs /tmp/sellio-verification
+        if: ${{ inputs.what == 'signup' }}
       - run: node verification/map-tiles.browser.mjs /tmp/sellio-verification
         if: ${{ inputs.what == 'everything' }}
       # The address search of a seller's "Where is your shop?", for real (src/lib/addressSearch.js): what it finds for a few

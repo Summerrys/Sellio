@@ -8,6 +8,7 @@ import { createPageUrl } from '@/utils';
 import { isShopTenant } from '@/lib/shopSelling';
 import { showError } from '@/lib/plainError';
 import { useAppText } from '@/lib/appText';
+import { useShopPlacesOpen } from '@/lib/worldAccess';
 
 // Dashboard card for a free shop that hasn't finished its setup steps.
 export default function ShopSetupCard() {
@@ -16,17 +17,19 @@ export default function ShopSetupCard() {
   const queryClient = useQueryClient();
   const { tenant, tenantId, isOwner } = useTenant();
   const enabled = !!tenantId && isShopTenant(tenant) && isOwner;
+  const placesOpen = useShopPlacesOpen();
 
   const { data } = useQuery({
-    queryKey: ['shop-setup-status', tenantId],
+    queryKey: ['shop-setup-status', tenantId, placesOpen],
     queryFn: async () => {
       const supabase = await getSupabase();
-      const [{ data: selling, error }, { count }] = await Promise.all([
+      const [{ data: selling, error }, { count }, place] = await Promise.all([
         supabase.rpc('my_shop_selling', { p_tenant_id: tenantId }),
         supabase.from('products').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId),
+        placesOpen ? supabase.rpc('my_shop_place', { p_tenant_id: tenantId }) : null,
       ]);
       if (error) throw error;
-      return { selling, listings: count || 0 };
+      return { selling, listings: count || 0, place: place?.error ? null : place?.data || null }; // (place null: not theirs to set)
     },
     enabled,
   });
@@ -36,6 +39,7 @@ export default function ShopSetupCard() {
   const items = [
     { label: t('Add a logo'), done: !!tenant?.logo_url },
     { label: t('Choose how you sell'), done: !!data.selling?.saved },
+    ...(data.place && !data.place.off ? [{ label: t('Put your shop on the map'), done: !!data.place.set }] : []),
     { label: t('Add your payment QR'), done: !!tenant?.payment_qr_url },
     { label: t('Add your first listing'), done: data.listings > 0 },
   ];

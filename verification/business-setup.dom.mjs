@@ -49,7 +49,7 @@ globalThis.__h = h;
 
 // ── A small Supabase: every call written down, answers by table ──────────────────────────
 const DEFAULT_INVENTORY = ['products.view', 'inventory.view', 'inventory.adjust', 'categories.view'];
-function fixture({ roles, roleUsers = 0, slug = 'bake-house', items = 22, tables = 0, theme, hours = [] } = {}) {
+function fixture({ roles, roleUsers = 0, slug = 'bake-house', items = 22, tables = 0, theme, hours = [], place = null } = {}) {
   const calls = [];
   const answer = (q) => {
     if (q.op === 'select') {
@@ -78,7 +78,9 @@ function fixture({ roles, roleUsers = 0, slug = 'bake-house', items = 22, tables
     };
     return b;
   };
-  return { calls, client: { from: builder } };
+  // (its place on Sellio's map: not theirs to set, unless a check says so)
+  const rpc = async (name, args) => { calls.push({ op: 'rpc', table: name, payload: args, filters: [] }); return { data: name === 'my_shop_place' ? place : null, error: null }; };
+  return { calls, client: { from: builder, rpc } };
 }
 
 const UPGRADED = {
@@ -127,6 +129,7 @@ const stubs = {
   ].join('\n'),
   confetti: 'export default function confetti() {}',
   install: 'export const offerInstall = () => {}; export const OFFER_INSTALL_EVENT = "x"; export const installPromptSeen = () => true;',
+  map: 'export default function NoMap() { return null; }',
   loader: 'const h = (...a) => globalThis.__h(...a); export default function AppLoader() { return h("div", { "data-testid": "loader" }, "Loading"); }',
 };
 const mock = { name: 'business-setup-fixtures', setup(b) {
@@ -141,6 +144,7 @@ const mock = { name: 'business-setup-fixtures', setup(b) {
   route(/^canvas-confetti$/, 'confetti');
   route(/lib\/pwaInstall$/, 'install');
   route(/ui-custom\/AppLoader$/, 'loader');
+  route(/components\/home\/(ShopPlacePicker|PlaceGlimpse)$/, 'map'); // (verification/signup-place.browser.mjs has the map)
   b.onLoad({ filter: /.*/, namespace: 'mock' }, (args) => ({ loader: 'js', resolveDir: process.cwd(), contents: stubs[args.path] }));
 } };
 const outfile = path.join(tmp, 'bundle.mjs');

@@ -765,7 +765,19 @@ const signup = {
   "Touch ID sign-in has ended on this phone. Log in as usual, then turn it on again.": "Log masuk Touch ID telah tamat pada telefon ini. Log masuk seperti biasa, kemudian hidupkannya semula.",
   "Face ID is off for Sellio. Turn it on in your iPhone’s Settings, under Sellio.": "Face ID dimatikan untuk Sellio. Hidupkannya dalam Tetapan iPhone anda, di bawah Sellio.",
   "Log in to Sellio": "Log masuk ke Sellio",
-  "Log in to Sellio as {name}": "Log masuk ke Sellio sebagai {name}"
+  "Log in to Sellio as {name}": "Log masuk ke Sellio sebagai {name}",
+  "We couldn’t find this address on the map.": "Alamat ini tidak ditemui pada peta.",
+  "Set the pin": "Letakkan pin",
+  "Shoppers near you will find you here. Is the pin on your door?": "Pembeli berdekatan akan menemui anda di sini. Adakah pin berada di pintu kedai anda?",
+  "Move the pin": "Alihkan pin",
+  "Everyone can see this spot.": "Semua orang boleh nampak lokasi ini.",
+  "If you’d rather not show your home, put the pin nearby.": "Jika anda tidak mahu menunjukkan rumah anda, letakkan pin di tempat berdekatan.",
+  "Your collection address stays private.": "Alamat pengambilan anda kekal peribadi.",
+  "Buyers see it only after you accept their order.": "Pembeli hanya melihatnya selepas anda menerima pesanan mereka.",
+  "Your Place": "Lokasi Anda",
+  "Your place on the map": "Lokasi anda pada peta",
+  "Shoppers near you find you on Sellio’s map.": "Pembeli berdekatan menemui anda pada peta Sellio.",
+  "Soon, shoppers will find the shops near them on a map.": "Tidak lama lagi, pembeli dapat mencari kedai berdekatan pada peta."
 };
 const Dashboard = "Papan Pemuka";
 const Categories = "Kategori";
@@ -4312,7 +4324,8 @@ const explore = {
   "Everyone on Sellio sees this exact spot. If you’d rather not show your home, put the pin nearby.": "Semua orang di Sellio nampak lokasi tepat ini. Jika anda tidak mahu menunjukkan rumah anda, letakkan pin di tempat berdekatan.",
   "Sells from home. Chat with them before you go.": "Menjual dari rumah. Sembang dahulu sebelum anda pergi.",
   "Shown by area only. The seller tells you where to collect.": "Ditunjukkan mengikut kawasan sahaja. Penjual akan memberitahu tempat mengambil.",
-  "Location is turned off on this phone. Turn it on, then try again.": "Lokasi dimatikan pada telefon ini. Hidupkannya, kemudian cuba lagi."
+  "Location is turned off on this phone. Turn it on, then try again.": "Lokasi dimatikan pada telefon ini. Hidupkannya, kemudian cuba lagi.",
+  "Your shop on Sellio’s map": "Kedai anda pada peta Sellio"
 };
 const GROUPS = { signup, shop, explore };
 export {

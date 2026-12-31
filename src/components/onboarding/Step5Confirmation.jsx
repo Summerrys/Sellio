@@ -13,6 +13,9 @@ import { useBackToClose } from '@/lib/useBackToClose';
 import { countryNamed } from '@/lib/countries';
 import { appLanguage, useAppText } from '@/lib/appText';
 import { saveAccountLanguage } from '@/lib/accountLanguage';
+import { placeToSave } from '@/lib/branchPlace';
+import { savePlaceOf } from '@/lib/shopPlace';
+import { useShopPlacesOpen } from '@/lib/worldAccess';
 import { showError } from '@/lib/plainError';
 
 // onLaunch(formData): a home shop that moved to a business plan finishing its setup
@@ -21,6 +24,7 @@ import { showError } from '@/lib/plainError';
 export default function Step5Confirmation({ formData, prevStep, onComplete, onLaunch = null }) {
   const { t } = useAppText();
   const { appUser, updateAppUser } = useAppUser();
+  const placesOpen = useShopPlacesOpen();
   const [isLaunching, setIsLaunching] = useState(false);
   // While the store is being created, phone / browser Back waits instead of stepping back.
   useBackToClose(isLaunching, () => false);
@@ -86,6 +90,9 @@ export default function Step5Confirmation({ formData, prevStep, onComplete, onLa
       return;
     }
     setLaunchLabel(t('Setting up your store…'));
+    // Their pin on Sellio's map, saved by itself once the shop is there (lib/branchPlace.js); the shop opens without it too.
+    const { place, placeFor, ...answers } = formData;
+    const spot = placesOpen ? placeToSave(formData).catch(() => null) : Promise.resolve(null);
 
     try {
       let storedUser = appUser;
@@ -111,7 +118,7 @@ export default function Step5Confirmation({ formData, prevStep, onComplete, onLa
         body: JSON.stringify({
           user_id: storedUser.id,
           formData: {
-            ...formData,
+            ...answers,
             ownerEmail,
             pendingTenantId: localStorage.getItem('pending_tenant_id') || formData.pendingTenantId,
           },
@@ -127,6 +134,7 @@ export default function Step5Confirmation({ formData, prevStep, onComplete, onLa
 
       const { tenant_id } = result;
       updateAppUser({ onboarding_completed: true, tenant_id });
+      const placed = spot.then((s) => s && savePlaceOf(tenant_id, s));
 
       // Clear temp localStorage keys
       localStorage.removeItem('onboarding_session_id');
@@ -137,6 +145,7 @@ export default function Step5Confirmation({ formData, prevStep, onComplete, onLa
       celebrate();
 
       setTimeout(async () => {
+        await Promise.race([placed, new Promise((go) => setTimeout(go, 3000))]);
         try { await onComplete(); } catch { /* still go to the Dashboard */ }
         // Force full page reload so TenantContext re-fetches fresh data. It replaces the
         // setup page, so Back from the Dashboard doesn't land on a finished setup.

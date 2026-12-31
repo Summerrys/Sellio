@@ -4,6 +4,7 @@
 //   - an admin: the map of the streets round them, Explore from its search bar, the game;
 //   - a business puts itself on the map: by its own address, another one typed, and "I'm here now"; a home seller, who
 //     has no address in the profile, where the phone is;
+//   - a shop being set up: a home seller's place on the map, and a business's address with its pin (not saved until launch);
 //   - a home seller and a visitor: Explore as before, with nothing of the map.
 // This workspace can't reach sellio.sg, so it runs on GitHub: Actions → Map check → Run workflow. Its pictures go
 // into the log between BEGIN and END lines.
@@ -70,6 +71,25 @@ const pick = (d) => ({
   const h = await open({ at: BLOCK, ...ADMIN }, "A home seller who isn't on the map"), q = pick(h); await h.until(() => !!document.querySelector('.hm.map-up [data-testid="home-spot-add"]')); await sleep(2500); await h.page.tap('[data-testid="home-spot-add"]'); await closeUp(h); await q.ready(); const spot = await q.said(); await h.shot('live-place-home'); console.log(`  ${JSON.stringify(spot)}`);
   check(spot.save && spot.zoom === 17.6 && apart(spot.at, BLOCK) < 3 && /^Everyone on Sellio sees this exact spot/.test(spot.line) && /^(Marsiling|Woodlands)$/.test(spot.area), 'starts where the phone is, and is told that everyone sees the exact spot', spot); await h.page.tap('[data-testid="place-save"]'); await h.until(() => !!document.querySelector('[data-testid="home-shop"]'), null, 20000); const kept = h.state.asked.save_shop_place; await sleep(2500); await h.shot('live-place-home-saved');
   check(kept && apart([kept.p_lng, kept.p_lat], BLOCK) < 1 && !!kept.p_area, 'and that spot is saved', kept); check(h.errors.length === 0, 'without an error', h.errors.slice(0, 4)); await h.close();
+}
+{
+  const HOME_AT = [103.78117, 1.43611], MALL_IS = '1 Woodlands Square, Causeway Point, Singapore 738099', apart = (p, q) => Math.hypot((p[0] - q[0]) * 111290, (p[1] - q[1]) * 110574);
+  const s = await open({ who: 'seller', at: HOME_AT, spot: {}, answers: { my_shop_selling: () => null, finish_shop_setup: () => true } }, 'A home seller setting up their shop');
+  await s.page.goto(`${SITE}/ShopSetup`); await s.until(() => !!document.querySelector('[data-testid="setup-next"]')); await sleep(900);
+  for (let i = 0; i < 2; i += 1) { await s.page.tap('[data-testid="setup-next"]'); await sleep(900); }
+  const asks = await s.until(() => !!document.querySelector('[data-testid="setup-place-set"]'), null, 20000); check(asks, 'third, they are asked for their place'); await s.shot('live-setup-ask');
+  if (asks) {
+    await s.page.tap('[data-testid="setup-place-set"]'); await s.until(() => !!document.querySelector('[data-testid="place-save"]:not([disabled])')); await sleep(2500); await s.page.tap('[data-testid="place-save"]');
+    check(await s.until(() => !!document.querySelector('[data-testid="place-glimpse"]')), 'and shown it on a small map'); await sleep(5000); await s.shot('live-setup-set'); const kept = s.state.asked.save_shop_place, words = await s.page.evaluate(() => document.querySelector('[data-testid="setup-place"]')?.innerText);
+    check(kept && apart([kept.p_lng, kept.p_lat], HOME_AT) < 3 && /Your place is set: (Marsiling|Woodlands)/.test(words), 'where the phone is, by its neighbourhood’s name', { kept, words });
+  }
+  check(s.errors.length === 0, 'without an error', s.errors.slice(0, 4)); await s.close();
+  const form = { businessName: 'Golden Spoon Kitchen', businessType: 'f&b', country: 'Singapore', logoUrl: '', theme: '', currency: 'SGD', taxRate: 9, taxInclusive: false, businessHours: {}, tableCount: 0, branchName: 'Woodlands' };
+  const n = await open({ who: 'business', spot: {}, storage: { apptelier_onboarding_state: JSON.stringify({ formData: form, currentStep: 2 }), pending_tenant_id: '5d0f6c1e-0000-4000-8000-000000000001' }, answers: { my_account_status: () => ({ email: 'someone@example.com', store: null, business_invite: { tier: 'pro' } }) } }, 'A business setting up');
+  await n.page.goto(`${SITE}/Onboarding`); await n.until(() => !!document.querySelector('textarea[name="address"]')); await sleep(900); await n.page.fill('textarea[name="address"]', MALL_IS);
+  check(await n.until(() => document.querySelector('[data-testid="branch-place"]')?.dataset.state === 'found' && !!document.querySelector('[data-testid="place-glimpse"]'), null, 30000), 'its address, looked up for real, is on the map'); await sleep(5000);
+  const at = await n.page.evaluate(() => JSON.parse(localStorage.getItem('apptelier_onboarding_state')).formData.place); check(at && apart(at.at, [103.786, 1.4361]) < 250, 'at Causeway Point', at); check(!n.state.asked.save_shop_place, 'and nothing is saved before the shop is there');
+  await n.page.evaluate(() => { document.activeElement?.blur(); document.querySelector('[data-testid="branch-place"]')?.scrollIntoView({ block: 'center' }); }); await sleep(400); await n.shot('live-setup-business'); check(n.errors.length === 0, 'without an error', n.errors.slice(0, 4)); await n.close();
 }
 for (const [name, options] of [['A home seller', { who: 'seller' }], ['A visitor', { who: null }]]) {
   const d = await open({ leave: 'prompt', ...options }, name);

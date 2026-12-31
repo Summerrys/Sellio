@@ -12,6 +12,9 @@ import { isFnBIndustry } from '@/lib/industry';
 import { createPageUrl } from '@/utils';
 import { useBackToClose, handOverBackStep, removeBackStep } from '@/lib/useBackToClose';
 import { finishBusinessSetup, loadSetupForm, needsBusinessSetup } from '@/lib/businessSetup';
+import { placeToSave } from '@/lib/branchPlace';
+import { savePlaceOf } from '@/lib/shopPlace';
+import { useShopPlacesOpen } from '@/lib/worldAccess';
 import { showError } from '@/lib/plainError';
 import { useAppText } from '@/lib/appText';
 
@@ -29,6 +32,7 @@ export default function BusinessSetup() {
   const [current, setCurrent] = useState(1);
   const [visited, setVisited] = useState([]);
   const singleQrId = useRef(null);
+  const placesOpen = useShopPlacesOpen();
   const ready = !isLoading && !!tenant;
   const allowed = ready && isOwner && needsBusinessSetup(tenant);
 
@@ -84,12 +88,16 @@ export default function BusinessSetup() {
 
   const launch = async (answers) => {
     if (answers.singleQrLabel && !singleQrId.current) singleQrId.current = crypto.randomUUID();
+    // (where the pin goes, if it moved: looked up while the rest is saved, and never in its way)
+    const spot = placesOpen && !answers.noPlace ? placeToSave(answers).catch(() => null) : null;
     await finishBusinessSetup({
       tenant,
       formData: { ...answers, ...(singleQrId.current ? { singleQrId: singleQrId.current } : {}) },
       tier: subscription?.tier ?? null,
       maxRoles: subscription?.max_roles ?? null,
     });
+    const place = await Promise.race([spot, new Promise((go) => setTimeout(go, 3000))]);
+    if (place) await savePlaceOf(tenant.id, place);
   };
   // As a new business's setup ends: a fresh Dashboard, with the shop's new details and colours,
   // that Back doesn't leave for the finished setup.
@@ -114,7 +122,8 @@ export default function BusinessSetup() {
 
       <div className="flex-1 py-4 sm:py-6 overflow-x-hidden">
         <div style={{ maxWidth: 680, margin: '0 auto', padding: '0 1rem' }} className="w-full min-w-0">
-          <AnimatePresence mode="wait">
+          {/* (each step opens at its top, wherever the last one was scrolled to) */}
+          <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
             <motion.div
               key={shown.key}
               initial={{ opacity: 0, x: 20 }}

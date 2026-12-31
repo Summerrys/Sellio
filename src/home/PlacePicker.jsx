@@ -142,7 +142,7 @@ export default function PlacePicker({ shop, start, placed = false, address = '',
     then.current = go; setTimeout(() => { if (then.current === go) { then.current = null; go(); } }, 700); // (once the keyboard has gone)
   };
   const enter = (event) => {
-    event.preventDefault(); clearTimeout(wait.current);
+    event.preventDefault(); event.stopPropagation(); clearTimeout(wait.current); // (React would hand it on to a form this page was opened from)
     if (list?.length) { pick(list[Math.max(0, active)]); return; }
     if (words.trim().length < 3) { field.current?.focus(); return; }
     field.current?.focus(); look(words, (found) => { if (found.length === 1) pick(found[0]); else setList(found); });

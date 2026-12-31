@@ -13,6 +13,7 @@ const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 't
 // What the address search knows (Photon's own answers of 30 Dec 2026, through public/_worker.js), round the made-up town.
 const place = (properties, coordinates) => ({ properties: { countrycode: 'SG', district: 'Woodlands', ...properties }, geometry: { coordinates } });
 const ADDRESSES = [
+  [/^738099$/, place({ osm_value: 'mall', type: 'house', name: 'Causeway Point', housenumber: '1', street: 'Woodlands Square', postcode: '738099' }, [103.786, 1.4361])],
   [/^730102$/, place({ osm_value: 'postcode', type: 'other', name: '730102' }, [103.78117, 1.436105])],
   [/^102\b/, place({ osm_value: 'residential', type: 'house', housenumber: '102', street: 'Woodlands Street 13', postcode: '730102' }, [103.78117, 1.436105])],
   [/^caus/, place({ osm_value: 'mall', type: 'house', name: 'Causeway Point', housenumber: '1', street: 'Woodlands Square', postcode: '738099' }, [103.786, 1.4361])],
@@ -52,8 +53,8 @@ export async function setUp(app, deps) {
   // database has no such functions. finds: whether the address search answers. live: sellio.sg
   // itself and the real tiles, with only the database a stand-in (verification/map-live.browser.mjs). places: the shops on
   // the map, as explore_places gives them, in place of the made-up ones; photos(address): their pictures, { body,
-  // contentType } (it may take its time), or nothing when one can't be had; logo: the person's own shop's. answers: the database's, by name, in place of the made-up ones. real: this build, with the real tiles and pictures.
-  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, added = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false, places = null, photos = null, logo = null, real = false, answers = null }) {
+  // contentType } (it may take its time), or nothing when one can't be had; logo: the person's own shop's; shop: more of its columns. answers: the database's, by name, in place of the made-up ones. real: this build, with the real tiles and pictures.
+  async function device({ who = 'admin', view, storage = {}, webgl = true, splash = false, added = false, world = {}, at = null, leave = 'granted', streets = true, onMap = true, spot = null, slug = 'sunny-side-bakes', finds = true, live = false, places = null, photos = null, logo = null, shop = {}, real = false, answers = null }) {
     const signedIn = !!who;
     const game = createStandIn({ signedIn, latency: 40, ...world });
     const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'someone@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' };
@@ -62,7 +63,7 @@ export async function setUp(app, deps) {
     const tables = !signedIn ? {} : {
       app_users: [row],
       tenant_users: [{ id: 'tu1', tenant_id: 'demo-mine', user_email: user.email, is_owner: true, status: 'active', role_id: null }],
-      tenants: [{ id: 'demo-mine', name: 'Sunny Side Bakes', slug, seller_type: who === 'merchant' || who === 'business' ? 'merchant' : 'individual', industry: 'f&b', status: 'active', currency: 'SGD', country: 'Singapore', address: who === 'merchant' || who === 'business' ? 'Blk 102 Woodlands Street 13 #01-12, Singapore 730102' : null, is_public: true, logo_url: logo, has_used_trial: true, owner_email: user.email }],
+      tenants: [{ id: 'demo-mine', name: 'Sunny Side Bakes', slug, seller_type: who === 'merchant' || who === 'business' ? 'merchant' : 'individual', industry: 'f&b', status: 'active', currency: 'SGD', country: 'Singapore', address: who === 'merchant' || who === 'business' ? 'Blk 102 Woodlands Street 13 #01-12, Singapore 730102' : null, is_public: true, logo_url: logo, has_used_trial: true, owner_email: user.email, ...shop }],
       subscriptions: [{ id: 's1', tenant_id: 'demo-mine', status: 'active', tier: who === 'merchant' || who === 'business' ? 'pro' : 'personal', current_period_end: new Date(Date.now() + 3e9).toISOString() }],
     };
     const items = [...game.items].map((i, n) => ({ product_id: i.id, product_name: i.name, price: i.price, compare_at_price: null, image_url: `https://cdn.example.com/${n}.svg`, listed_at: new Date(Date.now() - n * 36e5).toISOString(), shop_id: i.shop_id, shop_name: i.shop_name, shop_slug: i.shop_id, shop_logo_url: null, shop_type: i.type === 'home' ? 'individual' : 'merchant', currency: i.currency || 'SGD', kind: i.category }));
@@ -128,7 +129,7 @@ export async function setUp(app, deps) {
     const context = await browser.newContext({ ...view, serviceWorkers: 'block', ...(at && { geolocation: { longitude: at[0], latitude: at[1], accuracy: 20 }, permissions: leave === 'granted' ? ['geolocation'] : [] }) });
     await context.route('**/*', async (route) => {
       const request = route.request(), url = new URL(request.url());
-      if (real && (url.hostname === 'tiles.openfreemap.org' || (url.origin === SUPABASE && url.pathname.startsWith('/storage/')) || /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))) return route.continue();
+      if (real && (url.hostname === 'tiles.openfreemap.org' || (!photos && url.origin === SUPABASE && url.pathname.startsWith('/storage/')) || /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname))) return route.continue();
       if (url.origin === SUPABASE && url.pathname.startsWith('/storage/')) {
         state.photos.push(url.pathname.split('/').pop()); const photo = state.offline ? null : await photos?.(url.href);
         return photo ? route.fulfill({ status: 200, ...photo, headers: { 'access-control-allow-origin': '*' } }).catch(() => { /* the page has gone */ }) : route.abort('internetdisconnected');

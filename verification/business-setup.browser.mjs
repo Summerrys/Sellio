@@ -66,6 +66,7 @@ try {
     [/tenant\/TenantContext$/, `import { createContext } from 'react'; export const useTenant = () => window.__tenant; export default createContext(null);`],
     [/lib\/AppUserContext$/, `export const useAppUser = () => ({ appUser: { id: 'u1', email: 'owner@example.com' }, updateAppUser() {} }); export const cookieUtils = { clear() {}, get() { return null; }, set() {} };`],
     [/^@\/lib\/db$/, `export default { entities: {} };`],
+    [/components\/home\/(ShopPlacePicker|PlaceGlimpse)$/, `export default function NoMap() { return null; }`], // (verification/signup-place.browser.mjs has the map)
   ];
   const plugin = { name: 'stand-ins', setup(b) {
     stubs.forEach(([filter], i) => b.onResolve({ filter }, () => ({ path: String(i), namespace: 'stub' })));

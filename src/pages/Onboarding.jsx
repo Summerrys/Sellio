@@ -177,7 +177,8 @@ export default function Onboarding() {
       {/* Main Content */}
       <div className="flex-1 py-4 sm:py-6 overflow-x-hidden">
         <div style={{ maxWidth: 680, margin: '0 auto', padding: '0 1rem' }} className="w-full min-w-0">
-          <AnimatePresence mode="wait">
+          {/* (each step opens at its top, wherever the last one was scrolled to) */}
+          <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
             <motion.div
               key={currentStep}
               initial={{ opacity: 0, x: 20 }}
