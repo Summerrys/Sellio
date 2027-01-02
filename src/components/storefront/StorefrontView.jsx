@@ -19,7 +19,7 @@ import {
   Coffee, UtensilsCrossed, IceCream, Salad, Sandwich,
   Drumstick, Tag, Gift, LayoutGrid, ShoppingCart, Clock,
   Cpu, Glasses, Shirt, Trophy, BookOpen, Home, PawPrint,
-  Gem, Wrench, Scissors, Sparkles, Search, X, Heart, MessageCircle, Minus, Plus, Flag
+  Gem, Wrench, Scissors, Sparkles, Search, X, Heart, MessageCircle, Minus, Plus, Flag, MapPin, Truck
 } from 'lucide-react';
 import LanguageToggle from './LanguageToggle';
 import { RatingPill } from '@/components/ratings/RatingParts';
@@ -37,6 +37,7 @@ import { SampleTag, PhotoCredit } from '@/components/ui-custom/PhotoCredit';
 import { creditFor } from '@/lib/samplePhotos';
 import { didYouMean } from '@/lib/searchSuggest';
 import { formatMoney } from '@/lib/money';
+import { itemDeals, itemDealText, itemSelling } from '@/lib/shopSelling';
 import { cartLineKey, heldInCart, stockLeft, stockLimit } from '@/lib/shopCart';
 import { descriptionTexts, foodTexts } from '@/lib/richDescription';
 import { useProductRichDetails } from '@/lib/productRichDetails';
@@ -495,6 +496,8 @@ export default function StorefrontView({
   onRatingClick,
   // A home shop (no saved layout yet) shows a Grid; a business, Split.
   homeShop = false,
+  // How a home shop sells (Settings → Selling): its items say how buyers get them. Null for a business.
+  selling = null,
   // A store's public page (a home seller's or a business's): the item screen gets Like, Chat,
   // Add to cart and Buy now ({ onBuyNow, onLike, onChat } from Storefront.jsx). Null for a
   // table's order, staff taking an order or the owner's preview: one Add to order button.
@@ -1171,6 +1174,7 @@ export default function StorefrontView({
       {!previewMode && selectedProduct && (
         <ProductDetailModal
           product={selectedProduct}
+          selling={selling}
           currency={currency}
           primaryColor={primaryColor}
           storefrontConfig={storefrontConfig}
@@ -1561,8 +1565,34 @@ export function storeStockText(t, left, inCart = 0, only = false) {
   return held > 0 ? `${head} · ${t('inYourCart').replace('{count}', String(held))}` : head;
 }
 
+// How buyers get a home seller's item (Alvin, 2 Jan 2027): collection, delivery and its charge, under
+// the price, so they know before Buy now. Its Explore page says the same (lib/shopSelling.js, itemDeals).
+const DEAL_ICONS = { collection: MapPin, delivery: Truck };
+function ItemDeals({ product, selling, currency, primaryColor }) {
+  const { lang } = useLanguage();
+  const deals = itemDeals(product, itemSelling(product, selling));
+  if (!deals.length) return null;
+  return (
+    <ul data-testid="item-deals" style={{ listStyle: 'none', margin: '0 0 16px', padding: '12px 14px', display: 'grid', gap: 10, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+      {deals.map((deal) => {
+        const Icon = DEAL_ICONS[deal.way];
+        const { title, detail } = itemDealText(deal, lang, currency);
+        return (
+          <li key={deal.way} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+            <Icon size={18} color={primaryColor} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} />
+            <div style={{ minWidth: 0, fontSize: sfType(13), lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+              <p style={{ margin: 0, fontWeight: 600, color: '#0f172a' }}>{title}</p>
+              <p style={{ margin: 0, color: '#64748b' }}>{detail}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 // ── Product detail modal ─────────────────────────────────────────────────────
-function ProductDetailModal({ product, currency, primaryColor, storefrontConfig, selectedVariants, setSelectedVariants, itemNotes, setItemNotes, activeImageIndex, setActiveImageIndex, onAddToCart, onClose, contentMap = {}, buyerBar = null, cartLines = [] }) {
+function ProductDetailModal({ product, selling = null, currency, primaryColor, storefrontConfig, selectedVariants, setSelectedVariants, itemNotes, setItemNotes, activeImageIndex, setActiveImageIndex, onAddToCart, onClose, contentMap = {}, buyerBar = null, cartLines = [] }) {
   const { t, lang } = useLanguage();
   const name = contentMap[product.name] || product.name;
   const description = contentMap[product.description] || product.description;
@@ -1753,6 +1783,7 @@ function ProductDetailModal({ product, currency, primaryColor, storefrontConfig,
                 {like.likes === 1 ? t('likesOne') : t('likesMany').replace('{n}', like.likes)}
               </div>
             )}
+            <ItemDeals product={product} selling={selling} currency={currency} primaryColor={primaryColor} />
             {richDoc ? (
               <RichDescription
                 doc={richDoc}

@@ -128,6 +128,40 @@ export function ownCharge(item) {
   return item?.delivery_charge != null && charge > 0 ? charge : null;
 }
 
+// How one listing is sold: its shop's settings with the listing's own ways and charge, as explore_item
+// gives an Explore page.
+export function itemSelling(item, selling) {
+  if (!selling) return null;
+  const ways = itemWays(item, selling);
+  const own = ownCharge(item);
+  return {
+    ...selling,
+    collection: { ...selling.collection, enabled: ways.includes('collection') },
+    delivery: { ...selling.delivery, enabled: ways.includes('delivery'), ...(own === null ? {} : { fee_mode: 'extra', fee: own, free_above: null }) },
+  };
+}
+
+// How buyers get one listing, as its Explore page and its screen on the store page both say it
+// (Alvin, 2 Jan 2027). `selling` is the listing's own (itemSelling).
+//   [{ way: 'collection', only, area }, { way: 'delivery', only, fee, freeFrom, free }]
+//   only      the other way isn't offered
+//   fee       the delivery charge; 0 when it's in the price
+//   freeFrom  what an order has to come to for free delivery, or null
+//   free      this one's price already comes to that, so the page says it's free, not the charge
+export function itemDeals(item, selling) {
+  const collects = !!selling?.collection?.enabled;
+  const delivers = !!selling?.delivery?.enabled;
+  const deals = [];
+  if (collects) deals.push({ way: 'collection', only: !delivers, area: selling.collection.area || null });
+  if (delivers) {
+    const d = selling.delivery;
+    const fee = d.fee_mode === 'extra' ? Number(d.fee) || 0 : 0;
+    const freeFrom = fee > 0 && Number(d.free_above) > 0 ? Number(d.free_above) : null;
+    deals.push({ way: 'delivery', only: !collects, fee, freeFrom, free: freeFrom !== null && Number(item?.price) >= freeFrom });
+  }
+  return deals;
+}
+
 // The most a delivery charge can be, as save_shop_selling has it: S$500, RM500, Rp5.000.000.
 export const maxDeliveryCharge = (currency) => 500 * (currency === 'IDR' ? 10000 : 1);
 
@@ -306,6 +340,14 @@ const SHOP_TEXT = {
     onlyDeliver: '{item} is delivery only.',
     otherItems: 'Other items',
     freeFrom: 'free from {amount}',
+    dealCollection: 'Collection',
+    dealCollectionOnly: 'Collection only',
+    dealArrange: 'Arrange with the seller',
+    dealDeliveryOnly: 'Delivery only',
+    dealIncluded: 'Delivery included',
+    dealFee: '{fee} delivery fee',
+    dealFeeFreeFrom: '{fee} delivery fee · free from {amount}',
+    dealFree: 'Free for orders from {amount}',
   },
   zh: {
     howToGet: '您想如何取得订单？',
@@ -367,6 +409,14 @@ const SHOP_TEXT = {
     onlyDeliver: '{item}只能送货。',
     otherItems: '其他商品',
     freeFrom: '满 {amount} 免运费',
+    dealCollection: '自取',
+    dealCollectionOnly: '仅限自取',
+    dealArrange: '与卖家商量',
+    dealDeliveryOnly: '仅限送货',
+    dealIncluded: '含运费',
+    dealFee: '运费 {fee}',
+    dealFeeFreeFrom: '运费 {fee} · 满 {amount} 免运费',
+    dealFree: '订单满 {amount} 免运费',
   },
   ms: {
     howToGet: 'Bagaimana anda mahu terima pesanan anda?',
@@ -428,6 +478,14 @@ const SHOP_TEXT = {
     onlyDeliver: '{item} hanya melalui penghantaran.',
     otherItems: 'Item lain',
     freeFrom: 'percuma dari {amount}',
+    dealCollection: 'Ambil sendiri',
+    dealCollectionOnly: 'Ambil sendiri sahaja',
+    dealArrange: 'Atur dengan penjual',
+    dealDeliveryOnly: 'Penghantaran sahaja',
+    dealIncluded: 'Termasuk penghantaran',
+    dealFee: 'Caj penghantaran {fee}',
+    dealFeeFreeFrom: 'Caj penghantaran {fee} · percuma dari {amount}',
+    dealFree: 'Percuma untuk pesanan dari {amount}',
   },
   id: {
     howToGet: 'Bagaimana Anda ingin menerima pesanan?',
@@ -489,11 +547,33 @@ const SHOP_TEXT = {
     onlyDeliver: '{item} hanya bisa dikirim.',
     otherItems: 'Item lain',
     freeFrom: 'gratis mulai {amount}',
+    dealCollection: 'Ambil sendiri',
+    dealCollectionOnly: 'Hanya ambil sendiri',
+    dealArrange: 'Atur dengan penjual',
+    dealDeliveryOnly: 'Hanya pengiriman',
+    dealIncluded: 'Termasuk ongkir',
+    dealFee: 'Ongkir {fee}',
+    dealFeeFreeFrom: 'Ongkir {fee} · gratis mulai {amount}',
+    dealFree: 'Gratis ongkir untuk pesanan mulai {amount}',
   },
 };
 
 export function shopT(lang, key) {
   return (SHOP_TEXT[lang] && SHOP_TEXT[lang][key]) || SHOP_TEXT.en[key] || key;
+}
+
+// One of itemDeals in the store page's language: { title, detail }. Explore says the same in the
+// app's own words (components/explore/ListingPage.jsx, dealOptions).
+export function itemDealText(deal, lang, currency) {
+  const say = (key, values = {}) => shopT(lang, key).replace(/\{(\w+)\}/g, (blank, name) => values[name] ?? blank);
+  if (deal.way === 'collection') {
+    return { title: say(deal.only ? 'dealCollectionOnly' : 'dealCollection'), detail: deal.area || say('dealArrange') };
+  }
+  const values = { fee: formatMoney(deal.fee, currency), amount: formatMoney(deal.freeFrom, currency) };
+  return {
+    title: say(deal.only ? 'dealDeliveryOnly' : 'delivery'),
+    detail: say(deal.free ? 'dealFree' : deal.freeFrom ? 'dealFeeFreeFrom' : deal.fee ? 'dealFee' : 'dealIncluded', values),
+  };
 }
 
 // place_shop_order's refusal of an item that isn't offered the way the buyer chose (hint

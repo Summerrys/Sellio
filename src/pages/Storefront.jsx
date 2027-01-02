@@ -1067,6 +1067,7 @@ function StorefrontInner() {
           tenant={tenant}
           storefrontConfig={storefrontConfig}
           homeShop={!!shopSelling}
+          selling={shopSelling}
           theme={theme}
           products={products}
           categories={categories}

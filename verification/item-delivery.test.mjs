@@ -4,6 +4,8 @@
 // live database: it ends by raising its results, so nothing stays.
 // Then the checkout's own rules (src/lib/shopSelling.js: which ways it offers, what it says delivery
 // costs) against the database's, on hundreds of carts: what a buyer is shown is what they're charged.
+// And what an item's page says about getting it (itemDeals: Explore's page and the store page's item
+// screen): it's how one of it can be ordered and what its delivery costs, in the same words on both.
 // Run: node verification/item-delivery.test.mjs /tmp/sellio-verification
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -46,7 +48,7 @@ const folder = mkdtempSync(path.join(os.tmpdir(), 'item-delivery-'));
 const bundled = path.join(folder, 'shopSelling.mjs');
 await build({ entryPoints: [path.join(app, 'src/lib/shopSelling.js')], outfile: bundled, bundle: true, format: 'esm', platform: 'node', logLevel: 'error',
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" } });
-const { availableMethods, itemWays, orderDelivery, orderWays, ownCharge } = await import(pathToFileURL(bundled));
+const { availableMethods, itemDeals, itemDealText, itemSelling, itemWays, orderDelivery, orderWays, ownCharge, shopT } = await import(pathToFileURL(bundled));
 rmSync(folder, { recursive: true, force: true });
 
 // Numbers that come out the same every run.
@@ -70,8 +72,22 @@ const SHOPS = [];
 for (const [collection, delivery] of [[true, true], [true, false], [false, true]]) {
   for (const [mode, fee, free] of [['included', 0, null], ['extra', 5, null], ['extra', 5, 80]]) SHOPS.push({ collection, delivery, mode, fee, free });
 }
+// An order as the store page sends it, undone again: { placed } or the database's { error }.
+async function order(lines, way) {
+  const items = JSON.stringify(lines.map((line) => ({ product_id: line.item.id, quantity: line.quantity, options: [], notes: null })));
+  await db.exec('savepoint cart;');
+  try {
+    return { placed: (await db.query("select public.place_shop_order('shop', $1::jsonb, gen_random_uuid(), $2, 'zz Buyer Bea', '91234567', $3) as o",
+      [items, way, way === 'delivery' ? 'zz 1 Test Road, #01-01' : null])).rows[0].o };
+  } catch (error) {
+    return { error };
+  } finally {
+    await db.exec('rollback to savepoint cart;');
+  }
+}
 let orders = 0;
 let refused = 0;
+let pages = 0;
 for (const shop of SHOPS) {
   await db.query(`update app.shop_selling set collection_enabled = $1, delivery_enabled = $2, delivery_fee_mode = $3, delivery_fee = $4, delivery_free_above = $5`,
     [shop.collection, shop.delivery, shop.mode, shop.fee, shop.free]);
@@ -82,6 +98,29 @@ for (const shop of SHOPS) {
     const page = (await db.query('select public.explore_item($1) as i', [item.id])).rows[0].i.selling;
     assert.deepEqual(['collection', 'delivery'].filter((way) => page[way].enabled), itemWays(item, selling), `${item.name}'s ways, ${about}`);
     if (page.delivery.enabled) assert.equal(Number(page.delivery.fee), ownCharge(item) ?? Number(selling.delivery.fee), `${item.name}'s charge, ${about}`);
+    // The store page works out for itself what explore_item gives Explore's page.
+    assert.deepEqual(itemSelling(item, selling), page, `${item.name}, ${about}`);
+  }
+  // What the page says about getting an item is what happens when one is ordered.
+  for (const item of products) {
+    const deals = itemDeals(item, itemSelling(item, selling));
+    for (const way of ['collection', 'delivery']) {
+      const deal = deals.find((d) => d.way === way);
+      const one = `one ${item.name} by ${way} (S$${item.price}, ${item.deal_methods ?? 'as shop'}, ${item.delivery_charge ?? 'usual'}), ${about}`;
+      const { placed, error } = await order([{ item, quantity: 1 }], way);
+      if (!deal) { assert.ok(error, `the page doesn't offer it, the database took it: ${one}`); continue; }
+      assert.ok(placed, `the page offers it, the database refused it (${error?.message}): ${one}`);
+      assert.equal(deal.only, deals.length === 1, one);
+      if (way === 'collection') { assert.equal(Number(placed.fulfilment.fee), 0, one); continue; }
+      assert.equal(Number(placed.fulfilment.fee), deal.free ? 0 : deal.fee, `what the page says delivery costs: ${one}`);
+      if (deal.freeFrom === null) continue;
+      // "Free from S$80.00": so many of it come to that, and one fewer doesn't.
+      const enough = Math.ceil(deal.freeFrom / item.price);
+      assert.equal(Number((await order([{ item, quantity: enough }], way)).placed.fulfilment.fee), 0, `${enough} of ${one}`);
+      if (enough > 1) assert.equal(Number((await order([{ item, quantity: enough - 1 }], way)).placed.fulfilment.fee), deal.fee, `${enough - 1} of ${one}`);
+      assert.equal(deal.free, enough === 1, `it says free when one is enough: ${one}`);
+    }
+    pages += 1;
   }
   for (let n = 0; n < 60; n += 1) {
     // One to four lines; an item can be in two of them (another option of it).
@@ -93,16 +132,8 @@ for (const shop of SHOPS) {
     const { ways, why } = orderWays(lines, selling);
     assert.ok(ways.every((way) => availableMethods(selling).includes(way)));
     assert.equal(ways.length === 0, why?.kind === 'off' || why?.kind === 'split', `why it can't be ordered, ${about}`);
-    const items = JSON.stringify(lines.map((line) => ({ product_id: line.item.id, quantity: line.quantity, options: [], notes: null })));
     for (const way of ['collection', 'delivery']) {
-      await db.exec('savepoint cart;');
-      let placed = null;
-      let error = null;
-      try {
-        placed = (await db.query("select public.place_shop_order('shop', $1::jsonb, gen_random_uuid(), $2, 'zz Buyer Bea', '91234567', $3) as o",
-          [items, way, way === 'delivery' ? 'zz 1 Test Road, #01-01' : null])).rows[0].o;
-      } catch (e) { error = e; }
-      await db.exec('rollback to savepoint cart;');
+      const { placed, error } = await order(lines, way);
       const cart = `${way} of ${lines.map((l) => `${l.quantity} × ${l.item.name} (${l.item.deal_methods ?? 'as shop'}, ${l.item.delivery_charge ?? 'usual'})`).join(' + ')}, ${about}`;
       if (!ways.includes(way)) {
         assert.ok(error, `the checkout doesn't offer it, the database took it: ${cart}`);
@@ -122,3 +153,25 @@ for (const shop of SHOPS) {
 await db.exec('rollback;');
 assert.ok(orders > 200 && refused > 200, `${orders} orders and ${refused} refusals is too few to tell`);
 console.log(`PASS the checkout shows what the database does: ${orders} orders at the charge it showed, ${refused} it doesn't offer, all refused`);
+console.log(`PASS an item's page says how it can be ordered and what its delivery costs: ${pages} pages, each way of each ordered`);
+
+// ── The same words on the store page and on Explore, in every language ──
+{
+  const PHRASES = {
+    dealCollection: 'Collection', dealCollectionOnly: 'Collection only', dealArrange: 'Arrange with the seller', delivery: 'Delivery', dealDeliveryOnly: 'Delivery only',
+    dealIncluded: 'Delivery included', dealFee: '{fee} delivery fee', dealFeeFreeFrom: '{fee} delivery fee · free from {amount}', dealFree: 'Free for orders from {amount}',
+  };
+  for (const lang of ['en', 'zh', 'ms', 'id']) {
+    const explore = lang === 'en' ? null : JSON.parse(read(`src/locales/${lang}/explore.json`));
+    for (const [key, phrase] of Object.entries(PHRASES)) assert.equal(shopT(lang, key), explore ? explore[phrase] : phrase, `${lang} ${key}`);
+  }
+  const says = (deal, lang, currency) => Object.values(itemDealText(deal, lang, currency)).join(' | ');
+  const charged = { way: 'delivery', only: false, fee: 5, freeFrom: 80, free: false };
+  assert.equal(says(charged, 'en', 'SGD'), 'Delivery | S$5.00 delivery fee · free from S$80.00');
+  assert.equal(says({ ...charged, free: true }, 'en', 'MYR'), 'Delivery | Free for orders from RM80.00');
+  assert.equal(says({ ...charged, only: true, fee: 15000, freeFrom: null }, 'id', 'IDR'), 'Hanya pengiriman | Ongkir Rp15.000');
+  assert.equal(says({ ...charged, fee: 0, freeFrom: null }, 'en', 'SGD'), 'Delivery | Delivery included');
+  assert.equal(says({ way: 'collection', only: true, area: 'Woodlands' }, 'en', 'SGD'), 'Collection only | Woodlands', 'the area the seller wrote');
+  assert.deepEqual([itemDeals({ price: 5 }, null), itemSelling({ price: 5 }, null)], [[], null], 'a business has none');
+  console.log('PASS the store page and Explore say it in the same words, in English, 中文, Malay and Indonesian');
+}

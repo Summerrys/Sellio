@@ -321,7 +321,7 @@ try {
   await act(async () => { page.host.querySelector('[data-testid="open-listing"]').click(); });
   await settle(80);
   checkScreen(page.host, 'The whole listing', ['Kembali', 'Deskripsi', 'Nasi goreng dengan telur.', 'Penjual rumahan · 4 item', 'Di Sellio sejak', 'Lihat toko', 'Opsi transaksi',
-    'Ambil sendiri', 'Kebayoran Baru', 'Ongkir Rp10.000 · gratis di atas Rp100.000', 'Pesan minimal 2 hari sebelumnya', 'Detail makanan', 'Mengandung:', 'Telur', 'Agak pedas',
+    'Ambil sendiri', 'Kebayoran Baru', 'Ongkir Rp10.000 · gratis mulai Rp100.000', 'Pesan minimal 2 hari sebelumnya', 'Detail makanan', 'Mengandung:', 'Telur', 'Agak pedas',
     'Bersertifikat halal', 'Porsi', '1 piring']);
   if (L !== 'id') {
     const details = visible(page.host);

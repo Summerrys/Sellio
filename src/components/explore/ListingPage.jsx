@@ -17,6 +17,7 @@ import { useStockInfo } from '@/lib/stockInfo';
 import { descriptionTexts, firstWords, foodTexts, fromPlainText, photoCount } from '@/lib/richDescription';
 import { useContentTranslations } from '@/lib/LanguageContext';
 import { shopCountry } from '@/lib/countries';
+import { itemDeals } from '@/lib/shopSelling';
 import { RatingPill, RatingSheet } from '@/components/ratings/RatingParts';
 import RichDescription from '@/components/rich/RichDescription';
 import FoodDetails from '@/components/rich/FoodDetails';
@@ -83,28 +84,23 @@ function shopKind(shop) {
   return N_('Merchant');
 }
 
-function dealOptions(selling, currency, t) {
+// `selling` is this item's own (explore_item): how its shop sells, unless the item differs. The
+// store page's item screen says the same (lib/shopSelling.js, itemDeals and itemDealText).
+function dealOptions(item, selling, currency, t) {
   if (!selling) return [];
-  const out = [];
-  // `selling` is this item's own (explore_item): how its shop sells, unless the item differs.
-  const collects = !!selling.collection?.enabled;
-  const delivers = !!selling.delivery?.enabled;
-  if (collects) {
-    out.push({ icon: MapPin, title: delivers ? t('Collection') : t('Collection only'), detail: selling.collection.area || t('Arrange with the seller') });
-  }
-  if (delivers) {
-    const fee = Number(selling.delivery.fee) || 0;
-    const extra = selling.delivery.fee_mode === 'extra';
-    const freeAbove = extra && Number(selling.delivery.free_above) > 0 ? formatPrice(selling.delivery.free_above, currency) : null;
-    let detail;
-    if (extra && fee > 0) {
-      const vars = { fee: formatPrice(fee, currency), amount: freeAbove };
-      detail = freeAbove ? t('{fee} delivery fee · free above {amount}', vars) : t('{fee} delivery fee', vars);
-    } else {
-      detail = freeAbove ? t('Delivery included · free above {amount}', { amount: freeAbove }) : t('Delivery included');
+  const out = itemDeals(item, selling).map((deal) => {
+    if (deal.way === 'collection') {
+      return { icon: MapPin, title: deal.only ? t('Collection only') : t('Collection'), detail: deal.area || t('Arrange with the seller') };
     }
-    out.push({ icon: Truck, title: collects ? t('Delivery') : t('Delivery only'), detail });
-  }
+    const vars = { fee: formatPrice(deal.fee, currency), amount: formatPrice(deal.freeFrom, currency) };
+    return {
+      icon: Truck,
+      title: deal.only ? t('Delivery only') : t('Delivery'),
+      detail: deal.free ? t('Free for orders from {amount}', vars)
+        : deal.freeFrom ? t('{fee} delivery fee · free from {amount}', vars)
+          : deal.fee ? t('{fee} delivery fee', vars) : t('Delivery included'),
+    };
+  });
   if (selling.preorder?.enabled) {
     const days = Number(selling.preorder.min_days) || 1;
     out.push({ icon: CalendarClock, title: t('Pre-order'), detail: days === 1 ? t('Order at least 1 day ahead') : t('Order at least {days} days ahead', { days }) });
@@ -515,7 +511,7 @@ function ListingFull({ data, rating, like, bar, cartItems, onClose, onShare, onM
   const hasDiscount = item.compare_at_price != null && Number(item.compare_at_price) > Number(item.price);
   const percentOff = hasDiscount ? Math.round((1 - Number(item.price) / Number(item.compare_at_price)) * 100) : 0;
   const credit = creditFor(item.image_credits, images[shownPhoto]);
-  const deals = dealOptions(data.selling, currency, t);
+  const deals = dealOptions(item, data.selling, currency, t);
   // The description: its words and photos, or its plain words (each in the buyer's language once in).
   const plain = plainWords(item);
   const doc = hasDoc(item) ? item.description_doc : plain.trim() ? fromPlainText(translate?.(plain) || plain) : null;

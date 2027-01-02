@@ -1,6 +1,7 @@
 // Each listing's own collection, delivery and delivery charge (Alvin, 1 Jan 2027), as buyers meet it,
 // in Chrome as a phone on the real pages, with Supabase as a stand-in:
-//  - the item page's Deal options are that item's own ("Collection only", its own delivery charge);
+//  - the item page's Deal options are that item's own ("Collection only", its own delivery charge),
+//    and the store page's item screen says the same under the price, before Buy now;
 //  - a home seller's checkout offers only the ways every item in the cart is offered, says which item
 //    is why, and with nothing in common takes the buyer back to the cart;
 //  - it charges the shop's usual delivery once for the items on it and each other item's own, line by
@@ -358,16 +359,36 @@ try {
     passed('Changed by the seller meanwhile: refused with the reason in the page’s language, then the checkout offers what’s left and the order goes through');
   }
 
-  // ── The item page ──
+  // ── The item page, and the item's screen on the store page ──
   {
     const expected = {
-      en: ['Collection only | Arrange with the seller', 'Collection | Arrange with the seller | Delivery | S$50.00 delivery fee', 'Delivery only | S$5.00 delivery fee · free above S$80.00'],
-      zh: ['仅限自取 | 与卖家商量', '自取 | 与卖家商量 | 送货 | 运费 S$50.00', '仅限送货 | 运费 S$5.00 · 满 S$80.00 免运费'],
-      ms: ['Ambil sendiri sahaja | Atur dengan penjual', 'Ambil sendiri | Atur dengan penjual | Penghantaran | Caj penghantaran S$50.00', 'Penghantaran sahaja | Caj penghantaran S$5.00 · percuma melebihi S$80.00'],
-      id: ['Hanya ambil sendiri | Atur dengan penjual', 'Ambil sendiri | Atur dengan penjual | Pengiriman | Ongkir S$50.00', 'Hanya pengiriman | Ongkir S$5.00 · gratis di atas S$80.00'],
+      en: {
+        bike: 'Collection only | Arrange with the seller',
+        sofa: 'Collection | Arrange with the seller | Delivery | S$50.00 delivery fee',
+        poster: 'Delivery only | S$5.00 delivery fee · free from S$80.00',
+        pot: 'Collection | Arrange with the seller | Delivery | Free for orders from S$80.00',
+      },
+      zh: {
+        bike: '仅限自取 | 与卖家商量',
+        sofa: '自取 | 与卖家商量 | 送货 | 运费 S$50.00',
+        poster: '仅限送货 | 运费 S$5.00 · 满 S$80.00 免运费',
+        pot: '自取 | 与卖家商量 | 送货 | 订单满 S$80.00 免运费',
+      },
+      ms: {
+        bike: 'Ambil sendiri sahaja | Atur dengan penjual',
+        sofa: 'Ambil sendiri | Atur dengan penjual | Penghantaran | Caj penghantaran S$50.00',
+        poster: 'Penghantaran sahaja | Caj penghantaran S$5.00 · percuma dari S$80.00',
+        pot: 'Ambil sendiri | Atur dengan penjual | Penghantaran | Percuma untuk pesanan dari S$80.00',
+      },
+      id: {
+        bike: 'Hanya ambil sendiri | Atur dengan penjual',
+        sofa: 'Ambil sendiri | Atur dengan penjual | Pengiriman | Ongkir S$50.00',
+        poster: 'Hanya pengiriman | Ongkir S$5.00 · gratis mulai S$80.00',
+        pot: 'Ambil sendiri | Atur dengan penjual | Pengiriman | Gratis ongkir untuk pesanan mulai S$80.00',
+      },
     };
-    for (const [lang, [bike, sofa, poster]] of Object.entries(expected)) {
-      for (const [id, words] of [['bike', bike], ['sofa', sofa], ['poster', poster]]) {
+    for (const [lang, items] of Object.entries(expected)) {
+      for (const [id, words] of Object.entries(items)) {
         const page = await open(`/listing/${id}`, { lang, width: 360 });
         await page.getByTestId('open-listing').first().click();
         await page.getByTestId('listing-full').waitFor();
@@ -384,6 +405,53 @@ try {
       }
     }
     passed('The item page’s Deal options are the item’s own: Collection only, Delivery only, or its own charge, in four languages');
+
+    const openItem = async (id, options = {}) => {
+      const page = await open(`/store/apptelier?item=${id}`, options);
+      await page.getByTestId('item-buyer-bar').waitFor();
+      await page.waitForTimeout(200);
+      return page;
+    };
+    const deals = (page) => page.evaluate(() => document.querySelector('[data-testid="item-deals"]')?.innerText.replace(/\s*\n\s*/g, ' | ').trim() ?? null);
+    for (const [lang, items] of Object.entries(expected)) {
+      for (const [id, words] of Object.entries(items)) {
+        const page = await openItem(id, { lang, width: 360 });
+        assert.equal(await deals(page), words, `${lang} ${id}, on the store page`);
+        await fits(page, `the ${id}'s screen on the store page, ${lang}`);
+        assert.ok(await page.getByTestId('item-deals').evaluate((el) => el.scrollWidth <= el.clientWidth), `${lang} ${id}: nothing sticks out of the box`);
+        await shot(page, `store-item-${id}-${lang}`);
+        await page.context().close();
+      }
+    }
+    passed('The item’s screen on the store page says the same as its Explore page, in four languages');
+
+    // Under the price and above the description, in sight before Buy now without scrolling.
+    let page = await openItem('pot', { given: { products: change('pot', { description: 'Versatile Ninja Foodi that pressure cooks, air crisps and grills.' }) } });
+    const top = (words) => page.getByText(words, { exact: true }).last().boundingBox();
+    const [price, box, about, bar] = [await top('S$100.00'), await page.getByTestId('item-deals').boundingBox(), await top('Versatile Ninja Foodi that pressure cooks, air crisps and grills.'), await page.getByTestId('item-buyer-bar').boundingBox()];
+    const priceRow = await page.getByTestId('item-deals').evaluate((el) => el.previousElementSibling.getBoundingClientRect().bottom);
+    assert.ok(priceRow <= box.y && box.y + box.height <= about.y && box.y + box.height <= bar.y, JSON.stringify({ price, priceRow, box, about, bar }));
+    // Buy now: the checkout has the same ways, and delivery is free, as the screen said.
+    await page.getByTestId('item-buyer-bar').getByRole('button', { name: /Buy now/ }).click();
+    await page.getByTestId('shop-checkout').waitFor();
+    await page.getByTestId('shop-method-delivery').click();
+    await page.waitForTimeout(200);
+    const seen = await read(page);
+    assert.deepEqual([seen.ways, seen.picked, seen.fee, seen.total], [['collection', 'delivery'], 'delivery', 'Delivery | Free', 'S$100.00'], JSON.stringify(seen));
+    await page.context().close();
+    // The seller's own area, however long, stays inside.
+    page = await openItem('bike', { width: 360, given: { selling: { ...SELLING, collection: { ...SELLING.collection, area: 'Woodlands-Ring-Road-next-to-the-community-club-and-the-park' } } } });
+    assert.equal(await deals(page), 'Collection only | Woodlands-Ring-Road-next-to-the-community-club-and-the-park');
+    assert.ok(await page.getByTestId('item-deals').evaluate((el) => el.scrollWidth <= el.clientWidth), 'a long area wraps');
+    await fits(page, 'a long area');
+    await page.context().close();
+    // Nothing to say: a business (no selling settings), and an item whose way the shop has turned off.
+    for (const [what, id, given] of [['a business', 'tee', { selling: null }], ['its way is off', 'poster', { selling: { ...SELLING, delivery: { ...SELLING.delivery, enabled: false } } }]]) {
+      page = await openItem(id, { given });
+      assert.equal(await deals(page), null, what);
+      await page.context().close();
+    }
+    passed('It’s under the price, in sight before Buy now, and the checkout has the same ways and charge; a business’s items say nothing');
   }
 
   // ── The seller's side and the checkout's notes, in four languages at 360px ──
