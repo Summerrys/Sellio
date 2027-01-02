@@ -507,7 +507,8 @@ function AIProductAssistantComponent({ onApply, tenantId, businessType, currency
       name: result.name,
       description: result.description,
       tags: result.suggested_tags || [],
-      price: result.estimated_price || 0,
+      // No price guessed: what's in the form stays (it used to become 0, saved as a free item).
+      ...(result.estimated_price > 0 ? { price: result.estimated_price } : {}),
       image_url: preview || '',
       suggested_category: result.suggested_category || '',
     };

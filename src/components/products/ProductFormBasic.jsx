@@ -61,7 +61,7 @@ function KindChoice({ value, onPick, error }) {
         })}
       </div>
       {error
-        ? <p className="text-xs text-red-500 mt-1" role="alert">{error}</p>
+        ? <p className="text-xs text-red-500 mt-1" role="alert" data-problem="">{error}</p>
         : <p className="text-xs text-slate-500 mt-1.5">{t('Buyers find it under this on Explore.')}</p>}
     </div>
   );
@@ -114,7 +114,7 @@ export default function ProductFormBasic({
           className="mt-1.5"
         />
         {errors?.name && (
-          <p className="text-xs text-red-500 mt-1">{errors.name}</p>
+          <p className="text-xs text-red-500 mt-1" role="alert" data-problem="">{errors.name}</p>
         )}
       </div>
 

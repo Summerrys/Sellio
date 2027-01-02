@@ -223,7 +223,7 @@ try {
   assert.equal(form.saved(), undefined, 'no amount: nothing saved');
   assert.match(text(form.part()), /Enter the delivery charge/);
   assert.equal(form.amount().getAttribute('aria-invalid'), 'true');
-  assert.ok(scrolledTo.some((el) => el.contains(form.part())), 'and it comes into view');
+  assert.ok(scrolledTo.some((el) => form.part().contains(el) && /Enter the delivery charge/.test(text(el))), 'and it comes into view');
   await type(form.amount(), '500.01');
   assert.doesNotMatch(text(form.part()), /Enter the delivery charge/, 'typing takes the message away');
   await form.save();

@@ -107,7 +107,7 @@ export default function CategoryPicker({
             <ChevronDown className="w-4 h-4 flex-shrink-0 text-slate-500" aria-hidden="true" />
           </button>
           {error ? (
-            <p className="text-xs text-red-500 mt-1">{error}</p>
+            <p className="text-xs text-red-500 mt-1" role="alert" data-problem="">{error}</p>
           ) : newName ? (
             <p className="text-[11px] mt-1" style={{ color: PRIMARY }} data-testid="category-new-note">{t('Saved to your categories with this listing')}</p>
           ) : suggestion && !open ? (

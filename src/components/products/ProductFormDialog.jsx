@@ -222,8 +222,9 @@ const EMPTY_FORM = {
   delivery_charge: null,
 };
 
-// problem: something in it needs fixing before the form can be saved, so it opens to show it.
-function Section({ title, children, defaultOpen = true, problem = false }) {
+// problem: something in it needs fixing before the form can be saved, so it opens to show it. The
+// number of tries to save, so that each try opens it.
+function Section({ title, children, defaultOpen = true, problem = 0 }) {
   const [open, setOpen] = useState(defaultOpen);
   useEffect(() => { if (problem) setOpen(true); }, [problem]);
   return (
@@ -263,6 +264,16 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     const [saving, setSaving] = useState(false);
     const [savedSku, setSavedSku] = useState(null); // SKU returned after insert
     const [errors, setErrors] = useState({});
+    // Saves that found something to fix. Save is always on screen, what's wrong may not be (a phone
+    // shows a third of the form): the first message, top to bottom, comes into view each time, once
+    // the part it's in has opened.
+    const [tries, setTries] = useState(0);
+    const bodyRef = useRef(null);
+    useEffect(() => {
+      if (!tries) return undefined;
+      const frame = requestAnimationFrame(() => bodyRef.current?.querySelector('[data-problem]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }));
+      return () => cancelAnimationFrame(frame);
+    }, [tries]);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     // Why the last save or delete didn't go through; stays above the buttons until the next try.
@@ -289,7 +300,6 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
   // How the shop sells, which its listings start from (a home seller's: ProductFormDeal).
   const homeSeller = tenant?.seller_type === 'individual';
   const [selling, setSelling] = useState(undefined); // undefined: loading; null: couldn't be read
-  const dealRef = useRef(null);
   useEffect(() => {
     if (!open || !homeSeller || !tenantId) return undefined;
     let cancelled = false;
@@ -420,14 +430,19 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
     }).catch(() => {});
   }, [open, product?.id, tenantId]);
 
-  const update = (patch) => setFormData(prev => {
-    const next = { ...prev, ...patch };
-    // Auto-sync slug when name changes (new products only)
-    if (patch.name !== undefined && !product?.id) {
-      next.slug = toSlug(patch.name);
-    }
-    return next;
-  });
+  const update = (patch) => {
+    setFormData(prev => {
+      const next = { ...prev, ...patch };
+      // Auto-sync slug when name changes (new products only)
+      if (patch.name !== undefined && !product?.id) {
+        next.slug = toSlug(patch.name);
+      }
+      return next;
+    });
+    // The name or the price that was asked for, typed or from the AI: its message goes.
+    setErrors((prev) => ((prev.name && 'name' in patch) || (prev.price && 'price' in patch)
+      ? { ...prev, name: 'name' in patch ? undefined : prev.name, price: 'price' in patch ? undefined : prev.price } : prev));
+  };
 
   const validate = () => {
     const errs = {};
@@ -454,13 +469,11 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
           errs.charge = t('The delivery charge can be at most {amount}', { amount: formatMoney(maxDeliveryCharge(currency), currency) });
         }
       }
-      // With nothing above it to fix first, bring it into view: Save is always on screen, this may not be.
-      if ((errs.deal || errs.charge) && !errs.name && !errs.kind && !errs.price) {
-        dealRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-      }
     }
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+    const fine = Object.keys(errs).length === 0;
+    if (!fine) setTries((n) => n + 1);
+    return fine;
   };
 
   // What's saved of it. A charge is kept only while this listing can be delivered.
@@ -690,7 +703,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div ref={bodyRef} className="flex-1 overflow-y-auto p-4 space-y-3">
 
           {/* AI Assistant */}
           <div onTouchStart={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
@@ -739,7 +752,7 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
 
 
           {/* Basic Info */}
-          <Section title={t('Basic Info')} defaultOpen={true}>
+          <Section title={t('Basic Info')} defaultOpen={true} problem={errors.name || errors.kind || errors.category ? tries : 0}>
             <ProductFormBasic
               formData={formData}
               onChange={update}
@@ -800,30 +813,29 @@ export default function ProductFormDialog({ open, onOpenChange, product, tenantI
           )}
 
           {/* Pricing */}
-          <Section title={t('Pricing')} defaultOpen={true}>
+          <Section title={t('Pricing')} defaultOpen={true} problem={errors.price ? tries : 0}>
             <ProductFormPricing
               formData={formData}
               onChange={update}
               currency={tenant?.currency || 'SGD'}
+              errors={errors}
             />
           </Section>
 
           {/* How buyers get it: a home seller's listing */}
           {homeSeller && (
-            <div ref={dealRef}>
-              <Section title={t('Collection & delivery')} defaultOpen={true} problem={!!(errors.deal || errors.charge)}>
-                <ProductFormDeal
-                  formData={formData}
-                  onChange={(patch) => {
-                    update(patch);
-                    setErrors((prev) => ({ ...prev, deal: undefined, charge: undefined }));
-                  }}
-                  selling={selling}
-                  currency={tenant?.currency || 'SGD'}
-                  errors={errors}
-                />
-              </Section>
-            </div>
+            <Section title={t('Collection & delivery')} defaultOpen={true} problem={errors.deal || errors.charge ? tries : 0}>
+              <ProductFormDeal
+                formData={formData}
+                onChange={(patch) => {
+                  update(patch);
+                  setErrors((prev) => ({ ...prev, deal: undefined, charge: undefined }));
+                }}
+                selling={selling}
+                currency={tenant?.currency || 'SGD'}
+                errors={errors}
+              />
+            </Section>
           )}
 
           {/* Variants */}

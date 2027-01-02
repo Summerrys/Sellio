@@ -105,7 +105,7 @@ export default function ProductFormDeal({ formData, onChange, selling, currency 
             />
           ))}
         </div>
-        {errors.deal ? <p className="text-xs text-red-500 mt-2" role="alert">{errors.deal}</p>
+        {errors.deal ? <p className="text-xs text-red-500 mt-2" role="alert" data-problem="">{errors.deal}</p>
           : off ? (
             <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2" data-testid="listing-deal-off">
               {t('Buyers can’t order this one now: the way you chose for it is turned off in Settings › Selling.')}
@@ -154,7 +154,7 @@ export default function ProductFormDeal({ formData, onChange, selling, currency 
                     data-testid="listing-deal-charge"
                   />
                 </div>
-                {errors.charge && <p id={`${id}-charge-error`} className="text-xs text-red-500 mt-1" role="alert">{errors.charge}</p>}
+                {errors.charge && <p id={`${id}-charge-error`} className="text-xs text-red-500 mt-1" role="alert" data-problem="">{errors.charge}</p>}
               </div>
             )}
           </ChargeOption>

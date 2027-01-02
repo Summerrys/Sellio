@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { currencyDecimals, formatMoney } from '@/lib/money';
 import { useAppText } from '@/lib/appText';
 
-export default function ProductFormPricing({ formData, onChange, currency = 'SGD' }) {
+export default function ProductFormPricing({ formData, onChange, currency = 'SGD', errors = {} }) {
   const { t } = useAppText();
+  const errorId = useId();
   // Rupiah are whole numbers; dollars and ringgit take cents.
   const step = currencyDecimals(currency) === 0 ? '1' : '0.01';
   return (
@@ -13,14 +14,18 @@ export default function ProductFormPricing({ formData, onChange, currency = 'SGD
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label>{t('Price ({currency}) *', { currency })}</Label>
+          {/* Left blank it's no price, which Save asks for; a 0 that's typed stays. */}
           <Input
             type="number"
             step={step}
             min="0"
-            value={formData.price || ''}
-            onChange={(e) => onChange({ price: parseFloat(e.target.value) || 0 })}
-            className="mt-1.5"
+            value={formData.price ?? ''}
+            onChange={(e) => onChange({ price: e.target.value === '' ? '' : parseFloat(e.target.value) || 0 })}
+            aria-invalid={errors.price ? 'true' : undefined}
+            aria-describedby={errors.price ? errorId : undefined}
+            className={`mt-1.5 ${errors.price ? 'border-red-400' : ''}`}
           />
+          {errors.price && <p id={errorId} className="text-xs text-red-500 mt-1" role="alert" data-problem="">{errors.price}</p>}
         </div>
 
         <div>
