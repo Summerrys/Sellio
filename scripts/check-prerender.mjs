@@ -161,13 +161,16 @@ if (/^Disallow:\s*\/\s*$/m.test(robots)) failures.push('robots.txt: must not shu
 const indexNowKey = await readFile(`dist/${INDEXNOW_KEY}.txt`, 'utf8').catch(() => '');
 if (indexNowKey !== INDEXNOW_KEY) failures.push(`${INDEXNOW_KEY}.txt: IndexNow's key file is missing or wrong`);
 
-// The ChatGPT ads Pixel (index.html's #sellio-openai-pixel) is in every website page's head, once;
-// the script itself decides where it runs. scripts/build-app.mjs takes it out of the apps' copy.
+// The ChatGPT ads Pixel and Google Analytics (index.html's #sellio-openai-pixel and
+// #sellio-google-analytics) are in every website page's head, once; each script itself decides where
+// it runs. scripts/build-app.mjs takes them out of the apps' copy.
 for (const file of ['dist/index.html', 'dist/privacy/index.html', 'dist/terms/index.html', 'dist/app.html', 'dist/store.html', 'dist/explore.html']) {
   const html = await readFile(file, 'utf8').catch(() => '');
-  const count = (html.match(/<script id="sellio-openai-pixel">/g) || []).length;
-  if (count !== 1) failures.push(`${file}: the ChatGPT ads Pixel script appears ${count} times (expected once)`);
-  else if (html.indexOf('<script id="sellio-openai-pixel">') > html.indexOf('</head>')) failures.push(`${file}: the ChatGPT ads Pixel must be in the head`);
+  for (const [name, tag] of [['ChatGPT ads Pixel', '<script id="sellio-openai-pixel">'], ['Google Analytics', '<script id="sellio-google-analytics">']]) {
+    const count = html.split(tag).length - 1;
+    if (count !== 1) failures.push(`${file}: the ${name} script appears ${count} times (expected once)`);
+    else if (html.indexOf(tag) > html.indexOf('</head>')) failures.push(`${file}: the ${name} script must be in the head`);
+  }
 }
 
 if (failures.length) throw new Error('Sellio prerender validation failed:\n' + failures.join('\n'));

@@ -2734,7 +2734,7 @@ const sections$1 = [
         /* @__PURE__ */ jsx("li", { children: "send service, account, security, billing and support communications;" }),
         /* @__PURE__ */ jsx("li", { children: "detect misuse, investigate incidents and protect Sellio, merchants and customers;" }),
         /* @__PURE__ */ jsx("li", { children: "understand performance and improve the platform, where allowed by your cookie choice;" }),
-        /* @__PURE__ */ jsx("li", { children: "measure whether Sellio's own ads, such as ads on ChatGPT, lead to visits and free trials, where allowed by your cookie choice;" }),
+        /* @__PURE__ */ jsx("li", { children: "measure whether Sellio's own ads, such as ads on ChatGPT or Google, lead to visits and free trials, where allowed by your cookie choice;" }),
         /* @__PURE__ */ jsx("li", { children: "comply with applicable law, enforce our terms and resolve disputes; and" }),
         /* @__PURE__ */ jsx("li", { children: "carry out another purpose explained at collection or authorised by you." })
       ] }),
@@ -2772,6 +2772,19 @@ const sections$1 = [
         /* @__PURE__ */ jsx("strong", { children: "Cookie settings" }),
         " stops it and removes those cookies."
       ] }),
+      /* @__PURE__ */ jsxs("p", { children: [
+        "If you allow optional cookies, the same pages also use Google Analytics. It shows us how they are used: which pages are visited and for how long, which site or ad brought a visitor, the kind of device and browser, and roughly where visitors are, such as the city. On our home, privacy and terms pages it also counts scrolling and clicks on links to other sites. We leave sign-in codes and other private details out of the page addresses it receives. It sets two cookies on sellio.sg, ",
+        /* @__PURE__ */ jsx("code", { children: "_ga" }),
+        " and ",
+        /* @__PURE__ */ jsx("code", { children: "_ga_1E8QCDD5BC" }),
+        ", which recognise your browser for up to two years. If you come from a Google ad, cookies whose names begin with ",
+        /* @__PURE__ */ jsx("code", { children: "_gcl" }),
+        " also keep the ad reference for 90 days. It is not used in the Sellio apps, on merchants' storefronts or in merchant workspaces. Declining in ",
+        /* @__PURE__ */ jsx("strong", { children: "Cookie settings" }),
+        " stops it and removes those cookies. Google explains ",
+        /* @__PURE__ */ jsx("a", { href: "https://policies.google.com/technologies/partner-sites", target: "_blank", rel: "noopener noreferrer", children: "how it uses information from sites that use its services" }),
+        "."
+      ] }),
       /* @__PURE__ */ jsx("p", { children: "Clearing browser data, using a different device or browser, or changing our consent setup may cause Sellio to ask again. Blocking essential browser storage may prevent sign-in or other functions from working properly." })
     ] })
   },
@@ -2795,7 +2808,7 @@ const sections$1 = [
         ] }),
         /* @__PURE__ */ jsxs("li", { children: [
           /* @__PURE__ */ jsx("strong", { children: "Google" }),
-          ", when you choose Google sign-in or another Google-enabled function;"
+          ", when you choose Google sign-in or another Google-enabled function, and, if you allow optional cookies, for Google Analytics (see Cookies and local storage);"
         ] }),
         /* @__PURE__ */ jsxs("li", { children: [
           /* @__PURE__ */ jsx("strong", { children: "OpenAI" }),
@@ -2909,8 +2922,8 @@ function Privacy() {
       intro: "This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers.",
       description: "Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights.",
       path: "/privacy",
-      lastUpdated: "31 December 2026",
-      dateModified: "2026-12-31",
+      lastUpdated: "2 January 2027",
+      dateModified: "2027-01-02",
       sections: sections$1
     }
   );

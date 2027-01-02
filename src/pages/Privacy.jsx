@@ -71,7 +71,7 @@ const sections = [
           <li>send service, account, security, billing and support communications;</li>
           <li>detect misuse, investigate incidents and protect Sellio, merchants and customers;</li>
           <li>understand performance and improve the platform, where allowed by your cookie choice;</li>
-          <li>measure whether Sellio's own ads, such as ads on ChatGPT, lead to visits and free trials, where allowed by your cookie choice;</li>
+          <li>measure whether Sellio's own ads, such as ads on ChatGPT or Google, lead to visits and free trials, where allowed by your cookie choice;</li>
           <li>comply with applicable law, enforce our terms and resolve disputes; and</li>
           <li>carry out another purpose explained at collection or authorised by you.</li>
         </ul>
@@ -100,6 +100,7 @@ const sections = [
         <p>Sellio uses essential cookies and similar browser storage for sign-in, session continuity, security, navigation, interface preferences and core app functions. These are required for the service to work and are not disabled by declining optional cookies.</p>
         <p>Our cookie panel lets you allow or decline optional cookies, used for site-usage analytics and advertising measurement. We remember that choice in your browser for up to 180 days. Optional cookies are used only after permission is given and when such features are enabled. You can reopen <strong>Cookie settings</strong> from the footer at any time.</p>
         <p>If you allow optional cookies, Sellio's public and sign-up pages on sellio.sg use OpenAI's advertising measurement pixel, which tells us whether a visit or a free trial came from one of Sellio's ads on ChatGPT. It sets two cookies on sellio.sg: <code>__oppref</code>, which keeps the ad reference from the page you arrived on for 30 days, and <code>__obref</code>, a random browser reference kept for up to a year. It is not used in the Sellio apps, on merchants' storefronts or in merchant workspaces. Declining in <strong>Cookie settings</strong> stops it and removes those cookies.</p>
+        <p>If you allow optional cookies, the same pages also use Google Analytics. It shows us how they are used: which pages are visited and for how long, which site or ad brought a visitor, the kind of device and browser, and roughly where visitors are, such as the city. On our home, privacy and terms pages it also counts scrolling and clicks on links to other sites. We leave sign-in codes and other private details out of the page addresses it receives. It sets two cookies on sellio.sg, <code>_ga</code> and <code>_ga_1E8QCDD5BC</code>, which recognise your browser for up to two years. If you come from a Google ad, cookies whose names begin with <code>_gcl</code> also keep the ad reference for 90 days. It is not used in the Sellio apps, on merchants' storefronts or in merchant workspaces. Declining in <strong>Cookie settings</strong> stops it and removes those cookies. Google explains <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how it uses information from sites that use its services</a>.</p>
         <p>Clearing browser data, using a different device or browser, or changing our consent setup may cause Sellio to ask again. Blocking essential browser storage may prevent sign-in or other functions from working properly.</p>
       </>
     ),
@@ -114,7 +115,7 @@ const sections = [
           <li><strong>the relevant merchant and its authorised staff</strong>, for storefront, order, customer service and operational purposes;</li>
           <li><strong>Supabase</strong>, for database, authentication, storage and related platform services;</li>
           <li><strong>Stripe</strong>, for merchant checkout, subscriptions, invoices and billing management;</li>
-          <li><strong>Google</strong>, when you choose Google sign-in or another Google-enabled function;</li>
+          <li><strong>Google</strong>, when you choose Google sign-in or another Google-enabled function, and, if you allow optional cookies, for Google Analytics (see Cookies and local storage);</li>
           <li><strong>OpenAI</strong>, if you allow optional cookies, to measure Sellio's ads on ChatGPT (see Cookies and local storage);</li>
           <li><strong>OpenFreeMap and Photon</strong>, for the map and address searches (see Location and the map);</li>
           <li><strong>service providers</strong> supporting hosting, content delivery, communications, monitoring, security, support and AI-assisted functions;</li>
@@ -217,8 +218,8 @@ export default function Privacy() {
       intro="This policy explains what Sellio collects, why we use it, when it may be shared and the choices available to merchants, staff and storefront customers."
       description="Read Sellio's Privacy Policy for merchants, staff and customers, including accounts, storefronts, orders, cookies, subscriptions and your privacy rights."
       path="/privacy"
-      lastUpdated="31 December 2026"
-      dateModified="2026-12-31"
+      lastUpdated="2 January 2027"
+      dateModified="2027-01-02"
       sections={sections}
     />
   );

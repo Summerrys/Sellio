@@ -15,9 +15,10 @@
 //   wherever they're built), and app-updates/ (these files themselves, published for the apps
 //   by scripts/app-update.mjs).
 // Its index.html is dist/app.html: the same page and scripts without the landing page's
-// prerendered markup, which the app would only hide, and without the ChatGPT ads Pixel
-// (index.html's #sellio-openai-pixel script): the apps measure no ads, and Apple and Google
-// would count an ad pixel as tracking.
+// prerendered markup, which the app would only hide, and without the ChatGPT ads Pixel and
+// Google Analytics (index.html's #sellio-openai-pixel and #sellio-google-analytics scripts): the
+// apps measure neither ads nor visits. Apple and Google would count an ad pixel as tracking, and
+// both stores' privacy forms would have to name the analytics.
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -52,11 +53,11 @@ const LEFT_OUT = new Set([
   'app.html',
 ]);
 
-const PIXEL_SCRIPT = /\n[ \t]*<script id="sellio-openai-pixel">[\s\S]*?<\/script>/;
-const PIXEL_TRACES = /sellio-openai-pixel|bzrcdn\.openai\.com|2bHx6GyaD53HN9UapJRGVS/;
-const appShell = (await readFile(path.join(SRC, 'app.html'), 'utf8')).replace(PIXEL_SCRIPT, '');
-if (PIXEL_TRACES.test(appShell)) {
-  throw new Error('dist/app.html: the ChatGPT ads Pixel is still in the page the apps would carry.');
+const WEBSITE_ONLY_SCRIPTS = /\n[ \t]*<script id="sellio-(?:openai-pixel|google-analytics)">[\s\S]*?<\/script>/g;
+const TRACES = /sellio-openai-pixel|bzrcdn\.openai\.com|2bHx6GyaD53HN9UapJRGVS|sellio-google-analytics|googletagmanager\.com|G-1E8QCDD5BC/;
+const appShell = (await readFile(path.join(SRC, 'app.html'), 'utf8')).replace(WEBSITE_ONLY_SCRIPTS, '');
+if (TRACES.test(appShell)) {
+  throw new Error('dist/app.html: the ChatGPT ads Pixel or Google Analytics is still in the page the apps would carry.');
 }
 if (!/<script[^>]+type="module"[^>]+src="\/assets\/index-[^"]+\.js"/.test(appShell)) {
   throw new Error('dist/app.html has no entry script. Run the website build first.');
@@ -82,18 +83,18 @@ for (const file of named) {
   await stat(path.join(OUT, file)).catch(() => { throw new Error(`dist-app is missing ${file}`); });
 }
 
-// And nothing in dist-app/ loads or names the ChatGPT ads Pixel.
-async function pixelTraces(dir) {
+// And nothing in dist-app/ loads or names the ChatGPT ads Pixel or Google Analytics.
+async function tracesIn(dir) {
   const found = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...await pixelTraces(full));
-    else if (/\.(?:html|js|mjs|css|json|txt|xml|webmanifest)$/.test(entry.name) && PIXEL_TRACES.test(await readFile(full, 'utf8'))) found.push(full);
+    if (entry.isDirectory()) found.push(...await tracesIn(full));
+    else if (/\.(?:html|js|mjs|css|json|txt|xml|webmanifest)$/.test(entry.name) && TRACES.test(await readFile(full, 'utf8'))) found.push(full);
   }
   return found;
 }
-const traces = await pixelTraces(OUT);
-if (traces.length) throw new Error(`dist-app must not carry the ChatGPT ads Pixel: ${traces.join(', ')}`);
+const traces = await tracesIn(OUT);
+if (traces.length) throw new Error(`dist-app must not carry the ChatGPT ads Pixel or Google Analytics: ${traces.join(', ')}`);
 
 async function size(dir) {
   let total = 0;

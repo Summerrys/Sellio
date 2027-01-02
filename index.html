@@ -109,6 +109,153 @@
         w.__sellioOpenAIPixel();
       })();
     </script>
+    <script id="sellio-google-analytics">
+      /* Google Analytics (Alvin, 2 Jan 2027: the sellio.sg property), by Google's own tag. Like the Pixel above it runs
+         only on sellio.sg in a browser, never in Sellio's apps (scripts/build-app.mjs), and only once the visitor has
+         allowed cookies (keep inApp() and allowed() in step with the Pixel's).
+         Left to itself the tag sends whole page addresses, sign-in parts included, and every outside link followed. So
+         Sellio keeps it disabled (window['ga-disable-…'] = true) and enables it only:
+         - on OPEN pages (the start page, privacy, terms), while the visitor is there: Google's automatic events
+           (scrolling, outside links) count too;
+         - on VIEW pages (Explore, an item, /auth, /join, /account), for the page view alone, and as the visitor leaves
+           (the time spent).
+         Never on storefronts, in shops' workspaces, or at an address with a sign-in part.
+         Why, and how it is checked: HOSTING.md (Google Analytics). tests: verification/google-analytics.* */
+      (function () {
+        var w = window, d = document, l = w.location;
+        var ID = 'G-1E8QCDD5BC', OFF = 'ga-disable-' + ID;
+        var OPEN = /^\/(privacy|terms)?$/, VIEW = /^\/(explore|listing\/[^/]+|auth|join|account)$/;
+        var TITLES = { '/auth': 'Sign in · Sellio', '/join': 'Sign up · Sellio', '/account': 'Account · Sellio' }; // these pages set none
+        // What sign-in, invites and checkout put in an address, after its ? or #.
+        var PRIVATE = /[?#&](access_token|refresh_token|token|token_hash|code|type|error|error_code|error_description|email|phone)=/i;
+        // What tells Google which campaign or ad brought the visitor: the only part of a ? it gets.
+        var CAMPAIGN = /^(utm_[a-z_]+|gclid|gbraid|wbraid|dclid|gad_[a-z]+|srsltid)$/;
+        // The tag notices a change of address by itself and counts it 1 s later, with both whole addresses. So after a
+        // change it stays disabled for longer than that, and the page is counted here. (A page passed through isn't.)
+        var SETTLED = 1600;
+
+        var inApp = function () {
+          try { return !!(w.Capacitor && w.Capacitor.isNativePlatform && w.Capacitor.isNativePlatform()); } catch (e) { return false; } // not the app
+        };
+        var allowed = function () {
+          try {
+            var name = 'sellio_cookie_consent=', item = d.cookie.split('; ').filter(function (c) { return c.indexOf(name) === 0; })[0];
+            var c = item ? JSON.parse(decodeURIComponent(item.slice(name.length))) : null, now = Date.now();
+            return !!c && c.version === 1 && c.analytics === true && Number.isFinite(c.updatedAt) && Number.isFinite(c.expiresAt) &&
+              c.updatedAt <= now && c.expiresAt > now && c.expiresAt <= c.updatedAt + 180 * 24 * 60 * 60 * 1000;
+          } catch (e) { return false; } // a malformed or blocked cookie is never consent
+        };
+        if (l.hostname !== 'sellio.sg' || inApp()) return;
+
+        var tag = null, ready = false, started = false, timer = 0;
+        var mode = '';    // the page the visitor has settled on: 'open', 'view', or '' (not measured)
+        var counted = ''; // the page counted last, while the visitor is still on it
+        var before = '';  // the page counted before this one
+        var pathOf = function (address) { return address.pathname.toLowerCase().replace(/\/+$/, '') || '/'; };
+        var modeOf = function (path) { return OPEN.test(path) ? 'open' : VIEW.test(path) ? 'view' : ''; };
+        var campaign = function () {
+          var kept = [];
+          new URLSearchParams(l.search).forEach(function (value, key) {
+            if (CAMPAIGN.test(key)) kept.push(key + '=' + encodeURIComponent(value));
+          });
+          return kept.length ? '?' + kept.join('&') : '';
+        };
+        // Where the visit came from: another site as the browser names it; a page of Sellio's without its ?; nothing for
+        // a page that isn't measured, or for signing in with Google and paying with Stripe on the way.
+        var cameFrom = function () {
+          var from;
+          try { from = new URL(d.referrer); } catch (e) { return ''; }
+          if (/(^|\.)(accounts\.google\.com|stripe\.com|supabase\.co)$/.test(from.hostname)) return '';
+          if (from.hostname !== l.hostname) return d.referrer;
+          return modeOf(pathOf(from)) ? from.origin + pathOf(from) : '';
+        };
+        // Without a valid Allow, none of its cookies stay.
+        var forget = function () {
+          try {
+            d.cookie.split('; ').forEach(function (c) {
+              var name = c.split('=')[0];
+              if (/^_(ga|gcl)(_|$)/.test(name)) ['', '; Domain=.sellio.sg'].forEach(function (domain) { d.cookie = name + '=; Max-Age=0; Path=/' + domain; });
+            });
+          } catch (e) { /* cookies blocked: there are none */ }
+        };
+        var gtag = function () { w.dataLayer.push(arguments); };
+        var load = function () {
+          w.dataLayer = w.dataLayer || [];
+          gtag('set', { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+          gtag('js', new Date());
+          tag = d.createElement('script');
+          tag.async = true;
+          tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + ID;
+          tag.onload = function () {
+            var go = function () { if (!ready) { ready = true; if (!timer) look(); } };
+            // Starting up, it does two things by itself: it notes the ad a visitor came from (in its _gcl cookies, for
+            // Google Ads), and looks at the page (a short one counts as scrolled to its end). So it starts up enabled on
+            // OPEN pages and from an ad; elsewhere it stays disabled until it has started, which it has once it takes an
+            // event: this one, which is never sent.
+            if (modeOf(pathOf(l)) === 'open' || /[?&](gclid|gbraid|wbraid|dclid|gad_source)=/i.test(l.search)) { go(); return; }
+            gtag('event', 'started', { event_callback: function () { w.setTimeout(go, 0); } });
+            w.setTimeout(go, 1500); // in case it never says so
+          };
+          d.head.appendChild(tag);
+        };
+        // The visitor has settled on a page: count it, if it is one to measure and not the one counted last.
+        function look() {
+          var path = pathOf(l), kind = PRIVATE.test(l.search + l.hash) ? '' : modeOf(path), may = allowed();
+          timer = 0;
+          mode = '';
+          w[OFF] = true;
+          if (!may) forget();
+          if (!may || !kind) { counted = ''; return; }
+          if (!tag) load();
+          if (!ready) return; // comes back here once it is
+          mode = kind;
+          w[OFF] = false;
+          if (counted !== path) {
+            var shut = function () { if (mode !== 'open') w[OFF] = true; };
+            gtag('set', { page_location: l.origin + path + campaign(), page_referrer: before ? l.origin + before : cameFrom(), page_title: TITLES[path] || d.title });
+            gtag('event', 'page_view', { event_callback: shut }); // called once the tag has taken it
+            w.setTimeout(shut, 1000); // in case it never is
+            counted = before = path;
+          } else if (kind !== 'open') w[OFF] = true;
+        }
+        var settle = function () {
+          w[OFF] = true;
+          w.clearTimeout(timer);
+          timer = w.setTimeout(look, SETTLED);
+        };
+        // Nothing here runs before the visitor's Allow.
+        var start = function () {
+          if (started) return;
+          started = true;
+          ['pushState', 'replaceState'].forEach(function (name) {
+            var change = w.history[name];
+            w.history[name] = function () {
+              var was = l.href, off = w[OFF];
+              w[OFF] = true; // before the address changes
+              try { return change.apply(this, arguments); } finally {
+                if (l.href === was) w[OFF] = off; // a window opening over the page, say
+                else settle();
+              }
+            };
+          });
+          w.addEventListener('popstate', settle, true);
+          w.addEventListener('hashchange', settle, true);
+          w.addEventListener('pagehide', function () { if (mode && !timer) w[OFF] = false; }, true);
+          w.addEventListener('pageshow', function (event) { if (event.persisted) w[OFF] = mode !== 'open' || !!timer; }, true);
+        };
+        // The cookie bar (src/lib/cookieConsent.js): Allow counts this page; Decline ends it at once.
+        w.addEventListener('sellio:cookie-consent-change', function () {
+          if (allowed()) start();
+          if (started && !(timer && allowed())) look();
+        });
+        if (!allowed()) forget();
+        else {
+          start();
+          if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', settle);
+          else settle();
+        }
+      })();
+    </script>
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/sellio-tab-16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/sellio-tab-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/sellio-tab-64.png" />

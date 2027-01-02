@@ -276,7 +276,7 @@ if (built) {
   }
   const appIndex = await readFile(path.join(app, 'dist-app/index.html'), 'utf8');
   const appShell = await readFile(path.join(app, 'dist/app.html'), 'utf8');
-  assert.equal(appIndex, appShell.replace(/\n[ \t]*<script id="sellio-openai-pixel">[\s\S]*?<\/script>/, ''), "the apps' page is the website's app page minus the Pixel script, nothing else");
+  assert.equal(appIndex, appShell.replace(/\n[ \t]*<script id="sellio-(?:openai-pixel|google-analytics)">[\s\S]*?<\/script>/g, ''), "the apps' page is the website's app page minus the Pixel and Google Analytics scripts, nothing else");
   const traces = [];
   const scan = async (dir) => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {

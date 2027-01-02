@@ -236,6 +236,34 @@ browser alerts: no token from Firebase` in its console.
   the page they have open shows the alert. Every push a browser gets is shown, because Safari
   stops a site's alerts after three it doesn't show.
 
+## Google Analytics
+
+Visits to sellio.sg are counted in Google Analytics (Alvin, 2 Jan 2027): the **sellio.sg** property
+(572276986), linked to Google Ads. Its measurement ID, `G-1E8QCDD5BC`, is in `index.html`
+(`#sellio-google-analytics`); it isn't secret, every visitor's browser gets it. That is the property's
+**Google-only** tag. Google also made a Tag Manager container for it (`GTM-TVB6WDCS`, "All tags"),
+which Sellio doesn't load: a container can run anyone's code, on pages where people type passwords.
+
+- **Who is counted:** visitors who pressed **Allow** on the cookie bar, which shows on the start page,
+  privacy and terms. Without an Allow nothing of Google's loads; Decline removes its cookies. So the
+  reports show a part of the visits, not all of them.
+- **What is counted:** a page view for the start page, privacy, terms, Explore, each item, and
+  `/auth`, `/join` and `/account`, once the visitor has been there 1.6 seconds, and the time spent.
+  Scrolling and outside links on the start page, privacy and terms only. Nothing on storefronts, in
+  shops' workspaces or in Sellio's apps (`scripts/build-app.mjs` takes the script out).
+- **Why not Google's snippet as it is:** seen with the real tag on a page with a made-up token in its
+  address, it sends the whole address, `?token=…` included; the address again, with its `#` part, when
+  a form is started; every outside link followed (the password-help link holds the person's phone
+  number, an invoice link opens the invoice); and, 1 second after each move within the app, both whole
+  addresses. So Sellio keeps the tag disabled (Google's own `ga-disable-…` switch) except for what is
+  listed above, and gives it a clean address, title and referrer itself.
+- **Settings in Google Analytics:** Enhanced measurement can stay as it is, **Page changes based on
+  browser history events** included: on or off, pages are counted once. Keep **Google signals** and
+  **User-provided data collection** off, or say so in the Privacy Policy first.
+- **Checking:** `verification/google-analytics.test.mjs` and `.browser.mjs`. Google changes its tag
+  whenever it likes: **Actions → Google Analytics check** runs the second with the real one, and
+  none of what it sends reaches the reports.
+
 ## Limits on Cloudflare's free plan
 
 - Page requests run the worker. The free plan has 100,000 worker runs a day. Files (scripts,
