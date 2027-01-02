@@ -1,0 +1,40 @@
+name: Google Analytics check
+
+# What Google's own script sends from Sellio's website (index.html's #sellio-google-analytics), seen by
+# verification/google-analytics.browser.mjs: the built site in Chrome, with the real Google tag. Every hit is caught,
+# read and answered here, so none of it reaches Google's reports. Google changes its script whenever it likes: run this
+# after a change to the Analytics script, or when the reports look odd.
+# Run by hand: Actions → Google Analytics check → Run workflow. Changes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      change:
+        description: "A change to look at before it goes live (git diff | gzip | base64)"
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm rebuild esbuild
+      - run: npm install --prefix /tmp/sellio-verification --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+      - name: The change to look at
+        if: ${{ inputs.change }}
+        env:
+          CHANGE: ${{ inputs.change }}
+        run: base64 -d <<< "$CHANGE" | gunzip | git apply --whitespace=nowarn && git status --short
+      - run: npm run build
+      - run: node verification/google-analytics.browser.mjs /tmp/sellio-verification
+        env:
+          LIVE: '1'
