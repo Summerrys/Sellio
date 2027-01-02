@@ -57,3 +57,41 @@ export function computeStoreOpenState(hoursData, now = new Date()) {
   else isOpen = minutes >= hours.open; // runs past midnight: open until the day ends (after midnight is handled above)
   return { todayHours: today, isOpen };
 }
+
+// "09:00" as a language writes a time: 9AM (English, as the store page always has it), 上午9:00,
+// 9:00 PG, 09.00.
+function clockText(value, locale) {
+  const minutes = minutesOfDay(value);
+  if (minutes == null) return '';
+  const hour = Math.floor(minutes / 60) % 24;
+  const minute = minutes % 60;
+  if (locale.startsWith('en')) {
+    return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}${hour >= 12 ? 'PM' : 'AM'}`;
+  }
+  return new Date(Date.UTC(2026, 0, 5, hour, minute))
+    .toLocaleTimeString(locale, { hour: locale.startsWith('id') ? '2-digit' : 'numeric', minute: '2-digit', timeZone: 'UTC' });
+}
+
+// The week a closed shop shows, days with the same hours said once:
+// "Open Mon – Fri, 9AM – 5:30PM · Open Sat, 9AM – 1PM". A closed day breaks the run: open every day
+// but Wednesday is "Mon – Tue" and "Thu – Sun", not "Mon – Sun".
+// t, locale: the store page's words (LanguageContext.jsx) and its language's (localeFor).
+const WEEK = [...STORE_DAYS.slice(1), STORE_DAYS[0]];
+export function postedHoursLine(hoursData, t, locale = 'en-SG') {
+  if (!hoursData?.length) return '';
+  const runs = [];
+  WEEK.forEach((day, i) => {
+    const row = hoursData.find((h) => h.day_of_week === day);
+    if (!row || row.is_closed) return;
+    const last = runs[runs.length - 1];
+    if (last && last.to === i - 1 && last.open === row.open_time && last.close === row.close_time) last.to = i;
+    else runs.push({ from: i, to: i, open: row.open_time, close: row.close_time });
+  });
+  if (!runs.length) return t('closedAllWeek');
+  // 5 January 2026 was a Monday.
+  const dayText = (i) => new Date(Date.UTC(2026, 0, 5 + i)).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' });
+  return runs.map((run) => t('openHours')
+    .replace('{days}', run.from === run.to ? dayText(run.from) : t('dayRange').replace('{first}', dayText(run.from)).replace('{last}', dayText(run.to)))
+    .replace('{from}', clockText(run.open, locale))
+    .replace('{to}', clockText(run.close, locale))).join(' · ');
+}

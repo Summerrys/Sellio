@@ -6,7 +6,7 @@
 // nothing here is trusted for prices, fees or dates.
 
 import { formatMoney } from './money';
-import { N_ } from './appText';
+import { N_, localeFor } from './appText';
 
 export const isShopTenant = (tenant) => tenant?.seller_type === 'individual';
 
@@ -59,12 +59,19 @@ export function shopStatusTabs(food) {
 }
 
 // ── Dates (a shop's day as YYYY-MM-DD, shown as it is: no time zone involved) ─────────
-// locale: the owner app's (id-ID for Bahasa Indonesia); the shop's page keeps English dates.
+// locale: the owner app's (id-ID for Bahasa Indonesia), or the store page's language (localeFor).
 export function formatShopDate(ymd, locale = 'en-SG') {
   if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '';
   const [y, m, d] = ymd.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   return date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+// When an order was placed, in Your orders on the store page, as its language writes it:
+// "1 Jan, 08:14 pm", 1月1日 下午8:14, 1 Jan, 8:14 PTG, 1 Jan, 20.14.
+export function orderTime(iso, lang = 'en') {
+  return new Date(iso).toLocaleDateString(localeFor(lang),
+    { day: 'numeric', month: 'short', hour: lang === 'zh' || lang === 'ms' ? 'numeric' : '2-digit', minute: '2-digit' });
 }
 
 // ── Phone numbers (same rules as the server, place_shop_order) ───────────────────────
@@ -316,6 +323,7 @@ const SHOP_TEXT = {
     orderHistory: 'Your orders',
     noOrders: 'No orders yet',
     showQr: 'Show payment QR',
+    paymentQr: 'Payment QR',
     paid: 'Paid',
     notPaid: 'Not paid yet',
     for: 'For',
@@ -385,6 +393,7 @@ const SHOP_TEXT = {
     orderHistory: '我的订单',
     noOrders: '还没有订单',
     showQr: '显示付款二维码',
+    paymentQr: '付款二维码',
     paid: '已付款',
     notPaid: '未付款',
     for: '日期',
@@ -454,6 +463,7 @@ const SHOP_TEXT = {
     orderHistory: 'Pesanan anda',
     noOrders: 'Belum ada pesanan',
     showQr: 'Tunjuk QR bayaran',
+    paymentQr: 'QR bayaran',
     paid: 'Sudah dibayar',
     notPaid: 'Belum dibayar',
     for: 'Untuk',
@@ -523,6 +533,7 @@ const SHOP_TEXT = {
     orderHistory: 'Pesanan Anda',
     noOrders: 'Belum ada pesanan',
     showQr: 'Tampilkan QR pembayaran',
+    paymentQr: 'QR pembayaran',
     paid: 'Sudah dibayar',
     notPaid: 'Belum dibayar',
     for: 'Untuk',

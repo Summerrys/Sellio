@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
-  formatShopDate, normaliseBuyerPhone, orderDelivery, orderWays, shopT, buyerStatusLabel,
+  formatShopDate, normaliseBuyerPhone, orderDelivery, orderTime, orderWays, shopT, buyerStatusLabel,
   shopMethod, whatsappLink,
 } from '@/lib/shopSelling';
+import { localeFor } from '@/lib/appText';
 import { mapLinkProps, outsideLinkProps } from '@/lib/nativeApp';
 import { formatMoney } from '@/lib/money';
 import HandoverPass from '@/components/handover/HandoverPass';
@@ -221,7 +222,7 @@ export function ShopCheckout({ selling, cartTotal, lines = null, currency, prima
             <input id="shop-date" type="date" style={fieldStyle(errors.date)} min={pre.earliest} max={pre.latest} value={date} disabled={isSubmitting}
               onChange={e => { setDate(e.target.value); fix('date'); }} {...fieldProps('shop-date', errors.date)} />
             <FieldError id="shop-date-error">{errors.date}</FieldError>
-            <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0' }}>{T('pickDateHint')} {formatShopDate(pre.earliest)}</p>
+            <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0' }}>{T('pickDateHint')} {formatShopDate(pre.earliest, localeFor(lang))}</p>
           </div>
         )}
         <div>
@@ -270,7 +271,7 @@ export function ShopOrderDetails({ order, currency, lang, food, sellerPhone }) {
   const fee = Number(f.fee) || 0;
   return (
     <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.6 }} data-testid="shop-order-details">
-      <div><strong>{method === 'delivery' ? T('delivery') : T('collection')}</strong>{f.date ? ` · ${T('for')} ${formatShopDate(f.date)}` : ''}</div>
+      <div><strong>{method === 'delivery' ? T('delivery') : T('collection')}</strong>{f.date ? ` · ${T('for')} ${formatShopDate(f.date, localeFor(lang))}` : ''}</div>
       {method === 'delivery' && f.address && <div>{f.address}</div>}
       {method === 'collection' && (
         f.collection_address
@@ -310,8 +311,7 @@ export const handoverQrFor = (order) => !!order?.id && order.status !== 'complet
 export function ShopHandoverPass({ order, lang, size, onHandedOver, onNone }) {
   const T = (k) => shopT(lang, k);
   const delivery = shopMethod(order) === 'delivery';
-  const when = (iso) => new Date(iso).toLocaleString(lang === 'zh' ? 'zh-SG' : lang === 'ms' ? 'ms-MY' : lang === 'id' ? 'id-ID' : 'en-SG',
-    { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const when = (iso) => new Date(iso).toLocaleString(localeFor(lang), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   return (
     <HandoverPass
       orderId={order.id}
@@ -368,7 +368,7 @@ export function ShopOrderHistory({ orders, currency, lang, food, primaryColor, p
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <div>
             <p style={{ fontWeight: 700, fontSize: 14, margin: '0 0 2px' }}>#{order.order_number}</p>
-            <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{new Date(order.created_date).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+            <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{orderTime(order.created_date, lang)}</p>
           </div>
           <span data-testid="shop-history-status" style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 999, background: style.bg, color: style.color }}>
             {buyerStatusLabel(lang, order.status, method, food)}
@@ -398,7 +398,7 @@ export function ShopOrderHistory({ orders, currency, lang, food, primaryColor, p
         </div>
         {unpaid && paymentQrUrl && (
           qrFor === order.id
-            ? <img src={paymentQrUrl} alt="Payment QR" style={{ width: 180, height: 180, objectFit: 'contain', display: 'block', margin: '10px auto 0', background: 'white', borderRadius: 10, padding: 8, border: '1px solid #e2e8f0' }} />
+            ? <img src={paymentQrUrl} alt={T('paymentQr')} style={{ width: 180, height: 180, objectFit: 'contain', display: 'block', margin: '10px auto 0', background: 'white', borderRadius: 10, padding: 8, border: '1px solid #e2e8f0' }} />
             : <button type="button" onClick={() => setQrFor(order.id)} style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: primaryColor, background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>{T('showQr')}</button>
         )}
         {showHandoverQr && handoverQrFor(order) && (

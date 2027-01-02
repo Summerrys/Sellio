@@ -8,7 +8,7 @@ import { CheckoutProblem, CheckoutProblemActions, OrderForStaff, checkoutProblem
 import { offerPushAlerts } from '@/lib/pushOffer';
 import StorefrontView, { storeStockText } from '@/components/storefront/StorefrontView';
 import MenuAssistantWidget from '@/components/storefront/MenuAssistantWidget';
-import { LanguageProvider, useLanguage, prewarmTranslations } from '@/lib/LanguageContext';
+import { LanguageProvider, prewarmTranslations, sharedWords, useLanguage } from '@/lib/LanguageContext';
 import { shopCountry } from '@/lib/countries';
 
 // The languages a shop's menu is translated into ahead of time: Chinese and Malay, and for an
@@ -20,7 +20,7 @@ import { handOverBackStep, useBackToClose } from '@/lib/useBackToClose';
 import { likeErrorMessage, needsSignIn, setListingLike, toggleKnownLike, useLikesFor } from '@/lib/likes';
 import { toast } from 'sonner';
 import { ShopCheckout, ShopHandoverCard, ShopOrderDetails, ShopOrderHistory } from '@/components/shop/ShopStorefront';
-import { itemWayReason, shopMethod, shopT } from '@/lib/shopSelling';
+import { itemWayReason, orderTime, shopMethod, shopT } from '@/lib/shopSelling';
 import OrderTracker from '@/components/storefront/OrderTracker';
 import OrderPlacedCheck from '@/components/storefront/OrderPlacedCheck';
 import { isNativeApp } from '@/lib/nativeApp';
@@ -31,11 +31,11 @@ import { rememberThisPhone } from '@/lib/deviceKey';
 import { OrderRateRow, RateOrderSheet, RatePrompt, RatingSheet } from '@/components/ratings/RatingParts';
 import LoadingShapes, { StoreShapes } from '@/components/ui-custom/LoadingShapes';
 // Open/closed from the posted hours, including hours that close at or past midnight.
-import { computeStoreOpenState } from '@/lib/storeHours';
+import { computeStoreOpenState, postedHoursLine } from '@/lib/storeHours';
 import { formatMoney } from '@/lib/money';
 import { MAX_LINE_QUANTITY, cartLineKey, heldInCart, lineRoom, stockLeft } from '@/lib/shopCart';
 import { hasEdgeHead } from '@/lib/pageMeta';
-import { useWordsIn } from '@/lib/appText';
+import { localeFor, useWordsIn } from '@/lib/appText';
 import { goBack } from '@/lib/goBack';
 import { useBlockedSellers } from '@/lib/sellerBlocks';
 
@@ -72,6 +72,7 @@ function StorefrontInner() {
   const { tenantSlug, tableId } = useParams();
   const navigate = useNavigate();
   const { t, lang, preferLanguage, setContentLang } = useLanguage();
+  const shared = sharedWords(t); // for the small pieces this page shares with the app
   const isDineIn = !!tableId;
   const isPreview = new URLSearchParams(window.location.search).get('preview') === 'true';
   // Set by the staff-facing "Take Orders" flow on the Dashboard, so a staff member
@@ -188,7 +189,7 @@ function StorefrontInner() {
           onOpen?.();
           setShowCart(false);
           rememberReturnPath(`${window.location.pathname}?checkout=1`);
-          toast.info('Please sign in to place your order.');
+          toast.info(t('signInToOrder'));
           window.location.assign('/Auth');
           return;
         }
@@ -671,7 +672,7 @@ function StorefrontInner() {
   const [sellerSheet, setSellerSheet] = useState(null); // { start: 'report' | 'block', item }
   const sheetOpened = useRef(null); // (kept while the sheet closes)
   if (sellerSheet) sheetOpened.current = sellerSheet;
-  const words = useWordsIn(lang, !!sellerSheet || hiddenSeller);
+  const words = useWordsIn(lang, !!sellerSheet || hiddenSeller || showRatingSheet || !!rateTarget);
   const shopBrief = tenant ? { id: tenant.id, name: tenant.name, slug: tenant.slug, logo_url: tenant.logo_url, type: tenant.seller_type } : null;
   // The likes of the shop's items, as on Explore (none for an item that isn't on Explore).
   useLikesFor(publicBuyer ? products.map((p) => p.id) : [], null);
@@ -699,7 +700,7 @@ function StorefrontInner() {
     if (!(await isSignedIn())) { signInToLike(product); return; }
     toggleKnownLike(product.id).catch((e) => {
       if (needsSignIn(e)) signInToLike(product);
-      else toast.error(likeErrorMessage(e));
+      else toast.error(likeErrorMessage(e, { t: shared }));
     });
   };
   // A chat with the seller about the item. The chat page asks a signed-out buyer to log in,
@@ -720,7 +721,7 @@ function StorefrontInner() {
     if (!publicBuyer || !products.some((p) => String(p.id) === likeId)) return;
     setListingLike(likeId, true)
       .then(() => toast.success(t('likedFound')))
-      .catch((e) => { if (!needsSignIn(e)) toast.error(likeErrorMessage(e)); });
+      .catch((e) => { if (!needsSignIn(e)) toast.error(likeErrorMessage(e, { t: shared })); });
   }, [loading, tenant]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -813,7 +814,7 @@ function StorefrontInner() {
     setRateTarget(null);
     forgetRatingSummary(tenant.id);
     fetchRatingSummaries([tenant.id]).then((found) => setRatingSummary(found[tenant.id] || null));
-    toast.success(saved.first ? 'Thanks for rating!' : 'Rating updated');
+    toast.success(t(saved.first ? 'thanksForRating' : 'ratingUpdated'));
   };
   // A home seller's stars always show on their shop page; a business can hide them on
   // its own ordering page (Settings → Business). Explore shows them either way.
@@ -912,7 +913,7 @@ function StorefrontInner() {
       if (isLimitReached && !isStaffMode) {
         setShowLimitReachedModal(true);
       } else if (isLimitReached) {
-        toast.error("This store has reached its monthly order limit. Please contact your Manager to upgrade the plan.");
+        toast.error(t('orderLimitStaff'));
       } else if (error?.hint === 'out_of_stock') {
         // An item sold out or ran low while the buyer chose: which, and how many are left (its
         // stock is fetched again, so the cart's + and the item's count follow).
@@ -951,7 +952,7 @@ function StorefrontInner() {
     // over everything as before (LoadingShapes: both go the moment the shop shows).
     return (
       <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#ffffff', zIndex: 1, fontFamily: 'Inter, sans-serif' }}>
-        <LoadingShapes label="Loading the shop"><StoreShapes /></LoadingShapes>
+        <LoadingShapes label={t('loadingShop')}><StoreShapes /></LoadingShapes>
       </div>
     );
   }
@@ -960,8 +961,8 @@ function StorefrontInner() {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', fontFamily: 'Inter, sans-serif', flexDirection: 'column', gap: 12 }}>
         <p style={{ fontSize: 48, margin: 0 }}>🔍</p>
-        <p style={{ fontWeight: 700, fontSize: 20, margin: 0 }}>Store not found</p>
-        <p style={{ color: '#94a3b8', fontSize: 14 }}>The store you're looking for doesn't exist.</p>
+        <p style={{ fontWeight: 700, fontSize: 20, margin: 0 }}>{t('storeNotFound')}</p>
+        <p style={{ color: '#94a3b8', fontSize: 14 }}>{t('storeNotFoundDesc')}</p>
       </div>
     );
   }
@@ -1012,37 +1013,7 @@ function StorefrontInner() {
           <div>
             <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'white', lineHeight: 1.3 }}>{t('closedNow')}</p>
             <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>
-              {(() => {
-                if (!businessHours?.length) return null;
-                const DAY_SHORT = { monday:'Mon', tuesday:'Tue', wednesday:'Wed', thursday:'Thu', friday:'Fri', saturday:'Sat', sunday:'Sun' };
-                const ORDER = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
-                const fmt = (t) => {
-                  if (!t) return '';
-                  const [h, m] = t.split(':').map(Number);
-                  const ampm = h >= 12 ? 'PM' : 'AM';
-                  const h12 = h % 12 || 12;
-                  return m === 0 ? `${h12}${ampm}` : `${h12}:${String(m).padStart(2,'0')}${ampm}`;
-                };
-                const open = ORDER.map(d => businessHours.find(h => h.day_of_week === d)).filter(h => h && !h.is_closed);
-                if (!open.length) return 'Closed all week';
-                const groups = [];
-                let cur = null;
-                for (const h of open) {
-                  if (cur && cur.open_time === h.open_time && cur.close_time === h.close_time) {
-                    cur.days.push(h.day_of_week);
-                  } else {
-                    if (cur) groups.push(cur);
-                    cur = { days: [h.day_of_week], open_time: h.open_time, close_time: h.close_time };
-                  }
-                }
-                if (cur) groups.push(cur);
-                return groups.map(g => {
-                  const dayStr = g.days.length === 1
-                    ? DAY_SHORT[g.days[0]]
-                    : `${DAY_SHORT[g.days[0]]} – ${DAY_SHORT[g.days[g.days.length - 1]]}`;
-                  return `Open ${dayStr}, ${fmt(g.open_time)} – ${fmt(g.close_time)}`;
-                }).join(' · ');
-              })()}
+              {postedHoursLine(businessHours, t, localeFor(lang))}
             </p>
           </div>
         </div>
@@ -1181,7 +1152,7 @@ function StorefrontInner() {
                 </div>
                 {!isStoreOpen ? (
                   <div style={{ width: '100%', padding: 14, background: '#f1f5f9', color: '#94a3b8', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, textAlign: 'center' }}>
-                    🔒 Store is closed
+                    🔒 {t('storeClosed')}
                   </div>
                 ) : (
                   <button onClick={startCheckout} style={{ width: '100%', padding: 14, background: primaryColor, color: 'white', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{t('proceedToCheckout')}</button>
@@ -1203,7 +1174,7 @@ function StorefrontInner() {
             </div>
             {shopSelling ? (
               <ShopOrderHistory orders={orderHistory} currency={currency} lang={lang} food={isFnB} primaryColor={primaryColor} paymentQrUrl={tenant.payment_qr_url} showHandoverQr={signedIn}
-                renderExtra={(order) => <OrderRateRow order={order} rating={myRatings[order.id]} onPick={(n) => pickRating(order, n)} accent={primaryColor} />} />
+                renderExtra={(order) => <OrderRateRow order={order} rating={myRatings[order.id]} onPick={(n) => pickRating(order, n)} accent={primaryColor} t={shared} />} />
             ) : orderHistory.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '32px 0' }}><p style={{ fontSize: 36, margin: '0 0 8px' }}>🍽️</p><p style={{ color: '#94a3b8', fontSize: 14 }}>{t('noOrdersYet')}</p></div>
             ) : (
@@ -1214,7 +1185,7 @@ function StorefrontInner() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                       <div>
                         <p style={{ fontWeight: 700, fontSize: 14, margin: '0 0 2px' }}>#{order.order_number}</p>
-                        <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{new Date(order.created_date).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+                        <p style={{ fontSize: 11, color: '#94a3b8', margin: 0 }}>{orderTime(order.created_date, lang)}</p>
                       </div>
                       <span data-testid="history-status" style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 999, background: statusStyle.bg, color: statusStyle.color }}>{STATUS_WORD[order.status] ? t(STATUS_WORD[order.status]) : order.status}</span>
                     </div>
@@ -1239,7 +1210,7 @@ function StorefrontInner() {
                       <span>{t('total')}</span>
                       <span style={{ color: primaryColor }}>{money(order.total_amount)}</span>
                     </div>
-                    <OrderRateRow order={order} rating={myRatings[order.id]} onPick={(n) => pickRating(order, n)} accent={primaryColor} />
+                    <OrderRateRow order={order} rating={myRatings[order.id]} onPick={(n) => pickRating(order, n)} accent={primaryColor} t={shared} />
                   </div>
                 );
               })
@@ -1254,7 +1225,7 @@ function StorefrontInner() {
           <div onClick={() => { if (!isSubmitting) setShowCheckout(false); }} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)' }} />
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: '#fff', borderRadius: '20px 20px 0 0', padding: '20px 16px', maxHeight: '85vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <p style={{ fontWeight: 700, fontSize: 17, margin: 0 }}>Confirm order</p>
+              <p style={{ fontWeight: 700, fontSize: 17, margin: 0 }}>{t('confirmOrder')}</p>
               <button onClick={() => { if (!isSubmitting) setShowCheckout(false); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: 22 }}>✕</button>
             </div>
             {isDineIn && table && (
@@ -1308,12 +1279,12 @@ function StorefrontInner() {
               />
             ) : (<>
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 12, color: '#64748b', display: 'block', marginBottom: 4 }}>Notes (optional)</label>
+              <label style={{ fontSize: 12, color: '#64748b', display: 'block', marginBottom: 4 }}>{t('orderNotes')}</label>
               <textarea
                 disabled={isSubmitting}
                 value={checkoutForm.notes}
                 onChange={e => setCheckoutForm(p => ({ ...p, notes: e.target.value }))}
-                placeholder="Any special requests?"
+                placeholder={t('orderNotesPlaceholder')}
                 rows={2}
                 style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '0.5px solid #e5e7eb', fontSize: 14, outline: 'none', resize: 'none', boxSizing: 'border-box' }}
               />
@@ -1371,15 +1342,15 @@ function StorefrontInner() {
                 <path d="M20.42 4.58a5.4 5.4 0 0 0-7.65 0l-.77.78-.77-.78a5.4 5.4 0 0 0-7.65 0C1.46 6.7 1.33 10.28 4 13l8 8 8-8c2.67-2.72 2.54-6.3.42-8.42z"/>
               </svg>
             </div>
-            <p style={{ fontWeight: 800, fontSize: 18, margin: '0 0 8px', color: '#0f172a' }}>Online Ordering Unavailable</p>
+            <p style={{ fontWeight: 800, fontSize: 18, margin: '0 0 8px', color: '#0f172a' }}>{t('orderingOff')}</p>
             <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 20px', lineHeight: 1.5 }}>
-              We're unable to process online orders right now. Please approach one of our staff to place your order.
+              {t('orderingOffDesc')}
             </p>
             <button
               onClick={() => setShowLimitReachedModal(false)}
               style={{ width: '100%', padding: '12px', borderRadius: 12, border: 'none', background: '#0f172a', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
             >
-              Got it
+              {t('gotIt')}
             </button>
           </div>
         </div>
@@ -1483,7 +1454,7 @@ function StorefrontInner() {
                   <div style={{ position: 'relative', marginBottom: 20 }}>
                     <img
                       src={tenant.payment_qr_url}
-                      alt="Payment QR Code"
+                      alt={t('paymentQr')}
                       style={{ width: 200, height: 200, objectFit: 'contain', borderRadius: 12, border: '1px solid #e2e8f0', background: 'white', padding: 10, display: 'block' }}
                     />
                     <div style={{
@@ -1571,7 +1542,7 @@ function StorefrontInner() {
       )}
 
       {/* Ratings: the shop's breakdown, the rate window, the once-per-order prompt. */}
-      <RatingSheet open={showRatingSheet} onClose={() => setShowRatingSheet(false)} shopName={tenant?.name} summary={ratingSummary} shopId={tenant?.id} />
+      <RatingSheet open={showRatingSheet} onClose={() => setShowRatingSheet(false)} shopName={tenant?.name} summary={ratingSummary} shopId={tenant?.id} t={words} />
       <RateOrderSheet
         open={!!rateTarget}
         onClose={() => setRateTarget(null)}
@@ -1583,6 +1554,7 @@ function StorefrontInner() {
         returnPath={window.location.pathname}
         onRated={onRated}
         accent={primaryColor}
+        t={words}
       />
       {promptVisible && (
         <RatePrompt
@@ -1590,6 +1562,7 @@ function StorefrontInner() {
           bottom={!isStoreOpen ? 84 : cartCount > 0 ? 76 : 20}
           onPick={(n) => pickRating(promptOrder, n)}
           onDismiss={() => { dismissPrompt(promptOrder.id); setPromptOrder(null); }}
+          t={shared}
         />
       )}
 

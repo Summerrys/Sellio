@@ -3,11 +3,21 @@ import { X, Send, ShoppingCart } from 'lucide-react';
 import { getSupabase } from '@/lib/supabaseClient';
 
 import { useLanguage } from '@/lib/LanguageContext';
+import { fillBlanks } from '@/lib/appText';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { formatMoney } from '@/lib/money';
 
+// The chat's own lines are kept as their key in the page's dictionary (say), not as text, so they
+// follow the visitor's language when they switch it mid-chat. The assistant's replies stay as it
+// wrote them.
+const HELLO = { role: 'assistant', say: 'assistantHello' };
+const SORRY = { role: 'assistant', say: 'assistantSorry' };
+const SUGGESTIONS = ['assistantAskFeatured', 'assistantAskSale', 'assistantAskSurprise'];
+
 export default function MenuAssistantWidget({ products, tenant, onProductSelect, onAddToCart, storefront, externalOpen, onExternalClose, isStoreOpen = true, isPreview = false, cart, hidden = false, onUpdateCartQuantity, onOpenCart }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const listed = (names) => names.join(lang === 'zh' ? '、' : ', ');
+  const addedText = (names) => fillBlanks(t('assistantAdded'), { items: listed(names) });
   const [open, setOpen] = useState(false);
   useBackToClose(open, () => setOpen(false));
   const [messages, setMessages] = useState([]);
@@ -40,10 +50,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
   useEffect(() => {
     if (externalOpen) {
       setOpen(true);
-      setMessages(prev => prev.length === 0
-        ? [{ role: 'assistant', content: "Hi! 👋 I'm your menu assistant. Tell me what you'd like to order, or ask me what's good today!" }]
-        : prev
-      );
+      setMessages(prev => (prev.length === 0 ? [HELLO] : prev));
       onExternalClose?.();
     }
   }, [externalOpen]);
@@ -118,10 +125,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
 
       if (error) {
         console.error('menuAssistant error:', error);
-        setMessages(prev => [...prev, {
-          role: 'assistant',
-          content: "Sorry, I'm having trouble right now. Please ask our staff!"
-        }]);
+        setMessages(prev => [...prev, SORRY]);
         return;
       }
 
@@ -138,14 +142,14 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
           if (!line || !Number.isFinite(qty) || qty < 0) continue;
           onUpdateCartQuantity(line.key, qty);
           const label = `${line.name}${line.variant ? ` (${line.variant})` : ''}`;
-          changedNames.push(qty === 0 ? `removed ${label}` : `${label} × ${qty}`);
+          changedNames.push(qty === 0 ? fillBlanks(t('assistantRemoved'), { item: label }) : `${label} × ${qty}`);
         }
       }
       if (result.addedCount > 0 || changedNames.length > 0) {
         const parts = [];
-        if (result.addedCount > 0) parts.push(`Added ${result.addedNames.join(', ')} to cart!`);
-        if (changedNames.length > 0) parts.push(`Cart updated: ${changedNames.join(', ')}`);
-        showCartFeedback({ ...result, text: parts.join(' ') });
+        if (result.addedCount > 0) parts.push(addedText(result.addedNames));
+        if (changedNames.length > 0) parts.push(fillBlanks(t('assistantChanged'), { items: listed(changedNames) }));
+        showCartFeedback(parts.join(' '));
       }
       const recommendedProducts = (recommendedProductIds || [])
         .map((id) => products.find((p) => p.id === id))
@@ -156,7 +160,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
         content: aiText,
         products: recommendedProducts,
         hasCartAction: result.addedCount > 0 || changedNames.length > 0,
-        cartBadge: result.addedCount > 0 ? 'Added to cart' : 'Cart updated',
+        cartBadge: result.addedCount > 0 ? 'addedToCart' : 'cartUpdated',
       }]);
 
       // Add AI response to conversation history AFTER receiving response
@@ -168,20 +172,11 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
         ...(typeof data.historyTags === 'string' && data.historyTags ? { tags: data.historyTags } : {}),
       }]);
     } catch (error) {
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: "Sorry, I'm having trouble right now. Please ask our staff!"
-      }]);
+      setMessages(prev => [...prev, SORRY]);
     } finally {
       setLoading(false);
     }
   };
-
-  const suggestions = [
-    "What's featured today? ⭐",
-    "What's on sale? 🏷️",
-    "Surprise me! 🎲"
-  ];
 
   const primaryColor = storefront?.banner_bg_color || tenant?.primary_color || '#6366f1';
   const buttonBackground = primaryColor.startsWith('#') || primaryColor.startsWith('rgb')
@@ -198,12 +193,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
       <button
         onClick={() => {
           setOpen(true);
-          if (messages.length === 0) {
-            setMessages([{
-              role: 'assistant',
-              content: "Hi! 👋 I'm your menu assistant. Tell me what you'd like to order, or ask me what's good today!"
-            }]);
-          }
+          if (messages.length === 0) setMessages([HELLO]);
         }}
         style={{
           position: 'fixed',
@@ -237,7 +227,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
         )}
         <img
           src="https://assets.apptelier.sg/sellio/Logo_AISellio_Assistant.png"
-          alt="Sellio Assistant"
+          alt={t('assistantLogo')}
           style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', display: 'block' }}
         />
       </button>
@@ -253,7 +243,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
         }}>
           <style>{`@keyframes slideUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }`}</style>
           <ShoppingCart size={16} color="white" />
-          {cartFeedback.text || `Added ${cartFeedback.addedNames.join(', ')} to cart!`}
+          {cartFeedback}
         </div>
       )}
 
@@ -286,13 +276,13 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
           }}>
             <img
               src="https://assets.apptelier.sg/sellio/Logo_AISellio_Assistant.png"
-              alt="Sellio Assistant"
+              alt={t('assistantLogo')}
               style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#1e293b' }}>Menu Assistant</p>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#1e293b' }}>{t('assistantName')}</p>
               <p style={{ margin: '2px 0 0', fontSize: 12, color: (!isPreview && !isStoreOpen) ? '#ef4444' : '#64748b' }}>
-                {(!isPreview && !isStoreOpen) ? '🔒 Store is currently closed' : 'Ask me or just tell me what you want'}
+                {(!isPreview && !isStoreOpen) ? `🔒 ${t('assistantClosed')}` : t('assistantHint')}
               </p>
             </div>
             {onOpenCart && cartCount > 0 && (
@@ -350,7 +340,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
                   lineHeight: 1.5,
                   wordWrap: 'break-word'
                 }}>
-                  <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content}</p>
+                  <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{msg.say ? t(msg.say) : msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content}</p>
                   {msg.hasCartAction && (
                     <div style={{
                       marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -358,7 +348,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
                       padding: '4px 10px', borderRadius: 20,
                     }}>
                       <ShoppingCart size={12} />
-                      {msg.cartBadge || 'Added to cart'}
+                      {t(msg.cartBadge)}
                     </div>
                   )}
                   {msg.products && msg.products.length > 0 && (
@@ -451,7 +441,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
                                     return;
                                   }
                                   onAddToCart(product, null);
-                                  showCartFeedback({ addedCount: 1, addedNames: [`1x ${product.name}`] });
+                                  showCartFeedback(addedText([`1x ${product.name}`]));
                                 }}
                                 style={{
                                   width: 28, height: 28, borderRadius: '50%', background: primaryColor,
@@ -464,7 +454,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
                             {(!isPreview && !isStoreOpen) && (
                               <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🔒</div>
                             )}
-                            <span style={{ fontSize: 10, color: '#cbd5e1' }}>tap for details</span>
+                            <span style={{ fontSize: 10, color: '#cbd5e1' }}>{t('tapForDetails')}</span>
                           </div>
                         </div>
                       ))}
@@ -485,10 +475,10 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
 
             {messages.length === 1 && (
               <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                {suggestions.map((suggestion, idx) => (
+                {SUGGESTIONS.map((key) => (
                   <button
-                    key={idx}
-                    onClick={() => sendMessage(suggestion)}
+                    key={key}
+                    onClick={() => sendMessage(t(key))}
                     style={{
                       padding: '8px 12px',
                       borderRadius: 20,
@@ -509,7 +499,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
                       e.target.style.color = primaryColor;
                     }}
                   >
-                    {suggestion}
+                    {t(key)}
                   </button>
                 ))}
               </div>
@@ -521,7 +511,7 @@ export default function MenuAssistantWidget({ products, tenant, onProductSelect,
           {/* Input Area */}
           {(!isPreview && !isStoreOpen) ? (
             <div style={{ padding: '14px 16px', borderTop: '1px solid #f1f5f9', background: '#fef2f2', textAlign: 'center' }}>
-              <p style={{ margin: 0, fontSize: 13, color: '#dc2626', fontWeight: 600 }}>🔒 Ordering is unavailable outside business hours</p>
+              <p style={{ margin: 0, fontSize: 13, color: '#dc2626', fontWeight: 600 }}>🔒 {t('assistantClosedHours')}</p>
             </div>
           ) : (
           <div style={{

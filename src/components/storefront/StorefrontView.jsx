@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import LanguageToggle from './LanguageToggle';
 import { RatingPill } from '@/components/ratings/RatingParts';
-import { useLanguage, useTranslatedTexts } from '@/lib/LanguageContext';
+import { sharedWords, useLanguage, useTranslatedTexts } from '@/lib/LanguageContext';
+import { fillBlanks } from '@/lib/appText';
 import { useKnownLike } from '@/lib/likes';
 import { mapLinkProps, placeWithCountry } from '@/lib/nativeApp';
 import { extractBannerEdgeAssets, isValidBannerEdgeColor } from '@/lib/bannerEdgeColors';
@@ -188,7 +189,7 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
       {showBackButton && (
         <button
           type="button"
-          aria-label="Back"
+          aria-label={t('back')}
           onClick={leaveStore}
           style={{ width: 32, height: 32, borderRadius: '50%', background: '#f1f5f9', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginRight: 6, pointerEvents: 'auto' }}
         >
@@ -217,19 +218,19 @@ const StorefrontHeader = forwardRef(function StorefrontHeader({ tenant, primaryC
             <button
               type="button"
               onClick={onRatingClick}
-              aria-label={`Rated ${Number(rating.rating).toFixed(1)} out of 5 by ${rating.rating_count} buyers. See the ratings`}
+              aria-label={fillBlanks(t('seeRatings'), { rated: fillBlanks(t(Number(rating.rating_count) === 1 ? 'ratedByOne' : 'ratedByMany'), { rating: Number(rating.rating).toFixed(1), count: rating.rating_count }) })}
               style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', background: 'none', border: 'none', padding: 0, marginTop: 2, cursor: 'pointer', pointerEvents: 'auto' }}
             >
               {/* "★ 4.8 · 12 ratings" where there's room beside the name, "★ 4.8 (12)" where
                   there isn't (index.css, .sf-rating-long), so it never runs under the pill. */}
-              <span className="sf-rating-long"><RatingPill summary={rating} size={12} variant="long" /></span>
-              <span className="sf-rating-short"><RatingPill summary={rating} size={12} variant="short" /></span>
+              <span className="sf-rating-long"><RatingPill summary={rating} size={12} variant="long" t={sharedWords(t)} /></span>
+              <span className="sf-rating-short"><RatingPill summary={rating} size={12} variant="short" t={sharedWords(t)} /></span>
             </button>
           )}
           {subLine && (
             <a
               {...mapLink}
-              aria-label={mapPlace ? `${subLine.replace('📍 ', '')}, open in Maps` : undefined}
+              aria-label={mapPlace ? fillBlanks(t('placeInMaps'), { place: subLine.replace('📍 ', '') }) : undefined}
               onClick={e => e.stopPropagation()}
               style={{ display: 'block', color: '#6b7280', fontSize: sfType(11), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2, textDecoration: 'none', pointerEvents: 'auto' }}
             >
@@ -1162,10 +1163,9 @@ export default function StorefrontView({
 
         {/* Powered by footer */}
         <div style={{ textAlign: 'center', padding: '16px 0 24px', color: '#c8d0dc', fontSize: sfType(9), letterSpacing: '0.03em' }}>
-          Powered by{' '}
-          <span style={{ fontWeight: 700, background: 'linear-gradient(90deg, #fb923c, #e0449a, #8b2fc9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-            Sellio
-          </span>
+          {fillBlanks(t('poweredBy'), {
+            name: <span style={{ fontWeight: 700, background: 'linear-gradient(90deg, #fb923c, #e0449a, #8b2fc9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Sellio</span>,
+          })}
           {foot && <div style={{ letterSpacing: 0 }}>{foot}</div>}
         </div>
       </div>
@@ -1271,14 +1271,14 @@ function ProductRowItem({ product, currency, primaryColor, storefrontConfig, onA
             : <div style={{ width: thumbSize, height: thumbSize, borderRadius: 10, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: sfType(24) }}>🛍️</div>
           }
           {featured && (
-            <span style={{ position: 'absolute', bottom: 4, left: 4, background: '#f59e0b', color: 'white', fontSize: sfType(9), fontWeight: 700, borderRadius: 4, padding: '1px 5px', lineHeight: 1.6 }}>★ Featured</span>
+            <span style={{ position: 'absolute', bottom: 4, left: 4, background: '#f59e0b', color: 'white', fontSize: sfType(9), fontWeight: 700, borderRadius: 4, padding: '1px 5px', lineHeight: 1.6 }}>★ {t('featured')}</span>
           )}
         </div>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontWeight: 600, fontSize: sfType(isDesktop ? 15 : 13), margin: '0 0 2px', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {photosOff && featured && (
-            <span style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 6, background: '#f59e0b', color: 'white', fontSize: sfType(9), fontWeight: 700, borderRadius: 4, padding: '1px 5px', lineHeight: 1.6 }}>★ Featured</span>
+            <span style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 6, background: '#f59e0b', color: 'white', fontSize: sfType(9), fontWeight: 700, borderRadius: 4, padding: '1px 5px', lineHeight: 1.6 }}>★ {t('featured')}</span>
           )}
           {name}
         </p>
@@ -1426,7 +1426,7 @@ function NonSplitContent({ products, categories, primaryColor, currency, storefr
         {filteredProducts.length === 0 && featuredProducts.length === 0 && (
           <div style={{ textAlign: 'center', padding: '48px 16px' }}>
             <p style={{ fontSize: sfType(32), margin: '0 0 12px' }}>🛍️</p>
-            <p style={{ color: '#94a3b8', fontSize: sfType(14) }}>No products found</p>
+            <p style={{ color: '#94a3b8', fontSize: sfType(14) }}>{t('noProductsFound')}</p>
           </div>
         )}
         </>
@@ -1487,7 +1487,7 @@ function GridCard({ product, currency, primaryColor, storefrontConfig, showStock
       {!photosOff && (
         <div className="sellio-photo-slot" style={{ position: 'relative' }}>
           {product.image_url
-            ? <><MenuPhoto src={product.image_url} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} />{creditFor(product.image_credits, product.image_url) && <SampleTag />}</>
+            ? <><MenuPhoto src={product.image_url} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} />{creditFor(product.image_credits, product.image_url) && <SampleTag t={sharedWords(t)} />}</>
             : <div style={{ width: '100%', aspectRatio: '1', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: sfType(32) }}>🛍️</div>
           }
           {isOutOfStock && showStockBadge && (
@@ -1718,7 +1718,7 @@ function ProductDetailModal({ product, selling = null, currency, primaryColor, s
             style={{ position: 'absolute', inset: 0 }}
             imgStyle={{ maxWidth: '95vw', maxHeight: '90vh', objectFit: 'contain', borderRadius: 8 }}
           />
-          <button aria-label="Close photo" onClick={(e) => { e.stopPropagation(); setLightboxOpen(false); }} style={{ position: 'absolute', zIndex: 1, top: 16, right: 16, width: 36, height: 36, borderRadius: '50%', background: 'rgba(255,255,255,0.15)', border: 'none', cursor: 'pointer', color: 'white', fontSize: sfType(20), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+          <button aria-label={t('closePhoto')} onClick={(e) => { e.stopPropagation(); setLightboxOpen(false); }} style={{ position: 'absolute', zIndex: 1, top: 16, right: 16, width: 36, height: 36, borderRadius: '50%', background: 'rgba(255,255,255,0.15)', border: 'none', cursor: 'pointer', color: 'white', fontSize: sfType(20), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
           {allImages.length > 1 && (
             <div style={{ position: 'absolute', zIndex: 1, pointerEvents: 'none', bottom: 24, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 6 }}>
               {allImages.map((_, idx) => (
@@ -1732,7 +1732,7 @@ function ProductDetailModal({ product, selling = null, currency, primaryColor, s
       <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', overflow: 'auto' }}>
         <div onClick={onClose} style={{ position: 'absolute', inset: 0, pointerEvents: 'auto' }} />
         <div ref={scrollBoxRef} style={{ position: 'relative', width: '90%', maxWidth: 420, maxHeight: '85vh', overflowY: 'auto', borderRadius: 20, background: '#fff' }}>
-          <button type="button" aria-label="Close" onClick={onClose} style={{ position: 'absolute', top: 12, right: 12, zIndex: 10, width: 36, height: 36, borderRadius: '50%', background: 'white', border: 'none', cursor: 'pointer', fontSize: sfType(18), boxShadow: '0 2px 8px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto' }}>✕</button>
+          <button type="button" aria-label={t('close')} onClick={onClose} style={{ position: 'absolute', top: 12, right: 12, zIndex: 10, width: 36, height: 36, borderRadius: '50%', background: 'white', border: 'none', cursor: 'pointer', fontSize: sfType(18), boxShadow: '0 2px 8px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto' }}>✕</button>
 
           {/* Main image with swipe and tap-to-lightbox */}
           <div
@@ -1745,7 +1745,7 @@ function ProductDetailModal({ product, selling = null, currency, primaryColor, s
               ? <img key={activeImage} src={activeImage} alt="" decoding="async" className="sellio-photo" style={{ width: '100%', aspectRatio: '1/1', objectFit: 'contain', background: '#f8f9fa', borderRadius: '20px 20px 0 0', display: 'block' }} />
               : <div style={{ width: '100%', aspectRatio: '1/1', background: '#f8f9fa', borderRadius: '20px 20px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: sfType(48) }}>🛍️</div>
             }
-            {creditFor(product.image_credits, activeImage) && <SampleTag style={{ left: 10, bottom: allImages.length > 1 ? 26 : 10 }} />}
+            {creditFor(product.image_credits, activeImage) && <SampleTag t={sharedWords(t)} style={{ left: 10, bottom: allImages.length > 1 ? 26 : 10 }} />}
             {/* Swipe dots */}
             {allImages.length > 1 && (
               <div style={{ position: 'absolute', bottom: 10, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 5 }}>
@@ -1757,7 +1757,7 @@ function ProductDetailModal({ product, selling = null, currency, primaryColor, s
           </div>
 
           {/* A sample photo: the photographer's credit, with links to them and to the site it's from */}
-          {creditFor(product.image_credits, activeImage) && <PhotoCredit credit={creditFor(product.image_credits, activeImage)} style={{ padding: '6px 16px 0' }} />}
+          {creditFor(product.image_credits, activeImage) && <PhotoCredit t={sharedWords(t)} credit={creditFor(product.image_credits, activeImage)} style={{ padding: '6px 16px 0' }} />}
           {/* Thumbnails */}
           {allImages.length > 1 && (
             <div style={{ padding: '8px 16px', display: 'flex', gap: 8, overflowX: 'auto', borderBottom: '0.5px solid #e5e7eb' }}>
@@ -1817,7 +1817,7 @@ function ProductDetailModal({ product, selling = null, currency, primaryColor, s
                     return (
                     <div key={gi} ref={(el) => { groupRefs.current[gi] = el; }} style={{ marginBottom: 14 }}>
                       <p style={{ fontWeight: 600, fontSize: sfType(13), margin: '0 0 8px', color: '#0f172a' }}>
-                        {group.name || (isMultiSelect ? 'Add-ons' : 'Options')}
+                        {group.name || t(isMultiSelect ? 'addOns' : 'options')}
                         {required && <span style={{ fontWeight: 500, fontSize: sfType(12), color: '#64748b' }}> · {t('required')}</span>}
                       </p>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>

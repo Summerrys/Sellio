@@ -217,7 +217,7 @@ try {
     await page.waitForFunction(() => { const v = document.querySelector('[data-testid="packing-sheet"] video'); return !!v && v.videoWidth > 0 && !v.paused; }, null, { timeout: 15000 });
     assert.ok(await page.locator('[data-testid="packing-shutter"]').isEnabled());
     assert.equal(await page.locator('[data-testid="packing-number"]').textContent(), 'ORD-000041');
-    assert.match(await page.locator('[data-testid="packing-stamp"]').textContent(), /^ORD-000041 · Ann Bakes · \d{1,2} [A-Z][a-z]{2} 2026, \d{1,2}:\d\d (am|pm)$/);
+    assert.match(await page.locator('[data-testid="packing-stamp"]').textContent(), /^ORD-000041 · Ann Bakes · \d{1,2} [A-Z][a-z]{2} 20\d\d, \d{1,2}:\d\d (am|pm)$/);
     assert.equal(await page.locator('[data-testid="packing-sheet"] input[type="file"]').count(), 0, 'no photo from the gallery');
     await page.waitForTimeout(400);
     await shoot(page, 'packing-2-camera');

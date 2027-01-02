@@ -32,6 +32,8 @@ export const APP_LANGUAGES = [
   { code: 'id', short: 'ID', name: 'Bahasa Indonesia', locale: 'id-ID' },
 ];
 const LOCALE = Object.fromEntries(APP_LANGUAGES.map(({ code, locale }) => [code, locale]));
+// For a page with a language of its own (a store page, whose visitor picks it there).
+export const localeFor = (language) => LOCALE[language] || LOCALE.en;
 
 // Each language's words: one file per group of screens, loaded the first time someone sees it.
 const LOADERS = {
@@ -214,7 +216,8 @@ const BLANK = /\{([a-zA-Z0-9_]+)\}/g;
 
 // Fills the {blanks}. A blank can be something on screen (a link, a bold name): then the result
 // is a list of text and those elements, which React shows in place. A blank with no value stays
-// as written.
+// as written. (fillBlanks: for words that come from somewhere else, a store page's own dictionary.)
+export { fill as fillBlanks };
 function fill(text, vars) {
   if (!vars) return text;
   const value = (name) => (Object.prototype.hasOwnProperty.call(vars, name) ? vars[name] : undefined);
@@ -271,21 +274,22 @@ export async function wordsIn(language) {
     const { GROUPS } = await LOADERS[language]();
     const catalog = {};
     for (const group of liveGroups(language)) Object.assign(catalog, GROUPS[group] || {});
-    wordsOf[language] = (phrase, vars) => fill(String(catalog[phrase] ?? phrase ?? ''), vars);
+    // .locale: for the dates a shared piece writes with these words.
+    wordsOf[language] = Object.assign((phrase, vars) => fill(String(catalog[phrase] ?? phrase ?? ''), vars), { locale: LOCALE[language] });
   }
   return wordsOf[language];
 }
 // The same in a component of a page with a language of its own (a store page, whose visitor picks it there), for a piece it
-// shares with the app: English until the words are here, asked for once needed.
+// shares with the app: English until that language's words are here, asked for once needed.
 export function useWordsIn(language, needed = true) {
-  const [words, setWords] = useState(() => englishText);
+  const [words, setWords] = useState({ language: 'en', t: englishText });
   useEffect(() => {
     if (!needed) return undefined;
     let gone = false;
-    wordsIn(language).then((t) => { if (!gone) setWords(() => t); }).catch(() => { /* English, then */ });
+    wordsIn(language).then((t) => { if (!gone) setWords({ language, t }); }).catch(() => { /* English, then */ });
     return () => { gone = true; };
   }, [language, needed]);
-  return words;
+  return words.language === language ? words.t : englishText;
 }
 
 export function setAppLanguage(language) {

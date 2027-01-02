@@ -13,8 +13,9 @@ import { appLocale, englishText } from '@/lib/appText';
 // buyers' public comments), the rate window, reporting a comment, the row on a finished
 // order and the one-time prompt on the ordering page.
 // Inline styles: these also show on ordering pages, which use the shop's own theme.
-// t: the t of the screen that shows them (lib/appText.js); English without one, so a store page
-// never loads the app's words.
+// t: the t of the screen that shows them (lib/appText.js); English without one. A store page gives
+// them its visitor's language: the small pieces from its own dictionary (LanguageContext.jsx,
+// sharedWords), the windows from the app's words, which load once one opens.
 
 const EMPTY = '#cbd5e1';
 
@@ -83,8 +84,8 @@ function Sheet({ open, onClose, labelledBy, children, zIndex = 1000, t }) {
 }
 
 const COMMENTS_PAGE = 10;
-// Dates in the words' language: English words, an English date.
-const localeOf = (t) => (t === englishText ? 'en-SG' : appLocale());
+// Dates in the words' language: a store page's words say which (t.locale); English words, an English date.
+const localeOf = (t) => t.locale || (t === englishText ? 'en-SG' : appLocale());
 const monthYear = (iso, t) => (iso ? new Date(iso).toLocaleDateString(localeOf(t), { month: 'short', year: 'numeric' }) : '');
 
 // A shop's average, count and the 5→1 bars, then what buyers say (public comments;
