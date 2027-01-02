@@ -52,16 +52,18 @@ function whyNote(why, lang) {
   return names.length > 1 ? T(`${key}Some`) : withNames(T(key), { item: why.items[0].name });
 }
 
-// What delivery costs, line by line: the shop's usual charge as it always read, or, with items that
+// What delivery costs, line by line: the shop's usual charge and when it's free, or, with items that
 // have their own (lib/shopSelling.js, orderDelivery), each of those and then the other items'.
 function DeliveryCharges({ delivery, usual, currency, lang }) {
   const T = (k) => shopT(lang, k);
   const extra = usual.fee_mode === 'extra' && Number(usual.fee) > 0;
   const each = (o) => `${money(currency, o.charge)}${o.quantity > 1 ? ` × ${o.quantity}` : ''}`;
   if (!delivery.own.length) {
+    // Free for this order: what makes it free, without the charge it doesn't pay.
+    const free = extra && delivery.usual === 0;
     return (
       <>
-        <div>{extra ? `${T('deliveryFee')}: ${money(currency, usual.fee)}` : T('deliveryIncluded')}</div>
+        {!free && <div>{extra ? `${T('deliveryFee')}: ${money(currency, usual.fee)}` : T('deliveryIncluded')}</div>}
         {usual.fee_mode === 'extra' && usual.free_above != null && <div>{T('freeAbove')} {money(currency, usual.free_above)}</div>}
       </>
     );
@@ -142,8 +144,10 @@ export function ShopCheckout({ selling, cartTotal, lines = null, currency, prima
     </button>
   );
 
-  const deliveryDetail = delivery.own.length ? money(currency, delivery.fee)
-    : d.fee_mode === 'extra' && Number(d.fee) > 0 ? money(currency, d.fee) : T('deliveryIncluded');
+  // The Delivery button says what this order pays, as the line above the total does: "Free" once it
+  // comes to the shop's free-delivery amount, not the charge (Alvin, 2 Jan 2027).
+  const charged = delivery.own.length || (d.fee_mode === 'extra' && Number(d.fee) > 0);
+  const deliveryDetail = !charged ? T('deliveryIncluded') : delivery.fee > 0 ? money(currency, delivery.fee) : T('free');
   const words = whyNote(why, lang);
   const note = words && (
     <div role="note" data-testid="shop-why" style={{ fontSize: 12.5, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 10px', marginBottom: methods.length ? 10 : 14, lineHeight: 1.5 }}>{words}</div>

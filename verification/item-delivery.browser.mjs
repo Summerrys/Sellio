@@ -5,7 +5,7 @@
 //  - a home seller's checkout offers only the ways every item in the cart is offered, says which item
 //    is why, and with nothing in common takes the buyer back to the cart;
 //  - it charges the shop's usual delivery once for the items on it and each other item's own, line by
-//    line; a cart with only usual items reads exactly as it did;
+//    line, and its Delivery button says what this order pays: "Free" when it's free;
 //  - the seller changes a listing while the buyer is choosing: the order is refused, it says why in
 //    the page's language, and the checkout then offers what's left;
 // and the seller's Collection & delivery and Settings → Selling, all in English, 中文, Malay and
@@ -220,15 +220,42 @@ try {
     seen = await read(page);
     assert.deepEqual([seen.picked, seen.address, seen.fee, seen.total], ['collection', false, null, 'S$10.00']);
     await page.context().close();
-    page = await checkout({ pot: 1 });
-    seen = await read(page);
-    assert.deepEqual([seen.card, seen.fee, seen.total], ['Delivery | S$5.00', 'Delivery | Free', 'S$100.00']);
-    await page.context().close();
+    // Free from S$80: an order of exactly that, and one of more.
+    for (const [cart, total] of [[{ tee: 8 }, 'S$80.00'], [{ pot: 1 }, 'S$100.00']]) {
+      page = await checkout(cart);
+      seen = await read(page);
+      assert.deepEqual([seen.card, seen.details, seen.fee, seen.total], ['Delivery | Free', 'Free delivery for orders from S$80.00', 'Delivery | Free', total]);
+      // The button says so before it's chosen, too.
+      await page.getByTestId('shop-method-collection').click();
+      assert.equal((await read(page)).card, 'Delivery | Free');
+      await page.context().close();
+    }
     page = await checkout({ tee: 1 }, { given: { selling: { ...SELLING, delivery: { ...SELLING.delivery, fee_mode: 'included', fee: 0, free_above: null } } } });
     seen = await read(page);
     assert.deepEqual([seen.card, seen.details, seen.fee, seen.total], ['Delivery | Postage & courier included', 'Postage & courier included', 'Delivery | Included', 'S$10.00']);
     await page.context().close();
-    passed('A cart with only usual items reads and charges as before: S$5, free from S$80, or in the prices');
+    passed('A cart with only usual items: S$5, free from S$80 (and the Delivery button says Free, not S$5), or in the prices');
+    // The button and the line above the total always agree, in every language.
+    const free = {
+      en: ['Delivery | Free', 'Free delivery for orders from S$80.00'],
+      zh: ['送货 | 免费', '订单满此金额免运费： S$80.00'],
+      ms: ['Penghantaran | Percuma', 'Penghantaran percuma untuk pesanan dari S$80.00'],
+      id: ['Pengiriman | Gratis', 'Gratis ongkir untuk pesanan mulai S$80.00'],
+    };
+    for (const [lang, [button, why]] of Object.entries(free)) {
+      for (const cart of [{ tee: 7 }, { pot: 1 }, { sofa: 1 }, { sofa: 1, tee: 1 }, { sofa: 2, pot: 1 }]) {
+        page = await checkout(cart, { lang, width: 360 });
+        seen = await read(page);
+        assert.equal(seen.card, seen.fee, `${lang} ${JSON.stringify(cart)}`);
+        if (cart.pot && !cart.sofa) {
+          assert.deepEqual([seen.card, seen.details], [button, why], lang);
+          await shot(page, `checkout-free-${lang}`, sheet(page));
+        } else assert.ok(/S\$\d/.test(seen.card), `${lang} ${JSON.stringify(cart)} pays: ${seen.card}`);
+        await fits(page, `the checkout, ${lang}`);
+        await page.context().close();
+      }
+    }
+    passed('The Delivery button and the line above the total say the same, in four languages: the charge, or Free');
   }
 
   // ── Collection only ──
